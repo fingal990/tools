@@ -13,16 +13,17 @@ use Illuminate\View\View;
 
 class CartController extends Controller
 {
-    public function __construct(private readonly CartService $cart) {}
+    // CartService is injected per action, not in the constructor: Laravel reuses
+    // controller instances, and the service memoizes the cart it loaded.
 
-    public function index(): View
+    public function index(CartService $cart): View
     {
         return view('storefront.cart', [
-            'cart' => $this->cart->current(),
+            'cart' => $cart->current(),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, CartService $cart): RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer'],
@@ -35,25 +36,25 @@ class CartController extends Controller
             ? ProductVariant::query()->find($validated['variant_id'])
             : null;
 
-        $this->cart->add($product, $variant, (int) $validated['quantity']);
+        $cart->add($product, $variant, (int) $validated['quantity']);
 
         return back()->with('status', "Added “{$product->name}” to your cart.");
     }
 
-    public function update(Request $request, CartItem $item): RedirectResponse
+    public function update(Request $request, CartItem $item, CartService $cart): RedirectResponse
     {
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:'.CartService::MAX_LINE_QUANTITY],
         ]);
 
-        $this->cart->update($item, (int) $validated['quantity']);
+        $cart->update($item, (int) $validated['quantity']);
 
         return redirect()->route('cart.index')->with('status', 'Cart updated.');
     }
 
-    public function destroy(CartItem $item): RedirectResponse
+    public function destroy(CartItem $item, CartService $cart): RedirectResponse
     {
-        $this->cart->remove($item);
+        $cart->remove($item);
 
         return redirect()->route('cart.index')->with('status', 'Item removed.');
     }
