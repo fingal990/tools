@@ -38,8 +38,10 @@ class CartService
 
         $user = $this->user();
 
+        // Query instead of using $user->cart: Eloquent caches a loaded relation,
+        // so a "no cart yet" result would hide a cart created later on.
         $cart = $user
-            ? $user->cart
+            ? Cart::query()->where('user_id', $user->id)->first()
             : $this->guestCart();
 
         return $this->cart = $cart?->load(['items.product', 'items.variant.product']);

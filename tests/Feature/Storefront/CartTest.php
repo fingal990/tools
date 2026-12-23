@@ -56,7 +56,7 @@ class CartTest extends TestCase
         $this->addToCart($product, 2);
         $this->addToCart($product, 3);
 
-        $this->assertSame(5, $user->cart->items()->sole()->quantity);
+        $this->assertSame(5, $user->cart()->sole()->items()->sole()->quantity);
     }
 
     public function test_quantity_cannot_exceed_stock(): void
