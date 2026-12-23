@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers\Storefront;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Storefront\Concerns\SortsProducts;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class SearchController extends Controller
+{
+    use SortsProducts;
+
+    public function __invoke(Request $request): View
+    {
+        $term = trim($request->string('q')->limit(100, '')->toString());
+
+        $products = null;
+        $sort = 'newest';
+
+        if ($term !== '') {
+            $query = Product::query()->active()->with('variants')->search($term);
+            $sort = $this->applySort($query, $request);
+            $products = $query->paginate(config('shop.products_per_page'))->withQueryString();
+        }
+
+        return view('storefront.search', [
+            'term' => $term,
+            'products' => $products,
+            'sort' => $sort,
+            'sortOptions' => $this->sortOptions,
+        ]);
+    }
+}

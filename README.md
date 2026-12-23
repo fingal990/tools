@@ -15,6 +15,8 @@ cp .env.example .env
 php artisan key:generate
 php artisan migrate
 php artisan make:filament-user   # 创建后台管理员
+php artisan db:seed --class=DemoCatalogSeeder   # 可选:生成演示商品
+php artisan storage:link         # 让上传的图片可以访问
 npm install
 composer run dev                 # 同时启动 PHP 服务和 Vite
 ```
