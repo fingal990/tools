@@ -9,3 +9,6 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Deletes guest carts that have not been touched for 30 days.
+Schedule::command('model:prune')->daily();
