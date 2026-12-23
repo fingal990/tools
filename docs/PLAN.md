@@ -1,94 +1,122 @@
 # 在线商城项目规划(类 OpenCart)
 
-> 状态:草案。标记为【待确认】的条目是我的假设,需要你确认后再定稿。
+> 状态:v1 定稿。部署前还需确认第 9 节的两项主机信息。
 
-## 1. 目标与范围
+## 1. 已确认的前提
 
-做一个可自行部署的开源风格电商系统,包含前台商城和后台管理,功能对标 OpenCart 核心部分。
+| 项 | 决定 |
+|---|---|
+| 技术栈 | PHP + Laravel |
+| 市场 | 海外,前台英文,基础币种 USD |
+| 店铺 | 单店铺 |
+| 规模 | 约 2000 个商品 |
+| 部署 | 云虚拟主机(共享主机) |
+| 代码位置 | `tools` 仓库根目录 |
 
-**MVP 范围(第一阶段)**
-- 前台:首页、分类、商品列表/详情、搜索、购物车、结算、用户注册登录、我的订单
-- 后台:商品、分类、订单、客户、基础设置、管理员登录与权限
-- 支付:一种在线支付 + 货到付款【待确认:Stripe / PayPal / 支付宝 / 微信支付】
-- 物流:固定运费、按重量/地区运费
+## 2. 范围
 
-**暂不做(后续阶段)**:多店铺、多币种/多语言完整版、插件市场、优惠券/促销引擎、会员积分、分销。
+**MVP(第一阶段)**
+- 前台(英文):首页、分类、商品列表/详情、搜索、购物车、结算、注册登录、My Account(订单、地址)
+- 后台:商品、分类、订单、客户、信息页、轮播图、设置、管理员与角色
+- 支付:Stripe(信用卡、Apple Pay、Google Pay)+ PayPal
+- 物流:固定运费、按重量运费、满额包邮,按国家/地区分区(对应 OpenCart 的 Geo Zone)
+- 税:按国家/州配置税率(对应 OpenCart 的 Tax Class)
+- 合规:Cookie 同意提示、Privacy Policy、Terms 页面(GDPR 基础要求)
 
-## 2. 技术选型【待确认】
+**后续阶段**:优惠券与促销、多币种显示、多语言、商品评论、愿望单、Stripe Tax 自动算税、插件市场。
 
-OpenCart 使用 PHP + MySQL,这里沿用同类生态,便于部署到常见虚拟主机/VPS。
+## 3. 技术选型
 
-| 层 | 选择 | 理由 |
+虚拟主机通常没有 Docker、Redis 和常驻进程,所以选型以"只需 PHP + MySQL + Cron"为准。
+
+| 层 | 选择 | 说明 |
 |---|---|---|
-| 后端 | PHP 8.3 + Laravel 11 | 生态成熟,自带认证、队列、迁移、测试 |
-| 数据库 | MySQL 8 | 与 OpenCart 一致 |
-| 缓存/队列 | Redis | 购物车、会话、邮件队列 |
-| 前台 | Blade + Tailwind CSS + Alpine.js | SEO 友好,无需前后端分离 |
-| 后台 | Laravel + Blade + Livewire(或 Filament) | 快速出 CRUD |
-| 搜索 | MVP 用 MySQL FULLTEXT,后期换 Meilisearch | 降低初期复杂度 |
-| 部署 | Docker Compose(nginx、php-fpm、mysql、redis) | 本地与线上一致 |
-| CI | GitHub Actions(lint、测试) | |
+| 语言 | PHP 8.2+ | Laravel 12 的最低要求 |
+| 框架 | Laravel 12 | |
+| 数据库 | MySQL 8 / MariaDB 10.6+ | 虚拟主机标配 |
+| 缓存、会话 | `file` 或 `database` 驱动 | 不依赖 Redis |
+| 队列 | `database` 驱动 + Cron | 每分钟运行 `schedule:run`,由它执行 `queue:work --stop-when-empty` |
+| 前台 | Blade + Tailwind CSS + Alpine.js | 服务端渲染,利于 SEO |
+| 后台 | Filament 3 | 快速生成 CRUD、表单、权限 |
+| 搜索 | MySQL FULLTEXT | 2000 个商品足够,不需要 Meilisearch |
+| 图片 | Intervention Image(GD) | 上传时生成缩略图 |
+| 邮件 | SMTP(Mailgun / Amazon SES / 主机自带) | 订单确认、发货通知、找回密码 |
+| 本地开发 | Laravel Sail(Docker)或 Herd | 只用于开发,生产环境不需要 |
+| CI/CD | GitHub Actions | 测试 → 构建 → 通过 SSH 或 FTP 上传 |
 
-如果你更熟悉 Node.js(NestJS + Next.js)或 Java,可以替换,模块划分不变。
+## 4. 功能模块
 
-## 3. 功能模块
+1. **Catalog**:分类(多级)、品牌、商品、规格选项(尺码/颜色)与 SKU、库存、图片、SEO URL
+2. **Cart & Checkout**:游客购物车、登录后合并、游客结账、地址、运费、税、支付
+3. **Order**:状态流转(Pending → Paid → Shipped → Completed,另有 Canceled、Refunded)、状态历史、运单号、退款记录
+4. **Customer**:注册登录、邮箱验证、找回密码、地址簿、订单历史
+5. **Content**:信息页、首页轮播、首页推荐模块
+6. **Admin**:管理员、角色权限、操作日志、仪表盘(销售额、订单数)
+7. **Settings**:店铺信息、货币格式、税率、运费、邮件、支付密钥
+8. **扩展接口**:支付、物流、订单合计各定义一个 PHP 接口,新增渠道只需加一个实现类
 
-1. **商品目录**:商品、分类(多级)、品牌、属性、规格选项(尺码/颜色)、SKU、库存、图片、SEO URL
-2. **购物车与结算**:游客车/登录车合并、地址、运费计算、支付、下单
-3. **订单**:状态流转(待付款→已付款→已发货→完成/取消/退款)、发货单、退款记录
-4. **客户**:注册登录、地址簿、订单历史、密码找回、客户分组
-5. **内容**:信息页(关于我们等)、轮播图、首页模块
-6. **后台与权限**:管理员、角色、操作日志
-7. **系统设置**:店铺信息、货币、税率、邮件、支付/物流配置
-8. **扩展机制**:支付、物流、订单合计(促销)三类扩展使用统一接口,便于后续加插件
+## 5. 数据模型(核心表)
 
-## 4. 数据模型(核心表)
+`users`、`admins`、`roles`、`addresses`、`countries`、`zones`、`categories`、`brands`、`products`、`product_variants`、`product_options`、`product_images`、`carts`、`cart_items`、`orders`、`order_items`、`order_status_history`、`payments`、`shipments`、`tax_rates`、`shipping_methods`、`pages`、`banners`、`settings`、`jobs`、`sessions`、`cache`
 
-`users`、`admins`、`roles`、`addresses`、`categories`、`products`、`product_variants`、`product_images`、`attributes`、`brands`、`carts`、`cart_items`、`orders`、`order_items`、`order_status_history`、`payments`、`shipments`、`pages`、`banners`、`settings`
+约定:
+- 金额以整数"分"存储(USD cents)。
+- 下单时在 `order_items` 保存商品名、SKU、单价快照。
+- 库存在下单事务内用 `SELECT ... FOR UPDATE` 扣减,防止超卖。
+- 订单状态以支付网关的 Webhook 为准,不信任前端跳转结果。
 
-关键约定:
-- 金额使用整数(分)存储,避免浮点误差。
-- 下单时在 `order_items` 保存商品名称和价格快照。
-- 库存扣减在事务内完成,使用行锁防止超卖。
-
-## 5. 目录结构(建议)
+## 6. 目录结构
 
 ```
-tools/
-├─ docs/            规划、架构、API 文档
-├─ app/             Laravel 应用代码(按领域分模块:Catalog、Cart、Order、Customer、Admin)
-├─ database/        迁移、种子数据
-├─ resources/       视图、前端资源
+tools/                    仓库根目录 = Laravel 根目录
+├─ app/
+│  ├─ Domain/             业务代码按领域划分
+│  │  ├─ Catalog/
+│  │  ├─ Cart/
+│  │  ├─ Order/
+│  │  ├─ Customer/
+│  │  ├─ Payment/         Stripe、PayPal 实现
+│  │  └─ Shipping/
+│  ├─ Filament/           后台
+│  └─ Http/               前台控制器
+├─ database/migrations/ seeders/
+├─ resources/views/       前台 Blade 模板
+├─ public/                唯一对外的 Web 目录
 ├─ tests/
-├─ docker/
+├─ docs/
 └─ .github/workflows/
 ```
 
-## 6. 里程碑
+## 7. 虚拟主机部署方案
+
+- **Web 根目录**:主机域名指向 `public/`。如果面板不允许修改,在根目录放一个 `.htaccess` 把请求重写到 `public/`,并禁止访问 `.env`、`storage/`、`vendor/`。
+- **构建**:主机上通常没有 Node,也不一定有 Composer。由 GitHub Actions 执行 `composer install --no-dev` 和 `npm run build`,再把产物上传。
+- **上传**:主机支持 SSH 时用 rsync,然后运行 `php artisan migrate --force` 和 `optimize`。只有 FTP 时用 FTP 上传,数据库迁移在后台加一个受保护的"系统升级"按钮来执行。
+- **Cron**:主机面板添加 `* * * * * php /path/artisan schedule:run`,负责队列、清理过期购物车、生成 sitemap。
+- **HTTPS**:必须启用。Stripe 和 PayPal 的 Webhook 要求 HTTPS。
+- **备份**:每天由 Cron 导出数据库并保留 7 天,另用主机面板的备份功能。
+
+## 8. 里程碑
 
 | 阶段 | 内容 | 预计 |
 |---|---|---|
-| M0 | 项目脚手架、Docker、CI、代码规范 | 3 天 |
-| M1 | 商品/分类后台 CRUD + 前台展示 | 2 周 |
-| M2 | 购物车、用户、地址 | 1.5 周 |
-| M3 | 结算、订单、支付、邮件通知 | 2 周 |
-| M4 | 后台订单/客户管理、权限、设置 | 1.5 周 |
-| M5 | 测试、安全加固、性能、部署上线 | 1 周 |
+| M0 | Laravel 脚手架、Filament、Tailwind、CI、代码规范、部署脚本 | 3 天 |
+| M1 | 分类、品牌、商品、SKU 后台 + 前台列表/详情/搜索 | 2 周 |
+| M2 | 购物车、客户注册登录、地址簿 | 1.5 周 |
+| M3 | 结算、运费、税、Stripe、PayPal、订单邮件 | 2 周 |
+| M4 | 后台订单/客户管理、角色权限、设置、仪表盘 | 1.5 周 |
+| M5 | 测试、安全加固、SEO(sitemap、结构化数据)、上线 | 1 周 |
 
 按单人全职估算,合计约 8–9 周。
 
-## 7. 非功能要求
+## 9. 非功能要求
 
-- **安全**:CSRF、XSS 转义、参数化查询、密码 bcrypt/argon2、支付回调验签、后台登录限流、敏感配置放环境变量
-- **性能**:列表分页、商品/分类缓存、图片压缩与 CDN
-- **SEO**:友好 URL、sitemap、结构化数据
-- **测试**:核心下单流程有自动化测试,CI 必须通过后才能合并
+- **安全**:CSRF、输出转义、Eloquent 参数化查询、argon2 密码哈希、Webhook 验签、登录限流、后台路径加 2FA,密钥只放 `.env`
+- **性能**:页面和分类树缓存、商品列表分页、图片缩略图 + 懒加载,可选 Cloudflare CDN
+- **SEO**:友好 URL(`/category/slug`、`/product/slug`)、canonical、sitemap.xml、Product 结构化数据
+- **测试**:Pest 覆盖下单、支付回调、库存扣减,CI 通过才能合并
 
-## 8. 待你确认的问题
+## 10. 上线前需确认的主机信息
 
-1. 技术栈是否使用 PHP/Laravel?还是指定其他语言?
-2. 目标市场和语言(中文国内 / 海外 / 双语)?这决定支付方式和币种。
-3. 是否需要多店铺或多商家(marketplace)?
-4. 预计商品和订单规模?
-5. 线上部署环境(自有 VPS、云服务商、虚拟主机)?
-6. `tools` 仓库是专门放这个商城,还是放在子目录里(例如 `shop/`)?
+1. 主机的 PHP 版本是否 ≥ 8.2,是否带 `pdo_mysql`、`gd`、`intl`、`bcmath`、`fileinfo` 扩展?
+2. 主机是否提供 SSH?这决定第 7 节用 rsync 还是 FTP。
