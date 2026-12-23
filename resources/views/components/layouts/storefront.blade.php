@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
+        <meta name="description" content="{{ $description ?? config('app.name') }}">
+        <link rel="canonical" href="{{ url()->current() }}">
+
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="flex min-h-screen flex-col bg-white text-gray-900 antialiased">
+        <header class="border-b border-gray-200">
+            <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
+                <a href="{{ route('home') }}" class="text-xl font-semibold">{{ config('app.name') }}</a>
+
+                <nav class="flex items-center gap-6 text-sm">
+                    <a href="{{ route('home') }}" class="hover:text-indigo-600">Shop</a>
+                    <span class="text-gray-400">Account</span>
+                    <span class="text-gray-400">Cart (0)</span>
+                </nav>
+            </div>
+        </header>
+
+        <main class="flex-1">
+            {{ $slot }}
+        </main>
+
+        <footer class="border-t border-gray-200 bg-gray-50">
+            <div class="mx-auto max-w-7xl px-4 py-8 text-sm text-gray-500">
+                &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
+            </div>
+        </footer>
+    </body>
+</html>

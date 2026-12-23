@@ -1,0 +1,10 @@
+# Used only when the hosting panel cannot point the domain to public/.
+# Every request is served from public/, so .env, vendor/ and storage/
+# are never reachable from the web.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+Options -Indexes

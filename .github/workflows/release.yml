@@ -1,0 +1,50 @@
+name: Release package
+
+# Builds a ready-to-upload zip for shared hosting (vendor/ and public/build/
+# included, no Node or Composer needed on the server).
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, gd, bcmath, zip, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install PHP dependencies (production)
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
+      - name: Build front-end assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create package
+        run: |
+          zip -r -q shop.zip . \
+            -x '.git/*' '.github/*' 'node_modules/*' 'tests/*' '.env' \
+               'storage/logs/*.log' 'storage/framework/sessions/*' 'storage/framework/views/*.php'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shop-${{ github.ref_name }}-${{ github.sha }}
+          path: shop.zip
+          retention-days: 30

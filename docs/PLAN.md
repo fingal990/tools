@@ -1,6 +1,6 @@
 # 在线商城项目规划(类 OpenCart)
 
-> 状态:v1 定稿。部署前还需确认第 10 节的两项主机信息。
+> 状态:v1 定稿。M0(脚手架)已完成,见第 8 节。主机配置由项目负责人处理,部署步骤见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
 ## 1. 已确认的前提
 
@@ -31,13 +31,13 @@
 
 | 层 | 选择 | 说明 |
 |---|---|---|
-| 语言 | PHP 8.2+ | Laravel 12 的最低要求 |
-| 框架 | Laravel 12 | |
+| 语言 | PHP 8.3+ | Laravel 13 的最低要求 |
+| 框架 | Laravel 13 | 当前最新主版本 |
 | 数据库 | MySQL 8 / MariaDB 10.6+ | 虚拟主机标配 |
 | 缓存、会话 | `file` 或 `database` 驱动 | 不依赖 Redis |
 | 队列 | `database` 驱动 + Cron | 每分钟运行 `schedule:run`,由它执行 `queue:work --stop-when-empty` |
 | 前台 | Blade + Tailwind CSS + Alpine.js | 服务端渲染,利于 SEO |
-| 后台 | Filament 3 | 快速生成 CRUD、表单、权限 |
+| 后台 | Filament 5 | 快速生成 CRUD、表单、权限 |
 | 搜索 | MySQL FULLTEXT | 2000 个商品足够,不需要 Meilisearch |
 | 图片 | Intervention Image(GD) | 上传时生成缩略图 |
 | 邮件 | SMTP(Mailgun / Amazon SES / 主机自带) | 订单确认、发货通知、找回密码 |
@@ -100,7 +100,7 @@ tools/                    仓库根目录 = Laravel 根目录
 
 | 阶段 | 内容 | 预计 |
 |---|---|---|
-| M0 | Laravel 脚手架、Filament、Tailwind、CI、代码规范、部署脚本 | 3 天 |
+| M0 ✅ | Laravel 脚手架、Filament 后台、Tailwind、CI、代码规范、发布打包 | 已完成 |
 | M1 | 分类、品牌、商品、SKU 后台 + 前台列表/详情/搜索 | 2 周 |
 | M2 | 购物车、客户注册登录、地址簿 | 1.5 周 |
 | M3 | 结算、运费、税、Stripe、PayPal、订单邮件 | 2 周 |
@@ -114,9 +114,4 @@ tools/                    仓库根目录 = Laravel 根目录
 - **安全**:CSRF、输出转义、Eloquent 参数化查询、argon2 密码哈希、Webhook 验签、登录限流、后台路径加 2FA,密钥只放 `.env`
 - **性能**:页面和分类树缓存、商品列表分页、图片缩略图 + 懒加载,可选 Cloudflare CDN
 - **SEO**:友好 URL(`/category/slug`、`/product/slug`)、canonical、sitemap.xml、Product 结构化数据
-- **测试**:Pest 覆盖下单、支付回调、库存扣减,CI 通过才能合并
-
-## 10. 上线前需确认的主机信息
-
-1. 主机的 PHP 版本是否 ≥ 8.2,是否带 `pdo_mysql`、`gd`、`intl`、`bcmath`、`fileinfo` 扩展?
-2. 主机是否提供 SSH?这决定第 7 节用 rsync 还是 FTP。
+- **测试**:PHPUnit(Laravel 默认)覆盖下单、支付回调、库存扣减,CI 通过才能合并
