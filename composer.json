@@ -85,6 +85,16 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-fzw3-cjhk-3239": {
+                        "on-audit": false,
+                        "reason": "GHSA-84qc-g7hh-cwgg: DoS when Filament's spreadsheet import reads a crafted XLSX/ODS file. Filament 5 still pins openspout ^4.23 (fix pending in filamentphp/filament#21526). We do not use Filament imports yet. Remove this entry once Filament allows openspout ^5.16.1."
+                    }
+                }
+            }
         }
     },
     "minimum-stability": "stable",
