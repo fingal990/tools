@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'number', 'token', 'user_id', 'email', 'status', 'currency',
-    'subtotal', 'shipping_total', 'tax_total', 'total',
+    'subtotal', 'discount_total', 'shipping_total', 'tax_total', 'total', 'coupon_id', 'coupon_code',
     'shipping_address', 'shipping_method_id', 'shipping_method_name',
     'tax_name', 'tax_rate', 'payment_method',
     'tracking_number', 'tracking_url', 'customer_note',
@@ -93,6 +93,7 @@ class Order extends Model
         return [
             'status' => OrderStatus::class,
             'subtotal' => 'integer',
+            'discount_total' => 'integer',
             'shipping_total' => 'integer',
             'tax_total' => 'integer',
             'total' => 'integer',

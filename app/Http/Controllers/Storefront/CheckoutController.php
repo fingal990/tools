@@ -82,6 +82,8 @@ class CheckoutController extends Controller
             'email' => $user?->email ?? $request->validated('email'),
             'address' => $address,
             'address_id' => $addressId,
+            // Keep a code that was already applied when the address changes.
+            'coupon' => $request->session()->get(self::SESSION_KEY.'.coupon'),
         ]);
 
         return redirect()->route('checkout.review');
@@ -107,9 +109,43 @@ class CheckoutController extends Controller
             'cart' => $cart,
             'email' => $details['email'],
             'address' => $details['address'],
-            'quote' => $checkout->quote($cart->items, $details['address'], $requestedMethod),
+            'quote' => $checkout->quote($cart->items, $details['address'], $requestedMethod, $details['coupon'] ?? null, $details['email']),
+            'couponCode' => $details['coupon'] ?? null,
             'gateways' => $gateways->available(),
         ]);
+    }
+
+    public function applyCoupon(Request $request, CartService $carts, CheckoutService $checkout): RedirectResponse
+    {
+        $cart = $this->readyCart($carts);
+
+        if ($cart instanceof RedirectResponse) {
+            return $cart;
+        }
+
+        $details = $request->session()->get(self::SESSION_KEY);
+
+        if (! isset($details['address'])) {
+            return redirect()->route('checkout');
+        }
+
+        $code = trim($request->validate(['coupon' => ['required', 'string', 'max:50']])['coupon']);
+        $quote = $checkout->quote($cart->items, $details['address'], null, $code, $details['email']);
+
+        if ($quote->couponError !== null) {
+            return back()->withErrors(['coupon' => $quote->couponError])->withInput();
+        }
+
+        $request->session()->put(self::SESSION_KEY.'.coupon', $code);
+
+        return back()->with('status', "Code applied: {$quote->coupon->summary()}.");
+    }
+
+    public function removeCoupon(Request $request): RedirectResponse
+    {
+        $request->session()->forget(self::SESSION_KEY.'.coupon');
+
+        return back()->with('status', 'Code removed.');
     }
 
     public function place(Request $request, CartService $carts, CheckoutService $checkout, PaymentGatewayManager $gateways): RedirectResponse
@@ -144,6 +180,7 @@ class CheckoutController extends Controller
             expectedTotal: (int) $validated['expected_total'],
             user: $this->customer($request),
             note: $validated['customer_note'] ?? null,
+            couponCode: $details['coupon'] ?? null,
         );
 
         $request->session()->forget(self::SESSION_KEY);

@@ -36,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
                 isRequired: fn () => (bool) config('shop.admin_require_mfa'),
             )
             ->brandName(config('app.name'))
-            ->navigationGroups(['Sales', 'Catalog', 'Shipping & tax', 'Content', 'Settings'])
+            ->navigationGroups(['Sales', 'Catalog', 'Marketing', 'Shipping & tax', 'Content', 'Settings'])
             ->colors([
                 'primary' => Color::Indigo,
             ])

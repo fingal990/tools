@@ -7,6 +7,7 @@ use App\Mail\NewOrderAlert;
 use App\Mail\OrderConfirmation;
 use App\Mail\OrderShipped;
 use App\Models\Admin;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -123,6 +124,11 @@ class OrderService
 
             $this->transition($locked, OrderStatus::Canceled, $note, $admin, ['canceled_at' => now(), 'expires_at' => null]);
             $this->restock($locked);
+
+            // A canceled order gives its coupon use back.
+            if ($locked->coupon_id !== null) {
+                Coupon::query()->whereKey($locked->coupon_id)->where('times_used', '>', 0)->decrement('times_used');
+            }
 
             $order->setRawAttributes($locked->getAttributes(), true);
         });

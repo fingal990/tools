@@ -27,7 +27,7 @@ enum AdminRole: string implements HasColor, HasDescription, HasLabel
     {
         return match ($this) {
             self::Owner => 'Everything, including store settings and admin accounts.',
-            self::Manager => 'Products, orders, customers, shipping, content pages and reports. No settings or admin accounts.',
+            self::Manager => 'Products, orders, customers, promotions, shipping, content pages and reports. No settings or admin accounts.',
             self::Fulfillment => 'Sees orders and marks them shipped or completed. Cannot cancel or refund.',
             self::Catalog => 'Products, categories and brands only.',
         };
