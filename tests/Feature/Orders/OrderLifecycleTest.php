@@ -82,7 +82,7 @@ class OrderLifecycleTest extends TestCase
 
         $this->orders->cancel($order, 'Customer asked.');
 
-        $this->assertSame('Customer asked. Refund the payment in Stripe.', $order->history()->latest('id')->first()->note);
+        $this->assertSame('Customer asked. Refund the payment in Stripe.', $order->history->last()->note);
     }
 
     public function test_shipping_emails_the_tracking_details(): void

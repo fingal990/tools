@@ -39,15 +39,16 @@ Route::get('/checkout/review', [CheckoutController::class, 'review'])->name('che
 Route::post('/checkout/place', [CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
 Route::get('/checkout/sign-in', [CheckoutController::class, 'signIn'])->name('checkout.sign-in');
 
-// Order status page, opened through the order's secret token
-Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
-Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->middleware('throttle:10,1')->name('orders.pay');
+// Order status page. Bound by the order's secret token so guests can open it
+// from their email; the admin panel uses the numeric ID.
+Route::get('/orders/{order:token}', [OrderController::class, 'show'])->name('orders.show');
+Route::post('/orders/{order:token}/pay', [OrderController::class, 'pay'])->middleware('throttle:10,1')->name('orders.pay');
 
 // Payment provider returns and webhooks
-Route::get('/payments/stripe/{order}/return', [StripePaymentController::class, 'return'])->name('payments.stripe.return');
-Route::get('/payments/paypal/{order}/return', [PayPalPaymentController::class, 'return'])->name('payments.paypal.return');
-Route::get('/payments/test/{order}', [FakePaymentController::class, 'show'])->name('payments.fake.show');
-Route::post('/payments/test/{order}', [FakePaymentController::class, 'complete'])->name('payments.fake.complete');
+Route::get('/payments/stripe/{order:token}/return', [StripePaymentController::class, 'return'])->name('payments.stripe.return');
+Route::get('/payments/paypal/{order:token}/return', [PayPalPaymentController::class, 'return'])->name('payments.paypal.return');
+Route::get('/payments/test/{order:token}', [FakePaymentController::class, 'show'])->name('payments.fake.show');
+Route::post('/payments/test/{order:token}', [FakePaymentController::class, 'complete'])->name('payments.fake.complete');
 Route::post('/webhooks/stripe', [StripePaymentController::class, 'webhook'])->name('webhooks.stripe');
 
 // Customer sign-up and sign-in

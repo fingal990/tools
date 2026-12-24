@@ -199,7 +199,7 @@ class StripeTest extends TestCase
         $order->refresh();
         $this->assertSame(OrderStatus::Canceled, $order->status);
         $this->assertNotNull($order->paid_at);
-        $this->assertStringContainsString('Refund it in Stripe', $order->history()->latest('id')->first()->note);
+        $this->assertStringContainsString('Refund it in Stripe', $order->history->last()->note);
         Mail::assertNothingQueued();
     }
 }

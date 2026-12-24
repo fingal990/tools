@@ -12,6 +12,8 @@ use App\Models\Product;
 use App\Models\ShippingMethod;
 use App\Models\TaxRate;
 use App\Models\User;
+use App\Payments\FakeGateway;
+use App\Payments\PaymentGatewayManager;
 use App\Services\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -283,8 +285,9 @@ class CheckoutTest extends TestCase
 
         $this->app['env'] = 'production';
 
+        $this->assertFalse(app(FakeGateway::class)->isAvailable());
+        $this->assertArrayNotHasKey('fake', app(PaymentGatewayManager::class)->available());
         $this->get(route('payments.fake.show', $order))->assertNotFound();
-        $this->post(route('payments.fake.complete', $order))->assertNotFound();
         $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
     }
 }

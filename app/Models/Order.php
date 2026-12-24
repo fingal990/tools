@@ -23,11 +23,6 @@ class Order extends Model
      */
     public const NUMBER_OFFSET = 100000;
 
-    public function getRouteKeyName(): string
-    {
-        return 'token';
-    }
-
     /**
      * @return BelongsTo<User, $this>
      */

@@ -27,11 +27,6 @@ class OrderResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'number';
 
-    /**
-     * Orders use their secret token as the storefront route key; the admin uses the ID.
-     */
-    protected static ?string $recordRouteKeyName = 'id';
-
     public static function canCreate(): bool
     {
         return false;

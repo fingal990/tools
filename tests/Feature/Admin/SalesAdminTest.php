@@ -83,7 +83,7 @@ class SalesAdminTest extends TestCase
 
         $order->refresh();
         $this->assertSame(OrderStatus::Shipped, $order->status);
-        $this->assertSame($this->admin->id, $order->history()->latest('id')->first()->admin_id);
+        $this->assertSame($this->admin->id, $order->history->last()->admin_id);
         Mail::assertQueued(OrderShipped::class);
     }
 
