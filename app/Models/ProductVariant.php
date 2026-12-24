@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Money;
+use Database\Factories\ProductVariantFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['product_id', 'name', 'sku', 'options', 'price', 'quantity', 'sort_order'])]
+class ProductVariant extends Model
+{
+    /** @use HasFactory<ProductVariantFactory> */
+    use HasFactory;
+
+    /**
+     * @return BelongsTo<Product, $this>
+     */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * The variant price, falling back to the parent product's price.
+     */
+    public function effectivePrice(): int
+    {
+        return $this->price ?? $this->product->price;
+    }
+
+    public function formattedPrice(): string
+    {
+        return Money::format($this->effectivePrice());
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'options' => 'array',
+            'price' => 'integer',
+            'quantity' => 'integer',
+            'sort_order' => 'integer',
+        ];
+    }
+}
