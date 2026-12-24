@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use App\Filament\Forms\MediaPicker;
 use App\Models\Category;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -48,12 +48,7 @@ class CategoryForm
                         Textarea::make('description')
                             ->rows(3)
                             ->columnSpanFull(),
-                        FileUpload::make('image')
-                            ->image()
-                            ->disk('public')
-                            ->directory('categories')
-                            ->visibility('public')
-                            ->maxSize(2048),
+                        MediaPicker::make('image'),
                         Toggle::make('is_active')
                             ->label('Visible in store')
                             ->default(true),

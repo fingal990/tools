@@ -2,13 +2,19 @@
 
 namespace App\Providers;
 
+use App\Filament\RichEditor\MediaLibraryPlugin;
+use App\Models\Admin;
 use App\Models\Category;
+use App\Models\MediaFile;
+use App\Models\MediaFolder;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\CartService;
+use App\Services\Media\MediaLibrary;
 use App\Support\Analytics;
 use App\Support\Currencies;
 use App\Support\StoreSettings;
+use Filament\Forms\Components\RichEditor;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -16,6 +22,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -42,6 +49,23 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn () => $this->app->isProduction()
             ? Password::min(8)->letters()->numbers()->uncompromised()
             : Password::min(8));
+
+        // Every rich editor (product descriptions, pages) stores uploaded images in
+        // the shared file manager and can insert images from it.
+        RichEditor::configureUsing(function (RichEditor $editor): void {
+            $editor
+                ->fileAttachmentsDisk(MediaFile::DISK)
+                ->fileAttachmentsVisibility('public')
+                ->fileAttachmentsAcceptedFileTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'])
+                ->fileAttachmentsMaxSize(MediaLibrary::MAX_KILOBYTES)
+                ->saveUploadedFileAttachmentUsing(function (TemporaryUploadedFile $file): string {
+                    $admin = auth('admin')->user();
+                    $folder = MediaFolder::query()->firstOrCreate(['parent_id' => null, 'name' => 'Editor uploads']);
+
+                    return app(MediaLibrary::class)->store($file, $folder, $admin instanceof Admin ? $admin : null)->path;
+                })
+                ->plugins([MediaLibraryPlugin::make()]);
+        });
 
         // Keep what a guest put in the cart when they sign in.
         Event::listen(function (Login $event): void {

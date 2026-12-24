@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Brands\Schemas;
 
-use Filament\Forms\Components\FileUpload;
+use App\Filament\Forms\MediaPicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -21,12 +21,7 @@ class BrandForm
                     ->alphaDash()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true),
-                FileUpload::make('logo')
-                    ->image()
-                    ->disk('public')
-                    ->directory('brands')
-                    ->visibility('public')
-                    ->maxSize(1024),
+                MediaPicker::make('logo'),
                 Toggle::make('is_active')
                     ->label('Visible in store')
                     ->default(true),

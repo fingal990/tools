@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Filament\Forms\MediaPicker;
 use App\Filament\Forms\MoneyInput;
 use App\Models\Product;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
@@ -51,18 +51,11 @@ class ProductForm
                             ]),
                         Section::make('Images')
                             ->schema([
-                                FileUpload::make('images')
+                                MediaPicker::make('images')
                                     ->hiddenLabel()
-                                    ->image()
                                     ->multiple()
-                                    ->reorderable()
-                                    ->maxFiles(10)
-                                    ->maxSize(4096)
-                                    ->disk('public')
-                                    ->directory('products')
-                                    ->visibility('public')
-                                    ->automaticallyResizeImagesToWidth('1600')
-                                    ->helperText('The first image is the main product image.'),
+                                    ->maxItems(10)
+                                    ->helperText('The first image is the main product image. Use the arrows to change the order.'),
                             ]),
                         Section::make('Variants')
                             ->description('Optional. Add variants when the product comes in several sizes, colors, etc. Each variant has its own stock.')
