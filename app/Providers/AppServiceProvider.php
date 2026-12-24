@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\CartService;
+use App\Support\Currencies;
 use App\Support\StoreSettings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StoreSettings::class);
+        $this->app->scoped(Currencies::class);
     }
 
     /**
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.layouts.storefront', function ($view): void {
             $view->with('cartCount', app(CartService::class)->count());
             $view->with('store', app(StoreSettings::class));
+            $view->with('currencies', app(Currencies::class));
 
             $view->with('footerPages', Cache::remember(
                 Page::FOOTER_CACHE_KEY,

@@ -48,6 +48,19 @@
                 </form>
 
                 <nav class="ml-auto flex items-center gap-6 text-sm">
+                    @if ($currencies->available() !== [])
+                        <form method="post" action="{{ route('currency') }}">
+                            @csrf
+                            <label for="currency-switcher" class="sr-only">Show prices in</label>
+                            <select id="currency-switcher" name="currency" onchange="this.form.submit()" class="rounded-md border border-gray-300 py-1 pl-2 pr-7 text-sm">
+                                <option value="">{{ config('shop.currency') }}</option>
+                                @foreach ($currencies->available() as $code => $currencyName)
+                                    <option value="{{ $code }}" @selected($currencies->selected() === $code)>≈ {{ $code }}</option>
+                                @endforeach
+                            </select>
+                            <noscript><button type="submit">Go</button></noscript>
+                        </form>
+                    @endif
                     @auth('web')
                         <a href="{{ route('account.index') }}" class="hover:text-indigo-600">My Account</a>
                     @else

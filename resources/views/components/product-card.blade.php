@@ -21,10 +21,7 @@
     @endif
 
     <p class="mt-1 text-sm">
-        <span class="font-semibold">{{ $product->formattedPrice() }}</span>
-        @if ($product->isOnSale())
-            <span class="ml-1 text-gray-400 line-through">{{ \App\Support\Money::format($product->wasPrice()) }}</span>
-        @endif
+        <x-price :cents="$product->currentPrice()" :was="$product->wasPrice()" />
     </p>
 
     @unless ($product->inStock())

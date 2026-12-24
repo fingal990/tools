@@ -110,6 +110,9 @@
                         <dt>Total</dt>
                         <dd>{{ \App\Support\Money::format($quote->total()) }}</dd>
                     </div>
+                    @if ($approxTotal = app(\App\Support\Currencies::class)->approximate($quote->total()))
+                        <p class="text-right text-xs text-gray-500">{{ $approxTotal }}. You are charged in {{ config('shop.currency') }}.</p>
+                    @endif
                 </dl>
 
                 <div class="mt-4 border-t border-gray-200 pt-4">

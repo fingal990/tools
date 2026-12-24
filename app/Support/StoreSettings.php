@@ -27,6 +27,8 @@ class StoreSettings
         'address' => null,
         'order_notification_email' => null,
         'low_stock_threshold' => '5',
+        // Comma-separated codes from Currencies::SUPPORTED.
+        'display_currencies' => 'EUR,GBP,JPY,KRW,SGD',
     ];
 
     /**

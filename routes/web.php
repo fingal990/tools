@@ -14,6 +14,7 @@ use App\Http\Controllers\Payments\StripePaymentController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CategoryController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\CurrencyController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\OrderController;
 use App\Http\Controllers\Storefront\PageController;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 // Catalog
 Route::get('/', HomeController::class)->name('home');
 Route::get('/search', SearchController::class)->name('search');
+Route::post('/currency', CurrencyController::class)->name('currency');
 Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/pages/{page}', [PageController::class, 'show'])->name('pages.show');
