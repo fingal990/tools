@@ -55,8 +55,9 @@ class ReviewsTest extends TestCase
         $this->assertSame('Jane D.', $review->author_name);
         $this->assertFalse($review->is_verified_purchase);
 
+        // Not published yet; only the author's edit form shows it.
         $this->get(route('products.show', $product))
-            ->assertDontSee('Holds everything')
+            ->assertSee('No reviews yet.')
             ->assertSee('Your review is waiting for approval.');
     }
 
