@@ -12,3 +12,5 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
 
 // Deletes guest carts that have not been touched for 30 days.
 Schedule::command('model:prune')->daily();
+
+Schedule::command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlapping();

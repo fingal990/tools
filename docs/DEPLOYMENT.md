@@ -56,7 +56,27 @@ php artisan make:filament-user      # 创建第一个后台管理员
 php artisan optimize
 ```
 
-## 5. Cron
+## 5. 运费、税和支付
+
+**运费区域**:先导入默认区域(美国、英国、欧盟、日韩、东南亚),再到后台 Shipping & tax → Shipping zones 按实际物流价格修改。默认价格只是示例。
+
+```bash
+php artisan db:seed --class=ShippingZoneSeeder --force
+```
+
+**税率**:后台 Shipping & tax → Tax rates。商品价格按不含税处理,税在结算时另加。是否需要收英国 VAT、欧盟 VAT(IOSS)或美国各州销售税,取决于你的注册情况,请向税务顾问确认后再填写。
+
+**Stripe**(信用卡、Apple Pay、Google Pay):
+
+1. 在 Stripe 后台 Developers → API keys 复制 Secret key,填入 `STRIPE_SECRET_KEY`。
+2. Developers → Webhooks 添加端点 `https://你的域名/webhooks/stripe`,勾选事件 `checkout.session.completed` 和 `checkout.session.async_payment_succeeded`,把 Signing secret 填入 `STRIPE_WEBHOOK_SECRET`。
+3. 在 Settings → Payment methods 中开启 Apple Pay、Google Pay。
+
+**PayPal**:在 developer.paypal.com 创建 App,把 Client ID 和 Secret 填入 `PAYPAL_CLIENT_ID`、`PAYPAL_CLIENT_SECRET`。测试用 `PAYPAL_MODE=sandbox`,正式收款改为 `live` 并换成 Live 凭据。
+
+两种支付都先用测试密钥跑通一单,再换正式密钥。`PAYMENT_FAKE_ENABLED` 只用于本地体验,生产环境会自动忽略。
+
+## 6. Cron
 
 在主机面板添加每分钟执行的任务(路径按实际修改):
 
@@ -64,9 +84,9 @@ php artisan optimize
 * * * * * cd /home/USER/shop && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-它负责处理队列(订单邮件等)和其他定时任务。
+它负责发送订单邮件、每 5 分钟取消超时未付款的订单(释放库存)、每天清理过期的访客购物车。
 
-## 6. 升级
+## 7. 升级
 
 上传新的安装包覆盖文件(保留 `.env` 和 `storage/`),然后运行:
 

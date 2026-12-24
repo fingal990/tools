@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
-use App\Support\Money;
+use App\Filament\Forms\MoneyInput;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
@@ -80,7 +80,7 @@ class ProductForm
                                         TextInput::make('sku')
                                             ->label('SKU')
                                             ->maxLength(64),
-                                        self::moneyInput('price')
+                                        MoneyInput::make('price')
                                             ->placeholder('Product price'),
                                         TextInput::make('quantity')
                                             ->integer()
@@ -111,9 +111,9 @@ class ProductForm
                             ]),
                         Section::make('Pricing')
                             ->schema([
-                                self::moneyInput('price')
+                                MoneyInput::make('price')
                                     ->required(),
-                                self::moneyInput('compare_at_price')
+                                MoneyInput::make('compare_at_price')
                                     ->label('Compare-at price')
                                     ->helperText('Original price, shown crossed out when higher than the price.'),
                             ]),
@@ -143,19 +143,5 @@ class ProductForm
                     ]),
             ])
             ->columns(3);
-    }
-
-    /**
-     * Shows dollars in the form and stores cents in the database.
-     */
-    private static function moneyInput(string $name): TextInput
-    {
-        return TextInput::make($name)
-            ->numeric()
-            ->minValue(0)
-            ->step(0.01)
-            ->prefix('$')
-            ->formatStateUsing(fn (mixed $state): ?float => $state === null ? null : Money::fromCents((int) $state))
-            ->dehydrateStateUsing(fn (mixed $state): ?int => Money::toCents($state));
     }
 }

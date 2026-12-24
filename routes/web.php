@@ -2,14 +2,20 @@
 
 use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Account\AddressController;
+use App\Http\Controllers\Account\OrderController as AccountOrderController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Payments\FakePaymentController;
+use App\Http\Controllers\Payments\PayPalPaymentController;
+use App\Http\Controllers\Payments\StripePaymentController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CategoryController;
+use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
+use App\Http\Controllers\Storefront\OrderController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\SearchController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +31,24 @@ Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/items', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.items.store');
 Route::patch('/cart/items/{item}', [CartController::class, 'update'])->name('cart.items.update');
 Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->name('cart.items.destroy');
+
+// Checkout (guests and customers)
+Route::get('/checkout', [CheckoutController::class, 'address'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'storeAddress'])->name('checkout.address');
+Route::get('/checkout/review', [CheckoutController::class, 'review'])->name('checkout.review');
+Route::post('/checkout/place', [CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
+Route::get('/checkout/sign-in', [CheckoutController::class, 'signIn'])->name('checkout.sign-in');
+
+// Order status page, opened through the order's secret token
+Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->middleware('throttle:10,1')->name('orders.pay');
+
+// Payment provider returns and webhooks
+Route::get('/payments/stripe/{order}/return', [StripePaymentController::class, 'return'])->name('payments.stripe.return');
+Route::get('/payments/paypal/{order}/return', [PayPalPaymentController::class, 'return'])->name('payments.paypal.return');
+Route::get('/payments/test/{order}', [FakePaymentController::class, 'show'])->name('payments.fake.show');
+Route::post('/payments/test/{order}', [FakePaymentController::class, 'complete'])->name('payments.fake.complete');
+Route::post('/webhooks/stripe', [StripePaymentController::class, 'webhook'])->name('webhooks.stripe');
 
 // Customer sign-up and sign-in
 Route::middleware('guest:web')->group(function () {
@@ -58,6 +82,8 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password.update');
+
+        Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
 
         Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::get('/addresses/create', [AddressController::class, 'create'])->name('addresses.create');

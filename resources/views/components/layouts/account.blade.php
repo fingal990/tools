@@ -7,6 +7,7 @@
                 <ul class="space-y-1 text-sm">
                     @foreach ([
                         'account.index' => 'Overview',
+                        'account.orders.index' => 'Orders',
                         'account.profile.edit' => 'Profile & password',
                         'account.addresses.index' => 'Addresses',
                     ] as $route => $label)

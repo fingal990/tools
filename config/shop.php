@@ -33,4 +33,16 @@ return [
 
     'products_per_page' => 24,
 
+    /*
+    |--------------------------------------------------------------------------
+    | New Order Notifications
+    |--------------------------------------------------------------------------
+    |
+    | Address that receives an email for every paid order. Leave empty to
+    | turn the notification off.
+    |
+    */
+
+    'order_notification_email' => env('SHOP_ORDER_NOTIFICATION_EMAIL'),
+
 ];

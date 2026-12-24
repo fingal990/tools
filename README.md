@@ -16,6 +16,7 @@ php artisan key:generate
 php artisan migrate
 php artisan make:filament-user   # 创建后台管理员
 php artisan db:seed --class=DemoCatalogSeeder   # 可选:生成演示商品
+php artisan db:seed --class=ShippingZoneSeeder  # 默认运费区域
 php artisan storage:link         # 让上传的图片可以访问
 npm install
 composer run dev                 # 同时启动 PHP 服务和 Vite
@@ -23,6 +24,8 @@ composer run dev                 # 同时启动 PHP 服务和 Vite
 
 - 前台:http://localhost:8000
 - 后台:http://localhost:8000/admin
+
+没有 Stripe/PayPal 账户时,在 `.env` 里设 `PAYMENT_FAKE_ENABLED=true`,结算时会出现一个不扣款的测试支付方式。
 
 ## 测试与代码规范
 
