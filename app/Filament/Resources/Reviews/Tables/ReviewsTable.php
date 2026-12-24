@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Filament\Resources\Reviews\Tables;
+
+use App\Enums\ReviewStatus;
+use App\Models\ProductReview;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Support\Collection;
+
+class ReviewsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('product.name')->searchable()->limit(40),
+                TextColumn::make('rating')->formatStateUsing(fn (int $state) => str_repeat('★', $state))->color('warning')->sortable(),
+                TextColumn::make('body')
+                    ->label('Review')
+                    ->description(fn (ProductReview $record) => $record->title, position: 'above')
+                    ->wrap()
+                    ->limit(200),
+                TextColumn::make('author_name')->label('By'),
+                IconColumn::make('is_verified_purchase')->label('Bought it')->boolean(),
+                TextColumn::make('status')->badge(),
+                TextColumn::make('created_at')->dateTime()->sortable(),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->filters([
+                SelectFilter::make('status')->options(ReviewStatus::class)->default(ReviewStatus::Pending->value),
+            ])
+            ->recordActions([
+                Action::make('approve')
+                    ->icon(Heroicon::OutlinedCheck)
+                    ->color('success')
+                    ->visible(fn (ProductReview $record) => $record->status !== ReviewStatus::Approved)
+                    ->action(fn (ProductReview $record) => $record->update(['status' => ReviewStatus::Approved])),
+                Action::make('reject')
+                    ->icon(Heroicon::OutlinedXMark)
+                    ->color('gray')
+                    ->visible(fn (ProductReview $record) => $record->status !== ReviewStatus::Rejected)
+                    ->action(fn (ProductReview $record) => $record->update(['status' => ReviewStatus::Rejected])),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('approve')
+                        ->label('Approve selected')
+                        ->icon(Heroicon::OutlinedCheck)
+                        ->action(fn (Collection $records) => $records->each->update(['status' => ReviewStatus::Approved])),
+                    BulkAction::make('reject')
+                        ->label('Reject selected')
+                        ->icon(Heroicon::OutlinedXMark)
+                        ->action(fn (Collection $records) => $records->each->update(['status' => ReviewStatus::Rejected])),
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+}

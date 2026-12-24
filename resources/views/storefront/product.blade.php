@@ -43,6 +43,12 @@
 
                 <h1 class="mt-1 text-3xl font-bold">{{ $product->name }}</h1>
 
+                @if ($product->rating_count > 0)
+                    <a href="#reviews" class="mt-2 inline-block text-sm">
+                        <x-stars :rating="$product->rating_avg" :count="$product->rating_count" />
+                    </a>
+                @endif
+
                 <p class="mt-4 text-2xl">
                     <span class="font-semibold">{{ $product->formattedPrice() }}</span>
                     @if ($product->isOnSale())
@@ -110,6 +116,83 @@
                 <div class="mt-4 max-w-none space-y-4 text-gray-700 [&_a]:text-indigo-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">{!! $description !!}</div>
             </section>
         @endif
+
+        <section id="reviews" class="mt-16">
+            <h2 class="text-xl font-semibold">Customer reviews</h2>
+
+            @if ($product->rating_count > 0)
+                <p class="mt-2 text-sm">
+                    <x-stars :rating="$product->rating_avg" />
+                    <span class="ml-1">{{ number_format($product->rating_avg, 1) }} out of 5, based on {{ $product->rating_count }} {{ Str::plural('review', $product->rating_count) }}</span>
+                </p>
+            @endif
+
+            @if (session('review_status'))
+                <p role="status" class="mt-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('review_status') }}</p>
+            @endif
+
+            @if ($reviews->isEmpty())
+                <p class="mt-4 text-sm text-gray-600">No reviews yet.</p>
+            @else
+                <ul class="mt-6 divide-y divide-gray-200">
+                    @foreach ($reviews as $review)
+                        <li class="py-5">
+                            <x-stars :rating="$review->rating" class="text-sm" />
+                            @if ($review->title)
+                                <p class="mt-1 font-medium">{{ $review->title }}</p>
+                            @endif
+                            <p class="mt-1 whitespace-pre-line text-sm text-gray-700">{{ $review->body }}</p>
+                            <p class="mt-2 text-xs text-gray-500">
+                                {{ $review->author_name }} · {{ $review->created_at->format('M j, Y') }}
+                                @if ($review->is_verified_purchase)
+                                    · <span class="font-medium text-green-700">Verified purchase</span>
+                                @endif
+                            </p>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="mt-4">{{ $reviews->fragment('reviews')->links() }}</div>
+            @endif
+
+            <div class="mt-8 max-w-xl rounded-lg border border-gray-200 p-5">
+                @auth('web')
+                    <h3 class="font-semibold">{{ $ownReview ? 'Edit your review' : 'Write a review' }}</h3>
+                    @if ($ownReview && $ownReview->status !== \App\Enums\ReviewStatus::Approved)
+                        <p class="mt-1 text-xs text-gray-500">Your review is {{ Str::lower($ownReview->status->getLabel()) }}.</p>
+                    @endif
+                    <form method="post" action="{{ route('reviews.store', $product) }}" class="mt-4 space-y-4">
+                        @csrf
+                        <fieldset>
+                            <legend class="text-sm font-medium">Rating</legend>
+                            <div class="mt-1 flex gap-4 text-sm">
+                                @foreach (range(5, 1) as $stars)
+                                    <label class="flex items-center gap-1">
+                                        <input type="radio" name="rating" value="{{ $stars }}" required @checked((int) old('rating', $ownReview?->rating) === $stars)>
+                                        {{ $stars }} ★
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('rating', 'review')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </fieldset>
+                        <x-form.input name="title" label="Title (optional)" bag="review" :value="$ownReview?->title" maxlength="120" />
+                        <div>
+                            <label for="body" class="block text-sm font-medium">Your review</label>
+                            <textarea id="body" name="body" rows="4" required minlength="10" maxlength="2000" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm">{{ old('body', $ownReview?->body) }}</textarea>
+                            @error('body', 'review')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <x-form.button>Submit review</x-form.button>
+                    </form>
+                @else
+                    <p class="text-sm">
+                        <a href="{{ route('login') }}" class="font-medium text-indigo-600 hover:underline">Sign in</a> to write a review.
+                    </p>
+                @endauth
+            </div>
+        </section>
 
         @if ($related->isNotEmpty())
             <section class="mt-16">
