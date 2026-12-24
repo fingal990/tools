@@ -16,6 +16,10 @@
 
     <h3 class="mt-3 text-sm font-medium group-hover:text-indigo-600">{{ $product->name }}</h3>
 
+    @if ($product->rating_count > 0)
+        <x-stars :rating="$product->rating_avg" :count="$product->rating_count" class="mt-1 text-xs" />
+    @endif
+
     <p class="mt-1 text-sm">
         <span class="font-semibold">{{ $product->formattedPrice() }}</span>
         @if ($product->isOnSale())

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable([
     'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
     'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'weight', 'images',
-    'is_active', 'is_featured', 'meta_title', 'meta_description',
+    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_description',
 ])]
 class Product extends Model
 {
@@ -52,6 +52,27 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order');
+    }
+
+    /**
+     * @return HasMany<ProductReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /**
+     * Recalculates the stored average from approved reviews.
+     */
+    public function refreshRating(): void
+    {
+        $approved = $this->reviews()->approved();
+
+        $this->forceFill([
+            'rating_count' => $approved->count(),
+            'rating_avg' => $approved->avg('rating'),
+        ])->saveQuietly();
     }
 
     /**
@@ -198,6 +219,8 @@ class Product extends Model
             'sale_ends_at' => 'datetime',
             'quantity' => 'integer',
             'weight' => 'integer',
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
         ];
     }
 }

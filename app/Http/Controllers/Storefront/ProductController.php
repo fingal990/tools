@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductReview;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -21,13 +23,18 @@ class ProductController extends Controller
             ? $category->products()->active()->with('variants')->whereKeyNot($product->id)->inRandomOrder()->limit(4)->get()
             : collect();
 
+        $reviews = $product->reviews()->approved()->latest()->paginate(10, pageName: 'reviews');
+        $user = request()->user('web');
+
         return view('storefront.product', [
+            'reviews' => $reviews,
+            'ownReview' => $user ? $product->reviews()->where('user_id', $user->id)->first() : null,
             'product' => $product,
             'category' => $category,
             'breadcrumbs' => $category ? $category->ancestors()->push($category) : collect(),
             'description' => Str::sanitizeHtml($product->description ?? ''),
             'related' => $related,
-            'jsonLd' => $this->structuredData($product),
+            'jsonLd' => $this->structuredData($product, $reviews->getCollection()),
         ]);
     }
 
@@ -36,7 +43,7 @@ class ProductController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function structuredData(Product $product): array
+    private function structuredData(Product $product, Collection $reviews): array
     {
         return array_filter([
             '@context' => 'https://schema.org',
@@ -46,6 +53,19 @@ class ProductController extends Controller
             'description' => $product->short_description,
             'image' => $product->imageUrls(),
             'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
+            'aggregateRating' => $product->rating_count > 0 ? [
+                '@type' => 'AggregateRating',
+                'ratingValue' => round($product->rating_avg, 1),
+                'reviewCount' => $product->rating_count,
+            ] : null,
+            'review' => $reviews->take(5)->map(fn (ProductReview $review) => [
+                '@type' => 'Review',
+                'author' => ['@type' => 'Person', 'name' => $review->author_name],
+                'datePublished' => $review->created_at->toDateString(),
+                'reviewRating' => ['@type' => 'Rating', 'ratingValue' => $review->rating, 'bestRating' => 5],
+                'name' => $review->title,
+                'reviewBody' => $review->body,
+            ])->values()->all(),
             'offers' => array_filter([
                 '@type' => 'Offer',
                 'url' => route('products.show', $product),
