@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\CartService;
+use App\Support\Analytics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -36,7 +37,8 @@ class CartController extends Controller
             ? ProductVariant::query()->find($validated['variant_id'])
             : null;
 
-        $cart->add($product, $variant, (int) $validated['quantity']);
+        $item = $cart->add($product, $variant, (int) $validated['quantity']);
+        app(Analytics::class)->addToCart($item->load(['product.brand', 'variant']), (int) $validated['quantity']);
 
         return back()->with('status', "Added “{$product->name}” to your cart.");
     }

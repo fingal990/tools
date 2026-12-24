@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\StartsPayments;
 use App\Models\Order;
 use App\Payments\PaymentGatewayManager;
+use App\Support\Analytics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,10 @@ class OrderController extends Controller
     public function show(Order $order, PaymentGatewayManager $gateways): View
     {
         $order->load('items');
+
+        if ($order->paid_at !== null) {
+            app(Analytics::class)->purchase($order);
+        }
 
         return view('orders.show', [
             'order' => $order,

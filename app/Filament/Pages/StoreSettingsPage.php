@@ -80,6 +80,15 @@ class StoreSettingsPage extends Page
                                 ->rows(3)
                                 ->maxLength(500),
                         ]),
+                    Section::make('Analytics')
+                        ->schema([
+                            TextInput::make('ga4_measurement_id')
+                                ->label('Google Analytics 4 measurement ID')
+                                ->placeholder('G-XXXXXXXXXX')
+                                ->regex('/^G-[A-Z0-9]{4,20}$/')
+                                ->validationMessages(['regex' => 'Use the ID from Google Analytics → Admin → Data streams, e.g. G-ABC123XYZ.'])
+                                ->helperText('Visitors are asked for consent first; Google Analytics only loads after they accept. Update your Privacy Policy to mention Google Analytics before turning this on.'),
+                        ]),
                     Section::make('Orders & stock')
                         ->columns(2)
                         ->schema([
