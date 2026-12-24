@@ -24,11 +24,11 @@ class ProductVariant extends Model
     }
 
     /**
-     * The variant price, falling back to the parent product's price.
+     * The variant price (or the product price), with any running sale applied.
      */
     public function effectivePrice(): int
     {
-        return $this->price ?? $this->product->price;
+        return $this->product->applySale($this->price ?? $this->product->price);
     }
 
     public function formattedPrice(): string

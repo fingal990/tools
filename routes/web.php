@@ -43,6 +43,8 @@ Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->name('c
 Route::get('/checkout', [CheckoutController::class, 'address'])->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'storeAddress'])->name('checkout.address');
 Route::get('/checkout/review', [CheckoutController::class, 'review'])->name('checkout.review');
+Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:20,1')->name('checkout.coupon');
+Route::delete('/checkout/coupon', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
 Route::post('/checkout/place', [CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
 Route::get('/checkout/sign-in', [CheckoutController::class, 'signIn'])->name('checkout.sign-in');
 

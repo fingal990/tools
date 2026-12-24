@@ -84,6 +84,9 @@
 
             <dl class="ml-auto mt-4 max-w-xs space-y-2 text-sm">
                 <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ \App\Support\Money::format($order->subtotal) }}</dd></div>
+                @if ($order->discount_total > 0)
+                    <div class="flex justify-between text-green-700"><dt>Discount{{ $order->coupon_code ? ' ('.$order->coupon_code.')' : '' }}</dt><dd>−{{ \App\Support\Money::format($order->discount_total) }}</dd></div>
+                @endif
                 <div class="flex justify-between"><dt>Shipping ({{ $order->shipping_method_name }})</dt><dd>{{ \App\Support\Money::format($order->shipping_total) }}</dd></div>
                 @if ($order->tax_total > 0)
                     <div class="flex justify-between"><dt>{{ $order->tax_name ?? 'Tax' }}</dt><dd>{{ \App\Support\Money::format($order->tax_total) }}</dd></div>

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
-    'price', 'compare_at_price', 'quantity', 'weight', 'images',
+    'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'weight', 'images',
     'is_active', 'is_featured', 'meta_title', 'meta_description',
 ])]
 class Product extends Model
@@ -115,14 +115,52 @@ class Product extends Model
         );
     }
 
+    /**
+     * A limited-time sale is running right now.
+     */
+    public function saleIsActive(): bool
+    {
+        return $this->sale_percent > 0
+            && ($this->sale_starts_at === null || $this->sale_starts_at->isPast())
+            && ($this->sale_ends_at === null || $this->sale_ends_at->isFuture());
+    }
+
+    /**
+     * Applies the running sale, if any, to a price in cents.
+     */
+    public function applySale(int $cents): int
+    {
+        return $this->saleIsActive()
+            ? (int) round($cents * (100 - min(100, $this->sale_percent)) / 100)
+            : $cents;
+    }
+
+    /**
+     * The price customers pay now, in cents.
+     */
+    public function currentPrice(): int
+    {
+        return $this->applySale($this->price);
+    }
+
+    /**
+     * The crossed-out "was" price, or null when the product is not discounted.
+     */
+    public function wasPrice(): ?int
+    {
+        $was = max($this->price, $this->compare_at_price ?? 0);
+
+        return $was > $this->currentPrice() ? $was : null;
+    }
+
     public function formattedPrice(): string
     {
-        return Money::format($this->price);
+        return Money::format($this->currentPrice());
     }
 
     public function isOnSale(): bool
     {
-        return $this->compare_at_price !== null && $this->compare_at_price > $this->price;
+        return $this->wasPrice() !== null;
     }
 
     public function hasVariants(): bool
@@ -155,6 +193,9 @@ class Product extends Model
             'is_featured' => 'boolean',
             'price' => 'integer',
             'compare_at_price' => 'integer',
+            'sale_percent' => 'integer',
+            'sale_starts_at' => 'datetime',
+            'sale_ends_at' => 'datetime',
             'quantity' => 'integer',
             'weight' => 'integer',
         ];

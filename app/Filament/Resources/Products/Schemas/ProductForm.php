@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Filament\Forms\MoneyInput;
+use App\Models\Product;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
@@ -116,6 +118,24 @@ class ProductForm
                                 MoneyInput::make('compare_at_price')
                                     ->label('Compare-at price')
                                     ->helperText('Original price, shown crossed out when higher than the price.'),
+                            ]),
+                        Section::make('Limited-time sale')
+                            ->description('Percent off this product and all its variants while the sale runs.')
+                            ->collapsed(fn (?Product $record) => ! $record?->sale_percent)
+                            ->schema([
+                                TextInput::make('sale_percent')
+                                    ->label('Discount')
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(90)
+                                    ->suffix('%'),
+                                DateTimePicker::make('sale_starts_at')
+                                    ->label('Starts')
+                                    ->helperText('Empty: starts now.'),
+                                DateTimePicker::make('sale_ends_at')
+                                    ->label('Ends')
+                                    ->after('sale_starts_at')
+                                    ->helperText('Empty: runs until you remove the discount.'),
                             ]),
                         Section::make('Inventory & shipping')
                             ->schema([

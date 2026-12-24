@@ -46,13 +46,14 @@ class ProductController extends Controller
             'description' => $product->short_description,
             'image' => $product->imageUrls(),
             'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
-            'offers' => [
+            'offers' => array_filter([
                 '@type' => 'Offer',
                 'url' => route('products.show', $product),
                 'priceCurrency' => config('shop.currency'),
-                'price' => number_format($product->price / 100, 2, '.', ''),
+                'price' => number_format($product->currentPrice() / 100, 2, '.', ''),
+                'priceValidUntil' => $product->saleIsActive() ? $product->sale_ends_at?->toDateString() : null,
                 'availability' => $product->inStock() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-            ],
+            ]),
         ], fn ($value) => $value !== null && $value !== []);
     }
 }

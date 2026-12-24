@@ -59,7 +59,7 @@
 
             <div class="mt-6 flex flex-col items-end gap-3">
                 <p class="text-lg">Subtotal: <span class="font-semibold">{{ \App\Support\Money::format($cart->subtotal()) }}</span></p>
-                <p class="text-sm text-gray-500">Shipping and taxes are calculated at checkout.</p>
+                <p class="text-sm text-gray-500">Shipping, taxes and discount codes are applied at checkout.</p>
                 @if ($cart->items->contains(fn ($item) => $item->problem() !== null))
                     <x-form.button disabled>Checkout</x-form.button>
                     <p class="text-xs text-red-600">Please fix the items marked above to continue.</p>

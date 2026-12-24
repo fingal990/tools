@@ -65,9 +65,10 @@ class OrderInfolist
                                 $money(TextEntry::make('line_total')->label('Total')),
                             ]),
                         Section::make()
-                            ->columns(4)
+                            ->columns(5)
                             ->schema([
                                 $money(TextEntry::make('subtotal')),
+                                $money(TextEntry::make('discount_total')->label(fn (Order $record) => $record->coupon_code ? "Discount ({$record->coupon_code})" : 'Discount')),
                                 $money(TextEntry::make('shipping_total')->label('Shipping')),
                                 $money(TextEntry::make('tax_total')->label(fn (Order $record) => $record->tax_name ?? 'Tax')),
                                 $money(TextEntry::make('total'))->weight('bold'),

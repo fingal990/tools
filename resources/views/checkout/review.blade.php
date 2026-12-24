@@ -3,7 +3,9 @@
         <h1 class="text-3xl font-bold">Checkout</h1>
         <div class="mt-3"><x-checkout-steps current="review" /></div>
 
-        @if ($errors->any())
+        <x-flash class="mt-6" />
+
+        @if ($errors->any() && ! $errors->has('coupon'))
             <div role="alert" class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 {{ $errors->first() }}
             </div>
@@ -88,6 +90,12 @@
 
                 <dl class="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm">
                     <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ \App\Support\Money::format($quote->subtotal) }}</dd></div>
+                    @if ($quote->discount() > 0)
+                        <div class="flex justify-between text-green-700">
+                            <dt>Discount ({{ $quote->coupon->code ?? $quote->coupon->name }})</dt>
+                            <dd>−{{ \App\Support\Money::format($quote->discount()) }}</dd>
+                        </div>
+                    @endif
                     <div class="flex justify-between">
                         <dt>Shipping</dt>
                         <dd>{{ $quote->canShip() ? ($quote->shippingTotal() === 0 ? 'Free' : \App\Support\Money::format($quote->shippingTotal())) : '—' }}</dd>
@@ -103,6 +111,33 @@
                         <dd>{{ \App\Support\Money::format($quote->total()) }}</dd>
                     </div>
                 </dl>
+
+                <div class="mt-4 border-t border-gray-200 pt-4">
+                    @if ($couponCode && $quote->coupon)
+                        <form method="post" action="{{ route('checkout.coupon.remove') }}" class="flex items-center justify-between text-sm">
+                            @csrf
+                            @method('delete')
+                            <span>Code <strong>{{ $quote->coupon->code }}</strong>: {{ $quote->coupon->summary() }}</span>
+                            <button type="submit" class="text-indigo-600 hover:underline">Remove</button>
+                        </form>
+                    @else
+                        <form method="post" action="{{ route('checkout.coupon') }}" class="flex gap-2">
+                            @csrf
+                            <label for="coupon" class="sr-only">Discount code</label>
+                            <input id="coupon" name="coupon" value="{{ old('coupon') }}" placeholder="Discount code" class="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm uppercase">
+                            <button type="submit" class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-white">Apply</button>
+                        </form>
+                        @if ($quote->coupon)
+                            <p class="mt-2 text-xs text-green-700">Promotion applied automatically: {{ $quote->coupon->name }}.</p>
+                        @endif
+                    @endif
+                    @error('coupon')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                    @if ($couponCode && $quote->couponError)
+                        <p class="mt-2 text-sm text-red-600">{{ $quote->couponError }}</p>
+                    @endif
+                </div>
 
                 @if ($quote->canShip())
                     <x-form.button form="place-order" class="mt-6 w-full" :disabled="$gateways === []">Place order and pay</x-form.button>

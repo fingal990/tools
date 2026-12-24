@@ -5,6 +5,7 @@ namespace App\Services\Checkout;
 use App\Enums\OrderStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -32,8 +33,9 @@ class CheckoutService
     /**
      * @param  Collection<int, CartItem>  $items
      * @param  array<string, mixed>  $address
+     * @param  string|null  $couponCode  code typed by the customer; without one the best automatic promotion applies
      */
-    public function quote(Collection $items, array $address, ?int $shippingMethodId): Quote
+    public function quote(Collection $items, array $address, ?int $shippingMethodId, ?string $couponCode = null, ?string $email = null): Quote
     {
         $subtotal = $items->sum(fn (CartItem $item) => $item->lineTotal());
         $weight = $items->sum(fn (CartItem $item) => ($item->product->weight ?? 0) * $item->quantity);
@@ -41,11 +43,41 @@ class CheckoutService
         $options = $this->shipping->optionsFor($address['country_code'], $weight, $subtotal);
         $chosen = $options->first(fn (ShippingOption $option) => $option->method->id === $shippingMethodId)
             ?? $options->first();
+        $shippingPrice = $chosen?->price ?? 0;
 
+        [$coupon, $couponError] = $this->findCoupon($couponCode, $subtotal, $email, $shippingPrice);
+        [$itemDiscount, $shippingDiscount] = $coupon?->discountFor($subtotal, $shippingPrice) ?? [0, 0];
+
+        // Tax is charged on what the customer actually pays.
         $taxRate = $this->taxes->rateFor($address['country_code'], $address['state'] ?? null);
-        $tax = $taxRate?->taxOn($subtotal, $chosen?->price ?? 0) ?? 0;
+        $tax = $taxRate?->taxOn($subtotal - $itemDiscount, $shippingPrice - $shippingDiscount) ?? 0;
 
-        return new Quote($subtotal, $weight, $options, $chosen, $taxRate, $tax);
+        return new Quote($subtotal, $weight, $options, $chosen, $taxRate, $tax, $coupon, $itemDiscount, $shippingDiscount, $couponError);
+    }
+
+    /**
+     * The coupon for this code, or the automatic promotion that saves the most.
+     *
+     * @return array{0: ?Coupon, 1: ?string} coupon and, for a rejected code, the reason
+     */
+    private function findCoupon(?string $code, int $subtotal, ?string $email, int $shipping): array
+    {
+        if (filled($code)) {
+            $coupon = Coupon::query()->where('code', Str::upper(trim($code)))->first();
+            $reason = $coupon ? $coupon->rejectionReason($subtotal, $email) : 'This code is not valid.';
+
+            return $reason === null ? [$coupon, null] : [null, $reason];
+        }
+
+        $best = Coupon::query()
+            ->where('is_automatic', true)
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (Coupon $coupon) => $coupon->rejectionReason($subtotal, $email) === null)
+            ->sortByDesc(fn (Coupon $coupon) => array_sum($coupon->discountFor($subtotal, $shipping)))
+            ->first();
+
+        return [$best && array_sum($best->discountFor($subtotal, $shipping)) > 0 ? $best : null, null];
     }
 
     /**
@@ -67,11 +99,20 @@ class CheckoutService
         int $expectedTotal,
         ?User $user = null,
         ?string $note = null,
+        ?string $couponCode = null,
     ): Order {
-        return DB::transaction(function () use ($cart, $email, $address, $shippingMethodId, $paymentMethod, $expectedTotal, $user, $note): Order {
+        return DB::transaction(function () use ($cart, $email, $address, $shippingMethodId, $paymentMethod, $expectedTotal, $user, $note, $couponCode): Order {
             $items = $this->lockedItems($cart);
 
-            $quote = $this->quote($items, $address, $shippingMethodId);
+            $quote = $this->quote($items, $address, $shippingMethodId, $couponCode, $email);
+
+            if ($quote->couponError !== null) {
+                throw ValidationException::withMessages(['coupon' => $quote->couponError]);
+            }
+
+            if ($quote->coupon) {
+                $this->claimCoupon($quote->coupon, $quote->subtotal, $email);
+            }
 
             if (! $quote->canShip() || $quote->shipping->method->id !== $shippingMethodId) {
                 throw ValidationException::withMessages(['shipping_method_id' => 'Please choose a shipping method.']);
@@ -88,6 +129,9 @@ class CheckoutService
                 'status' => OrderStatus::Pending,
                 'currency' => config('shop.currency'),
                 'subtotal' => $quote->subtotal,
+                'discount_total' => $quote->discount(),
+                'coupon_id' => $quote->coupon?->id,
+                'coupon_code' => $quote->coupon ? ($quote->coupon->code ?? $quote->coupon->name) : null,
                 'shipping_total' => $quote->shippingTotal(),
                 'tax_total' => $quote->tax,
                 'total' => $quote->total(),
@@ -124,6 +168,23 @@ class CheckoutService
 
             return $order;
         });
+    }
+
+    /**
+     * Counts one use of the coupon. The row is locked so a code with one use
+     * left cannot be spent by two orders at once.
+     *
+     * @throws ValidationException when the coupon ran out in the meantime.
+     */
+    private function claimCoupon(Coupon $coupon, int $subtotal, string $email): void
+    {
+        $locked = Coupon::query()->lockForUpdate()->findOrFail($coupon->id);
+
+        if ($reason = $locked->rejectionReason($subtotal, $email)) {
+            throw ValidationException::withMessages(['coupon' => $reason]);
+        }
+
+        $locked->increment('times_used');
     }
 
     /**

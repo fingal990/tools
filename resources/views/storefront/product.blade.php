@@ -46,9 +46,15 @@
                 <p class="mt-4 text-2xl">
                     <span class="font-semibold">{{ $product->formattedPrice() }}</span>
                     @if ($product->isOnSale())
-                        <span class="ml-2 text-lg text-gray-400 line-through">{{ \App\Support\Money::format($product->compare_at_price) }}</span>
+                        <span class="ml-2 text-lg text-gray-400 line-through">{{ \App\Support\Money::format($product->wasPrice()) }}</span>
                     @endif
                 </p>
+
+                @if ($product->saleIsActive())
+                    <p class="mt-2 inline-block rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-700">
+                        {{ $product->sale_percent }}% off{{ $product->sale_ends_at ? ' until '.$product->sale_ends_at->format('M j') : '' }}
+                    </p>
+                @endif
 
                 @if ($product->short_description)
                     <p class="mt-4 text-gray-600">{{ $product->short_description }}</p>

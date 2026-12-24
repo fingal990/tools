@@ -45,7 +45,7 @@ class CartItem extends Model
      */
     public function unitPrice(): int
     {
-        return $this->variant?->effectivePrice() ?? $this->product->price;
+        return $this->variant?->effectivePrice() ?? $this->product->currentPrice();
     }
 
     public function lineTotal(): int
