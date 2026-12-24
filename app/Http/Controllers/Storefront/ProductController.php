@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Support\Analytics;
+use App\Support\RecentlyViewed;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -26,11 +27,17 @@ class ProductController extends Controller
 
         app(Analytics::class)->viewItem($product);
 
+        $recentlyViewed = app(RecentlyViewed::class);
+        $recent = $recentlyViewed->products(4, except: $product);
+        $recentlyViewed->add($product);
+
         $reviews = $product->reviews()->approved()->latest()->paginate(10, pageName: 'reviews');
         $user = request()->user('web');
 
         return view('storefront.product', [
             'reviews' => $reviews,
+            'recent' => $recent,
+            'inWishlist' => $user && $user->wishlist()->whereKey($product->id)->exists(),
             'ownReview' => $user ? $product->reviews()->where('user_id', $user->id)->first() : null,
             'product' => $product,
             'category' => $category,
