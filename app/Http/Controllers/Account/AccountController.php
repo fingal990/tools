@@ -15,6 +15,7 @@ class AccountController extends Controller
         return view('account.index', [
             'user' => $user,
             'defaultAddress' => $user->addresses()->where('is_default', true)->first(),
+            'recentOrders' => $user->orders()->limit(5)->get(),
         ]);
     }
 }

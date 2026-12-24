@@ -22,8 +22,21 @@
         </section>
 
         <section class="rounded-lg border border-gray-200 p-5 sm:col-span-2">
-            <h2 class="font-semibold">Orders</h2>
-            <p class="mt-2 text-sm text-gray-600">You have not placed any orders yet.</p>
+            <h2 class="font-semibold">Recent orders</h2>
+            @if ($recentOrders->isEmpty())
+                <p class="mt-2 text-sm text-gray-600">You have not placed any orders yet.</p>
+            @else
+                <ul class="mt-2 divide-y divide-gray-100 text-sm">
+                    @foreach ($recentOrders as $order)
+                        <li class="flex justify-between py-2">
+                            <a href="{{ route('orders.show', $order) }}" class="text-indigo-600 hover:underline">#{{ $order->number }}</a>
+                            <span class="text-gray-600">{{ $order->status->getLabel() }}</span>
+                            <span>{{ \App\Support\Money::format($order->total) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                <a href="{{ route('account.orders.index') }}" class="mt-3 inline-block text-sm text-indigo-600 hover:underline">All orders</a>
+            @endif
         </section>
     </div>
 </x-layouts.account>

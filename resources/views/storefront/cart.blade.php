@@ -60,9 +60,12 @@
             <div class="mt-6 flex flex-col items-end gap-3">
                 <p class="text-lg">Subtotal: <span class="font-semibold">{{ \App\Support\Money::format($cart->subtotal()) }}</span></p>
                 <p class="text-sm text-gray-500">Shipping and taxes are calculated at checkout.</p>
-                {{-- Checkout is added in milestone M3. --}}
-                <x-form.button disabled>Checkout</x-form.button>
-                <p class="text-xs text-gray-500">Online checkout opens soon.</p>
+                @if ($cart->items->contains(fn ($item) => $item->problem() !== null))
+                    <x-form.button disabled>Checkout</x-form.button>
+                    <p class="text-xs text-red-600">Please fix the items marked above to continue.</p>
+                @else
+                    <a href="{{ route('checkout') }}" class="inline-flex justify-center rounded-md bg-indigo-600 px-5 py-2.5 font-medium text-white hover:bg-indigo-700">Checkout</a>
+                @endif
                 <a href="{{ route('home') }}" class="text-sm text-indigo-600 hover:underline">Continue shopping</a>
             </div>
         @endif

@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Storefront customers. The admin panel handles its own redirects.
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('account.index'));
+
+        // Payment providers cannot send a CSRF token; webhooks are verified by signature.
+        $middleware->preventRequestForgery(except: ['webhooks/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

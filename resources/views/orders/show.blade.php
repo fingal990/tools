@@ -1,0 +1,106 @@
+<x-layouts.storefront :title="'Order #'.$order->number">
+    <div class="mx-auto max-w-4xl px-4 py-8">
+        <x-flash />
+
+        @if ($errors->any())
+            <div role="alert" class="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        @if ($order->paid_at && $order->status === \App\Enums\OrderStatus::Paid)
+            <h1 class="text-3xl font-bold">Thank you for your order!</h1>
+            <p class="mt-2 text-gray-600">We have received your payment and sent a confirmation to {{ $order->email }}. We will email you again when it ships.</p>
+        @else
+            <h1 class="text-3xl font-bold">Order #{{ $order->number }}</h1>
+        @endif
+
+        <dl class="mt-6 grid gap-4 rounded-lg border border-gray-200 p-5 text-sm sm:grid-cols-3">
+            <div>
+                <dt class="text-gray-500">Order number</dt>
+                <dd class="font-medium">#{{ $order->number }}</dd>
+            </div>
+            <div>
+                <dt class="text-gray-500">Placed</dt>
+                <dd class="font-medium">{{ $order->created_at->format('M j, Y') }}</dd>
+            </div>
+            <div>
+                <dt class="text-gray-500">Status</dt>
+                <dd class="font-medium">{{ $order->status->getLabel() }}</dd>
+            </div>
+            @if ($order->tracking_number)
+                <div class="sm:col-span-3">
+                    <dt class="text-gray-500">Tracking</dt>
+                    <dd class="font-medium">
+                        @if ($order->tracking_url)
+                            <a href="{{ $order->tracking_url }}" rel="noopener noreferrer" target="_blank" class="text-indigo-600 hover:underline">{{ $order->tracking_number }}</a>
+                        @else
+                            {{ $order->tracking_number }}
+                        @endif
+                    </dd>
+                </div>
+            @endif
+        </dl>
+
+        @if ($order->isAwaitingPayment())
+            <section class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-5">
+                <h2 class="font-semibold text-amber-900">This order is waiting for payment</h2>
+                <p class="mt-1 text-sm text-amber-800">
+                    We are holding your items until {{ $order->expires_at->format('g:i A') }} ({{ $order->expires_at->timezoneName }}). After that the order is canceled.
+                </p>
+                @if ($gateways !== [])
+                    <form method="post" action="{{ route('orders.pay', $order) }}" class="mt-4 flex flex-wrap items-center gap-3">
+                        @csrf
+                        <label for="payment_method" class="sr-only">Payment method</label>
+                        <select id="payment_method" name="payment_method" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
+                            @foreach ($gateways as $id => $gateway)
+                                <option value="{{ $id }}" @selected($order->payment_method === $id)>{{ $gateway->label() }}</option>
+                            @endforeach
+                        </select>
+                        <x-form.button>Pay {{ \App\Support\Money::format($order->total) }}</x-form.button>
+                    </form>
+                @endif
+            </section>
+        @elseif ($order->status === \App\Enums\OrderStatus::Canceled)
+            <p class="mt-6 rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">This order was canceled.</p>
+        @endif
+
+        <section class="mt-8">
+            <h2 class="text-lg font-semibold">Items</h2>
+            <ul class="mt-3 divide-y divide-gray-200 border-y border-gray-200 text-sm">
+                @foreach ($order->items as $item)
+                    <li class="flex justify-between gap-4 py-3">
+                        <span>
+                            {{ $item->name }}
+                            @if ($item->variant_name)
+                                <span class="text-gray-500">({{ $item->variant_name }})</span>
+                            @endif
+                            <span class="text-gray-500">× {{ $item->quantity }}</span>
+                        </span>
+                        <span>{{ \App\Support\Money::format($item->line_total) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+
+            <dl class="ml-auto mt-4 max-w-xs space-y-2 text-sm">
+                <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ \App\Support\Money::format($order->subtotal) }}</dd></div>
+                <div class="flex justify-between"><dt>Shipping ({{ $order->shipping_method_name }})</dt><dd>{{ \App\Support\Money::format($order->shipping_total) }}</dd></div>
+                @if ($order->tax_total > 0)
+                    <div class="flex justify-between"><dt>{{ $order->tax_name ?? 'Tax' }}</dt><dd>{{ \App\Support\Money::format($order->tax_total) }}</dd></div>
+                @endif
+                <div class="flex justify-between border-t border-gray-200 pt-2 text-base font-semibold"><dt>Total</dt><dd>{{ \App\Support\Money::format($order->total) }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="mt-8 text-sm">
+            <h2 class="text-lg font-semibold">Shipping address</h2>
+            <address class="mt-2 not-italic text-gray-700">
+                @foreach ($order->shippingAddressLines() as $line)
+                    {{ $line }}<br>
+                @endforeach
+            </address>
+        </section>
+
+        <a href="{{ route('home') }}" class="mt-10 inline-block text-sm text-indigo-600 hover:underline">Continue shopping</a>
+    </div>
+</x-layouts.storefront>

@@ -67,6 +67,10 @@ class CartItem extends Model
             return 'This product is no longer available.';
         }
 
+        if ($this->product_variant_id === null && $this->product->variants()->exists()) {
+            return 'Options have changed. Please remove this item and add it again.';
+        }
+
         $stock = $this->availableStock();
 
         if ($stock <= 0) {

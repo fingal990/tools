@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Services\Checkout;
+
+use App\Enums\OrderStatus;
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class CheckoutService
+{
+    /**
+     * Address fields copied onto the order.
+     */
+    public const ADDRESS_FIELDS = [
+        'first_name', 'last_name', 'company', 'line1', 'line2',
+        'city', 'state', 'postal_code', 'country_code', 'phone',
+    ];
+
+    public function __construct(
+        private readonly ShippingCalculator $shipping,
+        private readonly TaxCalculator $taxes,
+    ) {}
+
+    /**
+     * @param  Collection<int, CartItem>  $items
+     * @param  array<string, mixed>  $address
+     */
+    public function quote(Collection $items, array $address, ?int $shippingMethodId): Quote
+    {
+        $subtotal = $items->sum(fn (CartItem $item) => $item->lineTotal());
+        $weight = $items->sum(fn (CartItem $item) => ($item->product->weight ?? 0) * $item->quantity);
+
+        $options = $this->shipping->optionsFor($address['country_code'], $weight, $subtotal);
+        $chosen = $options->first(fn (ShippingOption $option) => $option->method->id === $shippingMethodId)
+            ?? $options->first();
+
+        $taxRate = $this->taxes->rateFor($address['country_code'], $address['state'] ?? null);
+        $tax = $taxRate?->taxOn($subtotal, $chosen?->price ?? 0) ?? 0;
+
+        return new Quote($subtotal, $weight, $options, $chosen, $taxRate, $tax);
+    }
+
+    /**
+     * Turns the cart into a pending order and reserves its stock.
+     *
+     * Product and variant rows are locked for the whole transaction, so two
+     * shoppers cannot buy the last unit at the same time.
+     *
+     * @param  array<string, mixed>  $address
+     *
+     * @throws ValidationException when the cart, shipping or total changed.
+     */
+    public function placeOrder(
+        Cart $cart,
+        string $email,
+        array $address,
+        int $shippingMethodId,
+        string $paymentMethod,
+        int $expectedTotal,
+        ?User $user = null,
+        ?string $note = null,
+    ): Order {
+        return DB::transaction(function () use ($cart, $email, $address, $shippingMethodId, $paymentMethod, $expectedTotal, $user, $note): Order {
+            $items = $this->lockedItems($cart);
+
+            $quote = $this->quote($items, $address, $shippingMethodId);
+
+            if (! $quote->canShip() || $quote->shipping->method->id !== $shippingMethodId) {
+                throw ValidationException::withMessages(['shipping_method_id' => 'Please choose a shipping method.']);
+            }
+
+            if ($quote->total() !== $expectedTotal) {
+                throw ValidationException::withMessages(['total' => 'Prices or shipping costs have changed. Please check your order and try again.']);
+            }
+
+            $order = Order::query()->create([
+                'token' => Str::random(40),
+                'user_id' => $user?->id,
+                'email' => $email,
+                'status' => OrderStatus::Pending,
+                'currency' => config('shop.currency'),
+                'subtotal' => $quote->subtotal,
+                'shipping_total' => $quote->shippingTotal(),
+                'tax_total' => $quote->tax,
+                'total' => $quote->total(),
+                'shipping_address' => array_intersect_key($address, array_flip(self::ADDRESS_FIELDS)),
+                'shipping_method_id' => $quote->shipping->method->id,
+                'shipping_method_name' => $quote->shipping->method->name,
+                'tax_name' => $quote->taxRate?->name,
+                'tax_rate' => $quote->taxRate?->rate,
+                'payment_method' => $paymentMethod,
+                'customer_note' => $note,
+                'expires_at' => now()->addMinutes(config('payments.pending_order_minutes')),
+            ]);
+
+            $order->update(['number' => (string) (Order::NUMBER_OFFSET + $order->id)]);
+
+            foreach ($items as $item) {
+                $order->items()->create([
+                    'product_id' => $item->product_id,
+                    'product_variant_id' => $item->product_variant_id,
+                    'name' => $item->product->name,
+                    'variant_name' => $item->variant?->name,
+                    'sku' => $item->variant?->sku ?? $item->product->sku,
+                    'unit_price' => $item->unitPrice(),
+                    'quantity' => $item->quantity,
+                    'line_total' => $item->lineTotal(),
+                ]);
+
+                ($item->variant ?? $item->product)->decrement('quantity', $item->quantity);
+            }
+
+            $order->history()->create(['to_status' => OrderStatus::Pending, 'note' => 'Order placed.']);
+
+            $cart->delete();
+
+            return $order;
+        });
+    }
+
+    /**
+     * Cart items with their product and variant rows locked FOR UPDATE.
+     *
+     * @return Collection<int, CartItem>
+     *
+     * @throws ValidationException when an item cannot be bought.
+     */
+    private function lockedItems(Cart $cart): Collection
+    {
+        $items = $cart->items()->get();
+
+        if ($items->isEmpty()) {
+            throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
+        }
+
+        // Lock in ID order so concurrent checkouts cannot deadlock.
+        $products = Product::query()
+            ->whereIn('id', $items->pluck('product_id'))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $variants = ProductVariant::query()
+            ->whereIn('id', $items->pluck('product_variant_id')->filter())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        foreach ($items as $item) {
+            $product = $products->get($item->product_id);
+            $variant = $item->product_variant_id ? $variants->get($item->product_variant_id) : null;
+
+            $item->setRelation('product', $product);
+            $item->setRelation('variant', $variant?->setRelation('product', $product));
+
+            if ($problem = $item->problem()) {
+                throw ValidationException::withMessages(['cart' => "{$product->name}: {$problem}"]);
+            }
+        }
+
+        return $items;
+    }
+}
