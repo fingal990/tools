@@ -52,8 +52,8 @@
                 <p class="mt-4 text-2xl">
                     <x-price :cents="$product->currentPrice()" :was="$product->wasPrice()" />
                 </p>
-                @if ($currencies->selected())
-                    <p class="mt-1 text-xs text-gray-500">Approximate price in {{ $currencies->selected() }}. You pay in {{ config('shop.currency') }}; your bank converts the amount.</p>
+                @if ($displayCurrency = app(\App\Support\Currencies::class)->selected())
+                    <p class="mt-1 text-xs text-gray-500">Approximate price in {{ $displayCurrency }}. You pay in {{ config('shop.currency') }}; your bank converts the amount.</p>
                 @endif
 
                 @if ($product->saleIsActive())
