@@ -89,7 +89,7 @@ php artisan db:seed --class=ShippingZoneSeeder --force
 * * * * * cd /home/USER/shop && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-它负责发送订单邮件、每 5 分钟取消超时未付款的订单(释放库存)、每天清理过期的访客购物车。
+它负责发送订单邮件、每 5 分钟取消超时未付款的订单(释放库存)、每天清理过期的访客购物车、每天更新参考汇率。
 
 ## 7. 升级
 
@@ -99,3 +99,5 @@ php artisan db:seed --class=ShippingZoneSeeder --force
 php artisan migrate --force
 php artisan optimize
 ```
+
+第一次升级到带多币种显示的版本后,运行一次 `php artisan currency:update-rates` 获取汇率;之后由 Cron 每天自动更新。

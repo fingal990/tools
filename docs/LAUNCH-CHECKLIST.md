@@ -37,7 +37,10 @@
 - [ ] Tax rates 按税务顾问意见设置(英国 VAT、欧盟 IOSS、美国各州销售税)
 - [ ] 运行 `php artisan db:seed --class=PageSeeder --force`,然后在 Content → Pages 把模板里的 [方括号] 内容全部替换
 - [ ] Privacy Policy 和 Terms of Service 已经过专业人士审阅
-- [ ] 商品都有图片、价格、库存和重量(重量用于计算运费)
+- [ ] 商品都有图片、价格、库存和重量(重量用于计算运费)。数量多时可用 CSV 批量导入,见 [CSV-IMPORT.md](CSV-IMPORT.md)
+- [ ] 运行 `php artisan currency:update-rates`,在 Store settings 选好要显示的参考币种
+- [ ] 如需优惠活动,在 Marketing → Coupons & promotions 创建,并用测试订单试一次
+- [ ] 如启用 Google Analytics:在 Store settings 填写 G- 开头的 ID,并在隐私政策里加上 Google Analytics 的说明
 
 ## 5. 账号与权限
 
