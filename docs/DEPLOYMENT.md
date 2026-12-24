@@ -101,3 +101,5 @@ php artisan optimize
 ```
 
 第一次升级到带多币种显示的版本后,运行一次 `php artisan currency:update-rates` 获取汇率;之后由 Cron 每天自动更新。
+
+第一次升级到带文件管理器的版本后,运行一次 `php artisan media:import`,把之前上传的商品、分类、品牌图片加入文件管理器(按原目录建立 Products、Categories、Brands 文件夹)。重复运行不会重复导入。

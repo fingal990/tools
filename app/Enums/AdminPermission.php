@@ -15,6 +15,7 @@ enum AdminPermission: string
     case ManageShipping = 'manage_shipping';
     case ManageContent = 'manage_content';
     case ManagePromotions = 'manage_promotions';
+    case ManageMedia = 'manage_media';
     case ViewReports = 'view_reports';
     case ManageSettings = 'manage_settings';
     case ManageAdmins = 'manage_admins';

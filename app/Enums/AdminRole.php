@@ -29,7 +29,7 @@ enum AdminRole: string implements HasColor, HasDescription, HasLabel
             self::Owner => 'Everything, including store settings and admin accounts.',
             self::Manager => 'Products, orders, customers, promotions, shipping, content pages and reports. No settings or admin accounts.',
             self::Fulfillment => 'Sees orders and marks them shipped or completed. Cannot cancel or refund.',
-            self::Catalog => 'Products, categories and brands only.',
+            self::Catalog => 'Products, categories, brands, reviews and the file manager.',
         };
     }
 
@@ -54,7 +54,7 @@ enum AdminRole: string implements HasColor, HasDescription, HasLabel
                 fn (AdminPermission $permission) => ! in_array($permission, [AdminPermission::ManageSettings, AdminPermission::ManageAdmins], true),
             )),
             self::Fulfillment => [AdminPermission::ViewOrders, AdminPermission::FulfillOrders],
-            self::Catalog => [AdminPermission::ManageCatalog],
+            self::Catalog => [AdminPermission::ManageCatalog, AdminPermission::ManageMedia],
         };
     }
 

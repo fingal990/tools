@@ -36,6 +36,8 @@ class AdminPanelProvider extends PanelProvider
                 isRequired: fn () => (bool) config('shop.admin_require_mfa'),
             )
             ->brandName(config('app.name'))
+            // Compiles the Tailwind classes used in this app's own admin views.
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->navigationGroups(['Sales', 'Catalog', 'Marketing', 'Shipping & tax', 'Content', 'Settings'])
             ->colors([
                 'primary' => Color::Indigo,
