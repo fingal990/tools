@@ -22,6 +22,7 @@ use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\ReviewController;
 use App\Http\Controllers\Storefront\SearchController;
 use App\Http\Controllers\Storefront\SeoController;
+use App\Http\Controllers\Storefront\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 // Catalog
@@ -31,6 +32,7 @@ Route::post('/currency', CurrencyController::class)->name('currency');
 Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/pages/{page}', [PageController::class, 'show'])->name('pages.show');
+Route::get('/wishlist/sign-in/{product}', [WishlistController::class, 'signIn'])->name('wishlist.sign-in');
 
 // Search engines
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -81,6 +83,7 @@ Route::middleware('auth:web')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::post('/product/{product}/reviews', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
+    Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->middleware('throttle:60,1')->name('wishlist.toggle');
 
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
@@ -100,6 +103,7 @@ Route::middleware('auth:web')->group(function () {
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
         Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
+        Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
 
         Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::get('/addresses/create', [AddressController::class, 'create'])->name('addresses.create');

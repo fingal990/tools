@@ -16,6 +16,13 @@
             </section>
         @endif
 
+        @if ($recent->isNotEmpty())
+            <section>
+                <h2 class="mb-6 text-2xl font-semibold">Recently viewed</h2>
+                <x-product-grid :products="$recent" />
+            </section>
+        @endif
+
         @if ($newArrivals->isNotEmpty())
             <section>
                 <h2 class="mb-6 text-2xl font-semibold">New arrivals</h2>

@@ -104,6 +104,17 @@
                     @endif
                 </form>
 
+                @auth('web')
+                    <form method="post" action="{{ route('wishlist.toggle', $product) }}" class="mt-4">
+                        @csrf
+                        <button type="submit" class="text-sm font-medium {{ $inWishlist ? 'text-rose-600' : 'text-gray-700 hover:text-rose-600' }}" aria-pressed="{{ $inWishlist ? 'true' : 'false' }}">
+                            {{ $inWishlist ? '♥ Saved to your wishlist' : '♡ Save to wishlist' }}
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('wishlist.sign-in', $product) }}" class="mt-4 inline-block text-sm font-medium text-gray-700 hover:text-rose-600">♡ Save to wishlist</a>
+                @endauth
+
                 @if ($product->sku)
                     <p class="mt-6 text-sm text-gray-500">SKU: {{ $product->sku }}</p>
                 @endif
@@ -198,6 +209,13 @@
             <section class="mt-16">
                 <h2 class="mb-6 text-xl font-semibold">You may also like</h2>
                 <x-product-grid :products="$related" />
+            </section>
+        @endif
+
+        @if ($recent->isNotEmpty())
+            <section class="mt-16">
+                <h2 class="mb-6 text-xl font-semibold">Recently viewed</h2>
+                <x-product-grid :products="$recent" />
             </section>
         @endif
     </div>
