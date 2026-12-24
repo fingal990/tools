@@ -5,6 +5,7 @@ An OpenCart-style online store for English-speaking overseas markets, built with
 - 项目规划:[docs/PLAN.md](docs/PLAN.md)
 - 部署说明:[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - 上线检查清单:[docs/LAUNCH-CHECKLIST.md](docs/LAUNCH-CHECKLIST.md)
+- 商品 CSV 导入导出:[docs/CSV-IMPORT.md](docs/CSV-IMPORT.md)
 
 ## 本地开发
 
