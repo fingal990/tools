@@ -71,8 +71,22 @@
         </main>
 
         <footer class="border-t border-gray-200 bg-gray-50">
-            <div class="mx-auto max-w-7xl px-4 py-8 text-sm text-gray-500">
-                &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
+            <div class="mx-auto flex max-w-7xl flex-wrap justify-between gap-6 px-4 py-8 text-sm text-gray-500">
+                <p>&copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</p>
+
+                @if ($store->get('contact_email') || $store->get('phone') || $store->get('address'))
+                    <address class="not-italic">
+                        @if ($store->get('address'))
+                            <span class="block whitespace-pre-line">{{ $store->get('address') }}</span>
+                        @endif
+                        @if ($store->get('contact_email'))
+                            <a href="mailto:{{ $store->get('contact_email') }}" class="block hover:text-indigo-600">{{ $store->get('contact_email') }}</a>
+                        @endif
+                        @if ($store->get('phone'))
+                            <span class="block">{{ $store->get('phone') }}</span>
+                        @endif
+                    </address>
+                @endif
             </div>
         </footer>
     </body>

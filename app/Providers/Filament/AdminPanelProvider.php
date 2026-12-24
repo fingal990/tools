@@ -29,6 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->authGuard('admin')
             ->login()
             ->brandName(config('app.name'))
+            ->navigationGroups(['Sales', 'Catalog', 'Shipping & tax', 'Settings'])
             ->colors([
                 'primary' => Color::Indigo,
             ])

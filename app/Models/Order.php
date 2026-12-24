@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -53,6 +54,17 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->latest('id');
+    }
+
+    /**
+     * Orders that count as sales: paid, and not canceled or refunded since.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeRevenue(Builder $query): void
+    {
+        $query->whereNotNull('paid_at')
+            ->whereNotIn('status', [OrderStatus::Canceled, OrderStatus::Refunded]);
     }
 
     public function isAwaitingPayment(): bool

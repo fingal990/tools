@@ -25,6 +25,17 @@ composer run dev                 # 同时启动 PHP 服务和 Vite
 - 前台:http://localhost:8000
 - 后台:http://localhost:8000/admin
 
+### 后台角色
+
+| 角色 | 权限 |
+|---|---|
+| Owner | 全部,包括店铺设置和管理员账号 |
+| Manager | 商品、订单、顾客、运费与税、销售报表 |
+| Fulfillment | 查看订单、标记发货/完成(不能取消或退款) |
+| Catalog editor | 商品、分类、品牌 |
+
+`make:filament-user` 创建的账号是 Owner,其他账号在后台 Settings → Admin accounts 里添加。
+
 没有 Stripe/PayPal 账户时,在 `.env` 里设 `PAYMENT_FAKE_ENABLED=true`,结算时会出现一个不扣款的测试支付方式。
 
 ## 测试与代码规范

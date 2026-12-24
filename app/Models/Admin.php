@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AdminPermission;
+use App\Enums\AdminRole;
 use Database\Factories\AdminFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -14,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 /**
  * Back-office staff account. Kept separate from storefront customers (User).
  */
-#[Fillable(['name', 'email', 'password', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'is_active', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class Admin extends Authenticatable implements FilamentUser
 {
@@ -26,6 +28,11 @@ class Admin extends Authenticatable implements FilamentUser
         return $this->is_active;
     }
 
+    public function hasPermission(AdminPermission $permission): bool
+    {
+        return $this->is_active && $this->role->allows($permission);
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -35,6 +42,7 @@ class Admin extends Authenticatable implements FilamentUser
     {
         return [
             'is_active' => 'boolean',
+            'role' => AdminRole::class,
             'password' => 'hashed',
         ];
     }

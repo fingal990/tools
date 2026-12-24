@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders\Schemas;
 
+use App\Filament\Resources\Customers\CustomerResource;
 use App\Models\Order;
 use App\Services\OrderService;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -39,7 +40,12 @@ class OrderInfolist
                     ->columns(2)
                     ->schema([
                         TextEntry::make('email'),
-                        TextEntry::make('user.name')->label('Account')->placeholder('Guest checkout'),
+                        TextEntry::make('user.name')
+                            ->label('Account')
+                            ->placeholder('Guest checkout')
+                            ->url(fn (Order $record) => $record->user && CustomerResource::canView($record->user)
+                                ? CustomerResource::getUrl('view', ['record' => $record->user])
+                                : null),
                         TextEntry::make('shipping_address')
                             ->label('Shipping address')
                             ->state(fn (Order $record) => $record->shippingAddressLines())
