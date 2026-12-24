@@ -1,4 +1,4 @@
-<x-layouts.storefront title="Checkout">
+<x-layouts.storefront title="Checkout" :noindex="true">
     <div class="mx-auto max-w-5xl px-4 py-8">
         <h1 class="text-3xl font-bold">Checkout</h1>
         <div class="mt-3"><x-checkout-steps current="address" /></div>

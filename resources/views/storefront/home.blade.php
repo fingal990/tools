@@ -1,4 +1,6 @@
 <x-layouts.storefront>
+    <x-flash class="mx-auto mt-4 max-w-7xl" />
+
     <section class="bg-gray-50">
         <div class="mx-auto max-w-7xl px-4 py-20 text-center">
             <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Welcome to {{ config('app.name') }}</h1>

@@ -42,9 +42,13 @@ MAIL_PASSWORD=...
 MAIL_FROM_ADDRESS="orders@your-domain.com"
 
 ADMIN_PATH=a-hard-to-guess-path
+ADMIN_REQUIRE_MFA=true
+SESSION_SECURE_COOKIE=true
 ```
 
 `APP_DEBUG` 必须为 `false`,否则出错时会把配置泄露到页面上。
+
+第一次登录后台时,系统会要求用手机验证器 App(Google Authenticator、Authy、1Password 等)扫码开启两步验证,并显示一组恢复码,请妥善保存。
 
 ## 4. 初始化(需要 SSH)
 
@@ -53,6 +57,7 @@ php artisan key:generate --force
 php artisan migrate --force
 php artisan storage:link
 php artisan make:filament-user      # 创建第一个后台管理员(角色为 Owner)
+php artisan db:seed --class=PageSeeder --force   # 隐私政策、服务条款等页面模板
 php artisan optimize
 ```
 

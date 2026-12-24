@@ -1,4 +1,4 @@
-<x-layouts.storefront title="Test payment">
+<x-layouts.storefront title="Test payment" :noindex="true">
     <div class="mx-auto max-w-md px-4 py-16 text-center">
         <p class="text-xs font-semibold uppercase tracking-wide text-amber-600">Test mode, no money is charged</p>
         <h1 class="mt-2 text-2xl font-bold">Pay for order #{{ $order->number }}</h1>

@@ -1,6 +1,6 @@
 # 在线商城项目规划(类 OpenCart)
 
-> 状态:v1 定稿。M0 到 M4(脚手架、商品目录、购物车与顾客账户、结算与支付、后台管理)已完成,见第 8 节。主机配置由项目负责人处理,部署步骤见 [DEPLOYMENT.md](DEPLOYMENT.md)。
+> 状态:v1 定稿。M0 到 M5 全部完成。上线前按 [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) 逐项检查,见第 8 节。主机配置由项目负责人处理,部署步骤见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
 ## 1. 已确认的前提
 
@@ -105,7 +105,7 @@ tools/                    仓库根目录 = Laravel 根目录
 | M2 ✅ | 购物车、客户注册登录、地址簿 | 已完成 |
 | M3 ✅ | 结算、运费、税、Stripe、PayPal、订单邮件 | 已完成 |
 | M4 ✅ | 后台订单/客户管理、角色权限、设置、仪表盘 | 已完成 |
-| M5 | 测试、安全加固、SEO(sitemap、结构化数据)、上线 | 1 周 |
+| M5 ✅ | 测试、安全加固、SEO(sitemap、结构化数据)、上线准备 | 已完成,上线前按 [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) 检查 |
 
 按单人全职估算,合计约 8–9 周。
 

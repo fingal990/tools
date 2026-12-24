@@ -1,4 +1,4 @@
-<x-layouts.storefront :title="$term !== '' ? 'Search: '.$term : 'Search'">
+<x-layouts.storefront :title="$term !== '' ? 'Search: '.$term : 'Search'" :noindex="true">
     <div class="mx-auto max-w-7xl px-4 py-8">
         <h1 class="text-3xl font-bold">
             @if ($term !== '')

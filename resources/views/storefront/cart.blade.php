@@ -1,4 +1,4 @@
-<x-layouts.storefront title="Shopping cart">
+<x-layouts.storefront title="Shopping cart" :noindex="true">
     <div class="mx-auto max-w-5xl px-4 py-8">
         <h1 class="text-3xl font-bold">Shopping cart</h1>
 

@@ -1,6 +1,8 @@
 <x-layouts.storefront
     :title="$product->meta_title ?: $product->name"
     :description="$product->meta_description ?: $product->short_description"
+    :image="$product->imageUrl()"
+    type="product"
 >
     <x-slot:head>
         <script type="application/ld+json">@json($jsonLd)</script>

@@ -4,6 +4,7 @@ An OpenCart-style online store for English-speaking overseas markets, built with
 
 - 项目规划:[docs/PLAN.md](docs/PLAN.md)
 - 部署说明:[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- 上线检查清单:[docs/LAUNCH-CHECKLIST.md](docs/LAUNCH-CHECKLIST.md)
 
 ## 本地开发
 
@@ -17,6 +18,7 @@ php artisan migrate
 php artisan make:filament-user   # 创建后台管理员
 php artisan db:seed --class=DemoCatalogSeeder   # 可选:生成演示商品
 php artisan db:seed --class=ShippingZoneSeeder  # 默认运费区域
+php artisan db:seed --class=PageSeeder          # 隐私政策等页面模板
 php artisan storage:link         # 让上传的图片可以访问
 npm install
 composer run dev                 # 同时启动 PHP 服务和 Vite
@@ -35,6 +37,8 @@ composer run dev                 # 同时启动 PHP 服务和 Vite
 | Catalog editor | 商品、分类、品牌 |
 
 `make:filament-user` 创建的账号是 Owner,其他账号在后台 Settings → Admin accounts 里添加。
+
+本地开发时可以在 `.env` 里设 `ADMIN_REQUIRE_MFA=false`,跳过后台两步验证。
 
 没有 Stripe/PayPal 账户时,在 `.env` 里设 `PAYMENT_FAKE_ENABLED=true`,结算时会出现一个不扣款的测试支付方式。
 

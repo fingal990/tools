@@ -1,4 +1,7 @@
-@props(['title' => null, 'description' => null])
+@props(['title' => null, 'description' => null, 'image' => null, 'type' => 'website', 'noindex' => false])
+
+@php($pageTitle = ($title ? $title.' | ' : '').config('app.name'))
+@php($canonical = url()->current().(request()->integer('page') > 1 ? '?page='.request()->integer('page') : ''))
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -6,9 +9,22 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title>{{ $title ? $title.' | ' : '' }}{{ config('app.name') }}</title>
-        <meta name="description" content="{{ $description ?? config('app.name') }}">
-        <link rel="canonical" href="{{ url()->current() }}">
+        <title>{{ $pageTitle }}</title>
+        <meta name="description" content="{{ Str::limit(strip_tags($description ?? config('app.name')), 160) }}">
+
+        @if ($noindex)
+            <meta name="robots" content="noindex, nofollow">
+        @else
+            <link rel="canonical" href="{{ $canonical }}">
+            <meta property="og:site_name" content="{{ config('app.name') }}">
+            <meta property="og:type" content="{{ $type }}">
+            <meta property="og:title" content="{{ $title ?? config('app.name') }}">
+            <meta property="og:description" content="{{ Str::limit(strip_tags($description ?? config('app.name')), 200) }}">
+            <meta property="og:url" content="{{ $canonical }}">
+            @if ($image)
+                <meta property="og:image" content="{{ $image }}">
+            @endif
+        @endif
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -72,7 +88,18 @@
 
         <footer class="border-t border-gray-200 bg-gray-50">
             <div class="mx-auto flex max-w-7xl flex-wrap justify-between gap-6 px-4 py-8 text-sm text-gray-500">
-                <p>&copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</p>
+                <div>
+                    @if ($footerPages->isNotEmpty())
+                        <nav aria-label="Store information" class="mb-3">
+                            <ul class="flex flex-wrap gap-x-5 gap-y-1">
+                                @foreach ($footerPages as $footerPage)
+                                    <li><a href="{{ route('pages.show', $footerPage) }}" class="hover:text-indigo-600">{{ $footerPage->title }}</a></li>
+                                @endforeach
+                            </ul>
+                        </nav>
+                    @endif
+                    <p>&copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</p>
+                </div>
 
                 @if ($store->get('contact_email') || $store->get('phone') || $store->get('address'))
                     <address class="not-italic">
@@ -89,5 +116,34 @@
                 @endif
             </div>
         </footer>
+
+        {{-- Only essential cookies are used, so this is a notice, not a consent prompt.
+             Adding analytics or ad cookies later requires asking for consent first. --}}
+        <div id="cookie-notice" hidden class="fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white px-4 py-3 text-sm shadow-lg">
+            <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+                <p>
+                    We use essential cookies only, to keep you signed in and remember your cart.
+                    @if ($privacyUrl = \App\Models\Page::urlFor(\App\Models\Page::PRIVACY))
+                        <a href="{{ $privacyUrl }}" class="text-indigo-600 underline">Privacy Policy</a>
+                    @endif
+                </p>
+                <button type="button" id="cookie-notice-ok" class="rounded-md bg-gray-900 px-4 py-1.5 text-white">OK</button>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var notice = document.getElementById('cookie-notice');
+                try {
+                    if (localStorage.getItem('cookie-notice-seen')) return;
+                } catch (e) {
+                    return;
+                }
+                notice.hidden = false;
+                document.getElementById('cookie-notice-ok').addEventListener('click', function () {
+                    localStorage.setItem('cookie-notice-seen', '1');
+                    notice.hidden = true;
+                });
+            })();
+        </script>
     </body>
 </html>

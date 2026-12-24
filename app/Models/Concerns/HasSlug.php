@@ -5,7 +5,7 @@ namespace App\Models\Concerns;
 use Illuminate\Support\Str;
 
 /**
- * Fills an empty `slug` from `name` and keeps it unique within the table.
+ * Fills an empty `slug` from the name (or slugSource()) and keeps it unique within the table.
  */
 trait HasSlug
 {
@@ -13,9 +13,14 @@ trait HasSlug
     {
         static::saving(function (self $model): void {
             if (blank($model->slug)) {
-                $model->slug = $model->uniqueSlug(Str::slug($model->name));
+                $model->slug = $model->uniqueSlug(Str::slug((string) $model->getAttribute($model->slugSource())));
             }
         });
+    }
+
+    protected function slugSource(): string
+    {
+        return 'name';
     }
 
     public function getRouteKeyName(): string

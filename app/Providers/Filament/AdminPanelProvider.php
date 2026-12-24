@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -28,8 +29,14 @@ class AdminPanelProvider extends PanelProvider
             ->path(config('shop.admin_path'))
             ->authGuard('admin')
             ->login()
+            // Profile page: change password and set up the authenticator app.
+            ->profile()
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()],
+                isRequired: fn () => (bool) config('shop.admin_require_mfa'),
+            )
             ->brandName(config('app.name'))
-            ->navigationGroups(['Sales', 'Catalog', 'Shipping & tax', 'Settings'])
+            ->navigationGroups(['Sales', 'Catalog', 'Shipping & tax', 'Content', 'Settings'])
             ->colors([
                 'primary' => Color::Indigo,
             ])
