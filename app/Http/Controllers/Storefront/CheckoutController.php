@@ -11,6 +11,7 @@ use App\Payments\PaymentGatewayManager;
 use App\Services\CartService;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Checkout\ShippingCalculator;
+use App\Support\Analytics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,8 @@ class CheckoutController extends Controller
         if ($cart instanceof RedirectResponse) {
             return $cart;
         }
+
+        app(Analytics::class)->beginCheckout($cart->items, $cart->subtotal());
 
         $user = $this->customer($request);
         $saved = $request->session()->get(self::SESSION_KEY, []);

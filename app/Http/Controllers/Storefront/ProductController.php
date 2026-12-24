@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Support\Analytics;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -22,6 +23,8 @@ class ProductController extends Controller
         $related = $category
             ? $category->products()->active()->with('variants')->whereKeyNot($product->id)->inRandomOrder()->limit(4)->get()
             : collect();
+
+        app(Analytics::class)->viewItem($product);
 
         $reviews = $product->reviews()->approved()->latest()->paginate(10, pageName: 'reviews');
         $user = request()->user('web');
