@@ -32,8 +32,12 @@
                 </form>
 
                 <nav class="ml-auto flex items-center gap-6 text-sm">
-                    <span class="text-gray-400">Account</span>
-                    <span class="text-gray-400">Cart (0)</span>
+                    @auth('web')
+                        <a href="{{ route('account.index') }}" class="hover:text-indigo-600">My Account</a>
+                    @else
+                        <a href="{{ route('login') }}" class="hover:text-indigo-600">Sign in</a>
+                    @endauth
+                    <a href="{{ route('cart.index') }}" class="font-medium hover:text-indigo-600">Cart ({{ $cartCount }})</a>
                 </nav>
             </div>
 

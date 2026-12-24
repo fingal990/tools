@@ -52,13 +52,18 @@
                     <p class="mt-4 text-gray-600">{{ $product->short_description }}</p>
                 @endif
 
-                <form class="mt-8 space-y-4" onsubmit="return false;">
+                <x-flash class="mt-6" />
+
+                <form method="post" action="{{ route('cart.items.store') }}" class="mt-8 space-y-4">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+
                     @if ($product->hasVariants())
                         <div>
                             <label for="variant" class="block text-sm font-medium">Option</label>
-                            <select id="variant" name="variant_id" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
+                            <select id="variant" name="variant_id" required class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
                                 @foreach ($product->variants as $variant)
-                                    <option value="{{ $variant->id }}" @disabled($variant->quantity <= 0)>
+                                    <option value="{{ $variant->id }}" @disabled($variant->quantity <= 0) @selected((int) old('variant_id') === $variant->id)>
                                         {{ $variant->name }} — {{ $variant->formattedPrice() }}{{ $variant->quantity <= 0 ? ' (out of stock)' : '' }}
                                     </option>
                                 @endforeach
@@ -66,15 +71,23 @@
                         </div>
                     @endif
 
+                    <div>
+                        <label for="quantity" class="block text-sm font-medium">Quantity</label>
+                        <input id="quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="{{ \App\Services\CartService::MAX_LINE_QUANTITY }}" class="mt-1 w-24 rounded-md border border-gray-300 px-3 py-2">
+                    </div>
+
+                    @if ($errors->any())
+                        <p role="alert" class="text-sm text-red-600">{{ $errors->first() }}</p>
+                    @endif
+
                     <p class="text-sm {{ $product->inStock() ? 'text-green-700' : 'text-red-600' }}">
                         {{ $product->inStock() ? 'In stock' : 'Out of stock' }}
                     </p>
 
-                    {{-- The cart is added in milestone M2. --}}
-                    <button type="submit" disabled class="w-full cursor-not-allowed rounded-md bg-gray-300 px-6 py-3 font-medium text-white">
-                        Add to cart
-                    </button>
-                    <p class="text-xs text-gray-500">Online ordering opens soon.</p>
+                    <x-form.button class="w-full" :disabled="! $product->inStock()">Add to cart</x-form.button>
+                    @if (session('status'))
+                        <a href="{{ route('cart.index') }}" class="block text-center text-sm text-indigo-600 hover:underline">View cart</a>
+                    @endif
                 </form>
 
                 @if ($product->sku)

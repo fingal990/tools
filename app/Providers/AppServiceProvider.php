@@ -3,9 +3,14 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\User;
+use App\Services\CartService;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,7 +27,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Password::defaults(fn () => $this->app->isProduction()
+            ? Password::min(8)->letters()->numbers()->uncompromised()
+            : Password::min(8));
+
+        // Keep what a guest put in the cart when they sign in.
+        Event::listen(function (Login $event): void {
+            if ($event->guard === 'web' && $event->user instanceof User) {
+                app(CartService::class)->mergeGuestCartInto($event->user);
+            }
+        });
+
         View::composer('components.layouts.storefront', function ($view): void {
+            $view->with('cartCount', app(CartService::class)->count());
+
             $view->with('navCategories', Cache::remember(
                 Category::NAV_CACHE_KEY,
                 now()->addHour(),
