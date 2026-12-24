@@ -47,8 +47,12 @@ class MediaLibraryTest extends TestCase
     {
         $this->expectException(ValidationException::class);
 
-        // An HTML file renamed to .jpg is still not an image.
-        $this->library->store(UploadedFile::fake()->createWithContent('photo.jpg', '<script>alert(1)</script>'));
+        // An HTML file renamed to .jpg is still not an image. A real temporary
+        // file is used because fake uploads report a type based on the name.
+        $path = tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($path, '<html><script>alert(1)</script></html>');
+
+        $this->library->store(new UploadedFile($path, 'photo.jpg', null, null, true));
     }
 
     public function test_renaming_keeps_the_extension_and_the_path(): void

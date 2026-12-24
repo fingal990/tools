@@ -143,7 +143,8 @@ class MediaPickerTest extends TestCase
 
     public function test_rich_editor_uploads_go_into_the_file_manager(): void
     {
-        $editor = RichEditor::make('description');
+        $form = Livewire::test(CreateProduct::class)->instance()->form;
+        $editor = collect($form->getFlatComponents())->first(fn ($component) => $component instanceof RichEditor);
 
         $this->assertSame('public', $editor->getFileAttachmentsDiskName());
         $this->assertContains('mediaLibrary', collect($editor->getPlugins())->flatMap->getEnabledToolbarButtons()->all());
