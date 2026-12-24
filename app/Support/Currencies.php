@@ -44,8 +44,6 @@ class Currencies
 
     private const API = 'https://api.frankfurter.dev/v1/latest';
 
-    private ?string $selected = null;
-
     public function __construct(private readonly StoreSettings $settings) {}
 
     /**
@@ -65,14 +63,9 @@ class Currencies
      */
     public function selected(): ?string
     {
-        if ($this->selected !== null) {
-            return $this->selected === '' ? null : $this->selected;
-        }
-
         $code = strtoupper((string) request()->cookie(self::COOKIE));
-        $this->selected = array_key_exists($code, $this->available()) ? $code : '';
 
-        return $this->selected === '' ? null : $this->selected;
+        return array_key_exists($code, $this->available()) ? $code : null;
     }
 
     public function choose(?string $code): void
@@ -81,10 +74,8 @@ class Currencies
 
         if (array_key_exists($code, $this->available())) {
             Cookie::queue(self::COOKIE, $code, 60 * 24 * 365);
-            $this->selected = $code;
         } else {
             Cookie::queue(Cookie::forget(self::COOKIE));
-            $this->selected = '';
         }
     }
 
