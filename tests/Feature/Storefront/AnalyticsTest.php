@@ -72,6 +72,7 @@ class AnalyticsTest extends TestCase
 
         $this->actingAs($user)->get('/checkout')->assertSee('"event":"begin_checkout"', false);
 
+        Cart::query()->where('user_id', $user->id)->delete();
         $order = $this->placeTestOrder($user);
         app(OrderService::class)->markPaid($order, 'fake', 'test-1', $order->total, 'USD');
 
