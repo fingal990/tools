@@ -4,9 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Enums\AdminPermission;
 use App\Models\Admin;
+use App\Support\Currencies;
 use App\Support\StoreSettings;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -49,7 +51,10 @@ class StoreSettingsPage extends Page
 
     public function mount(): void
     {
-        $this->form->fill(app(StoreSettings::class)->all());
+        $settings = app(StoreSettings::class)->all();
+        $settings['display_currencies'] = array_values(array_filter(explode(',', (string) $settings['display_currencies'])));
+
+        $this->form->fill($settings);
     }
 
     public function form(Schema $schema): Schema
@@ -83,6 +88,12 @@ class StoreSettingsPage extends Page
                                 ->email()
                                 ->maxLength(255)
                                 ->helperText('Gets an email for every paid order. Leave empty to turn it off.'),
+                            CheckboxList::make('display_currencies')
+                                ->label('Reference currencies')
+                                ->options(Currencies::SUPPORTED)
+                                ->columns(3)
+                                ->helperText('Customers can show approximate prices in these currencies. Payment is always in '.config('shop.currency').'. Rates update daily.')
+                                ->columnSpanFull(),
                             TextInput::make('low_stock_threshold')
                                 ->integer()
                                 ->minValue(0)
@@ -104,7 +115,10 @@ class StoreSettingsPage extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        app(StoreSettings::class)->save($this->form->getState());
+        $state = $this->form->getState();
+        $state['display_currencies'] = implode(',', $state['display_currencies'] ?? []);
+
+        app(StoreSettings::class)->save($state);
 
         Notification::make()->title('Settings saved.')->success()->send();
     }

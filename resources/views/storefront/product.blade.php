@@ -50,11 +50,11 @@
                 @endif
 
                 <p class="mt-4 text-2xl">
-                    <span class="font-semibold">{{ $product->formattedPrice() }}</span>
-                    @if ($product->isOnSale())
-                        <span class="ml-2 text-lg text-gray-400 line-through">{{ \App\Support\Money::format($product->wasPrice()) }}</span>
-                    @endif
+                    <x-price :cents="$product->currentPrice()" :was="$product->wasPrice()" />
                 </p>
+                @if ($displayCurrency = app(\App\Support\Currencies::class)->selected())
+                    <p class="mt-1 text-xs text-gray-500">Approximate price in {{ $displayCurrency }}. You pay in {{ config('shop.currency') }}; your bank converts the amount.</p>
+                @endif
 
                 @if ($product->saleIsActive())
                     <p class="mt-2 inline-block rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-700">

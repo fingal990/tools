@@ -14,3 +14,6 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
 Schedule::command('model:prune')->daily();
 
 Schedule::command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlapping();
+
+// The European Central Bank publishes new reference rates on working days around 16:00 CET.
+Schedule::command('currency:update-rates')->dailyAt('17:00')->timezone('Europe/Berlin');
