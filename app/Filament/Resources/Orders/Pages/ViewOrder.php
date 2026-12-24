@@ -29,7 +29,7 @@ class ViewOrder extends ViewRecord
             Action::make('ship')
                 ->label('Mark as shipped')
                 ->icon(Heroicon::OutlinedTruck)
-                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Shipped))
+                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Shipped) && $this->allowed('fulfill'))
                 ->modalDescription('The customer gets an email with the tracking details.')
                 ->schema([
                     TextInput::make('tracking_number')->maxLength(255),
@@ -46,7 +46,7 @@ class ViewOrder extends ViewRecord
                 ->label('Mark as completed')
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('success')
-                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Completed))
+                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Completed) && $this->allowed('fulfill'))
                 ->requiresConfirmation()
                 ->action($this->run(fn (OrderService $orders, Order $order, array $data, ?Admin $admin) => $orders->complete($order, $admin), 'Order completed.')),
 
@@ -54,7 +54,7 @@ class ViewOrder extends ViewRecord
                 ->label('Record refund')
                 ->icon(Heroicon::OutlinedArrowUturnLeft)
                 ->color('gray')
-                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Refunded))
+                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Refunded) && $this->allowed('manage'))
                 ->modalDescription('Refund the customer in Stripe or PayPal first, then record it here. Stock is not returned automatically.')
                 ->schema([Textarea::make('note')->rows(2)->maxLength(1000)])
                 ->action($this->run(fn (OrderService $orders, Order $order, array $data, ?Admin $admin) => $orders->refund($order, $data['note'] ?? null, $admin), 'Refund recorded.')),
@@ -63,7 +63,7 @@ class ViewOrder extends ViewRecord
                 ->label('Cancel order')
                 ->icon(Heroicon::OutlinedXCircle)
                 ->color('danger')
-                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Canceled))
+                ->visible(fn (Order $record) => $record->status->canChangeTo(OrderStatus::Canceled) && $this->allowed('manage'))
                 ->requiresConfirmation()
                 ->modalDescription(fn (Order $record) => $record->status === OrderStatus::Paid
                     ? 'The items go back in stock. This order is paid: refund the customer in '.OrderService::gatewayName($record->payment_method).' as well.'
@@ -71,6 +71,11 @@ class ViewOrder extends ViewRecord
                 ->schema([Textarea::make('note')->rows(2)->maxLength(1000)])
                 ->action($this->run(fn (OrderService $orders, Order $order, array $data, ?Admin $admin) => $orders->cancel($order, $data['note'] ?? null, $admin), 'Order canceled.')),
         ];
+    }
+
+    private function allowed(string $ability): bool
+    {
+        return auth('admin')->user()?->can($ability, $this->record) ?? false;
     }
 
     /**

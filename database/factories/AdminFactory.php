@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AdminRole;
 use App\Models\Admin;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -29,8 +30,14 @@ class AdminFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
             'is_active' => true,
+            'role' => AdminRole::Owner,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function role(AdminRole $role): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => $role]);
     }
 
     /**

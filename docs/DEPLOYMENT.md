@@ -52,7 +52,7 @@ ADMIN_PATH=a-hard-to-guess-path
 php artisan key:generate --force
 php artisan migrate --force
 php artisan storage:link
-php artisan make:filament-user      # 创建第一个后台管理员
+php artisan make:filament-user      # 创建第一个后台管理员(角色为 Owner)
 php artisan optimize
 ```
 
