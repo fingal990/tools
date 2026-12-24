@@ -1,6 +1,6 @@
 @props(['title'])
 
-<x-layouts.storefront :title="$title">
+<x-layouts.storefront :title="$title" :noindex="true">
     <div class="mx-auto max-w-7xl px-4 py-8">
         <div class="grid gap-8 md:grid-cols-4">
             <nav aria-label="Account" class="md:col-span-1">

@@ -1,4 +1,4 @@
-<x-layouts.storefront title="Checkout">
+<x-layouts.storefront title="Checkout" :noindex="true">
     <div class="mx-auto max-w-5xl px-4 py-8">
         <h1 class="text-3xl font-bold">Checkout</h1>
         <div class="mt-3"><x-checkout-steps current="review" /></div>
@@ -106,6 +106,17 @@
 
                 @if ($quote->canShip())
                     <x-form.button form="place-order" class="mt-6 w-full" :disabled="$gateways === []">Place order and pay</x-form.button>
+
+                    @php($termsUrl = \App\Models\Page::urlFor(\App\Models\Page::TERMS))
+                    @php($privacyUrl = \App\Models\Page::urlFor(\App\Models\Page::PRIVACY))
+                    @if ($termsUrl || $privacyUrl)
+                        <p class="mt-3 text-xs text-gray-500">
+                            By placing your order you agree to our
+                            @if ($termsUrl)<a href="{{ $termsUrl }}" target="_blank" class="underline">Terms of Service</a>@endif
+                            @if ($termsUrl && $privacyUrl) and @endif
+                            @if ($privacyUrl)<a href="{{ $privacyUrl }}" target="_blank" class="underline">Privacy Policy</a>@endif.
+                        </p>
+                    @endif
                 @endif
             </aside>
         </div>

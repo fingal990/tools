@@ -1,4 +1,4 @@
-<x-layouts.storefront :title="'Order #'.$order->number">
+<x-layouts.storefront :title="'Order #'.$order- :noindex="true">number">
     <div class="mx-auto max-w-4xl px-4 py-8">
         <x-flash />
 

@@ -16,8 +16,10 @@ use App\Http\Controllers\Storefront\CategoryController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\OrderController;
+use App\Http\Controllers\Storefront\PageController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\SearchController;
+use App\Http\Controllers\Storefront\SeoController;
 use Illuminate\Support\Facades\Route;
 
 // Catalog
@@ -25,6 +27,11 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('products.show');
+Route::get('/pages/{page}', [PageController::class, 'show'])->name('pages.show');
+
+// Search engines
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
 // Cart (guests and customers)
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -83,6 +90,7 @@ Route::middleware('auth:web')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
         Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
 

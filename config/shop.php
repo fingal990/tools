@@ -16,6 +16,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Admin Two-Factor Authentication
+    |--------------------------------------------------------------------------
+    |
+    | When true, every admin must set up an authenticator app (Google
+    | Authenticator, Authy, 1Password...) after signing in.
+    |
+    */
+
+    'admin_require_mfa' => (bool) env('ADMIN_REQUIRE_MFA', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Store Currency
     |--------------------------------------------------------------------------
     |

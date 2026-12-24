@@ -3,12 +3,14 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\Page;
 use App\Models\User;
 use App\Services\CartService;
 use App\Support\StoreSettings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -28,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Links, redirects and asset URLs always use https:// on the live site.
+        URL::forceHttps($this->app->isProduction());
+
         $this->app->make(StoreSettings::class)->applyToConfig();
 
         Password::defaults(fn () => $this->app->isProduction()
@@ -44,6 +49,12 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.layouts.storefront', function ($view): void {
             $view->with('cartCount', app(CartService::class)->count());
             $view->with('store', app(StoreSettings::class));
+
+            $view->with('footerPages', Cache::remember(
+                Page::FOOTER_CACHE_KEY,
+                now()->addHour(),
+                fn () => Page::query()->published()->where('show_in_footer', true)->orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'slug']),
+            ));
 
             $view->with('navCategories', Cache::remember(
                 Category::NAV_CACHE_KEY,

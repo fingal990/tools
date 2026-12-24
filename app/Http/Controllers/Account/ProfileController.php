@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -54,5 +55,26 @@ class ProfileController extends Controller
         $request->user()->update(['password' => $validated['password']]);
 
         return back()->with('status', 'Password changed.');
+    }
+
+    /**
+     * Deletes the account, its addresses and cart. Orders are kept for tax
+     * records but no longer linked to the account.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('deleteAccount', [
+            'current_password' => ['required', 'current_password:web'],
+        ]);
+
+        $user = $request->user();
+
+        Auth::guard('web')->logout();
+        $user->delete();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('status', 'Your account has been deleted.');
     }
 }
