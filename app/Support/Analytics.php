@@ -19,9 +19,9 @@ class Analytics
     private const FLASH_KEY = 'analytics_events';
 
     /**
-     * @var list<array{event: string, params: array<string, mixed>}>
+     * Events are kept on the request so they never leak into the next one.
      */
-    private array $events = [];
+    private const REQUEST_KEY = 'analytics_events';
 
     public function __construct(private readonly StoreSettings $settings) {}
 
@@ -35,7 +35,9 @@ class Analytics
      */
     public function add(string $event, array $params): void
     {
-        $this->events[] = ['event' => $event, 'params' => $params];
+        $events = request()->attributes->get(self::REQUEST_KEY, []);
+        $events[] = ['event' => $event, 'params' => $params];
+        request()->attributes->set(self::REQUEST_KEY, $events);
     }
 
     /**
@@ -61,7 +63,7 @@ class Analytics
             return [];
         }
 
-        return [...session(self::FLASH_KEY, []), ...$this->events];
+        return [...session(self::FLASH_KEY, []), ...request()->attributes->get(self::REQUEST_KEY, [])];
     }
 
     public function viewItem(Product $product): void
