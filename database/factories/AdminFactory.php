@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
-use App\Enums\AdminRole;
+use App\Enums\AdminPermission;
+use App\Enums\RolePreset;
 use App\Models\Admin;
+use App\Models\Role;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -30,14 +32,26 @@ class AdminFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
             'is_active' => true,
-            'role' => AdminRole::Owner,
+            'role_id' => fn () => RolePreset::Owner->role()->id,
             'remember_token' => Str::random(10),
         ];
     }
 
-    public function role(AdminRole $role): static
+    public function role(RolePreset $preset): static
     {
-        return $this->state(fn (array $attributes) => ['role' => $role]);
+        return $this->state(fn () => ['role_id' => $preset->role()->id]);
+    }
+
+    /**
+     * 挂到一个只有这些权限的自定义角色上（依赖会自动补上「查看」）。
+     *
+     * @param  list<string|AdminPermission>  $permissions
+     */
+    public function withPermissions(array $permissions): static
+    {
+        return $this->state(fn () => [
+            'role_id' => Role::factory()->permissions(AdminPermission::normalize($permissions))->create()->id,
+        ]);
     }
 
     /**

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Address;
 use App\Models\Admin;
 use App\Models\User;
@@ -84,7 +84,7 @@ class CustomerAdminTest extends TestCase
     {
         $customer = User::factory()->create();
         $order = $this->placeTestOrder($customer);
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get("/admin/customers/{$customer->id}")->assertForbidden();
         $this->post("/admin/customers/{$customer->id}/password-reset")->assertForbidden();

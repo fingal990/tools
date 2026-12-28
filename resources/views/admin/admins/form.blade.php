@@ -1,8 +1,7 @@
-@use('App\Enums\AdminRole')
 @php
     $editing = $account->exists;
     $self = $editing && $account->is(auth('admin')->user());
-    $role = old('role', $account->role?->value);
+    $role = (string) old('role_id', $account->role_id);
 @endphp
 <x-layouts.admin :title="$editing ? '编辑管理员' : '添加管理员'">
     <form method="POST" action="{{ $editing ? route('admin.admins.update', $account) : route('admin.admins.store') }}" class="mx-auto w-full max-w-4xl space-y-6">
@@ -28,22 +27,22 @@
         </x-admin.card>
 
         <x-admin.card title="角色与状态" :description="$self ? '不能修改自己的角色和启用状态，以免把自己锁在后台外面。' : null">
-            <x-admin.field name="role" label="角色" required>
+            <x-admin.field name="role_id" label="角色" required>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    @foreach (AdminRole::cases() as $case)
+                    @foreach (App\Models\Role::query()->orderBy('id')->get() as $case)
                         <label @class(['flex items-start gap-3 rounded-xl border p-4 transition', 'cursor-pointer hover:border-slate-300' => ! $self, 'cursor-not-allowed opacity-60' => $self,
-                                       'border-sky-400 bg-sky-50/60 ring-2 ring-sky-100' => $role === $case->value, 'border-slate-200' => $role !== $case->value])>
-                            <input type="radio" name="role" value="{{ $case->value }}" class="mt-0.5" @checked($role === $case->value) @disabled($self)
+                                       'border-sky-400 bg-sky-50/60 ring-2 ring-sky-100' => $role === (string) $case->id, 'border-slate-200' => $role !== (string) $case->id])>
+                            <input type="radio" name="role_id" value="{{ $case->id }}" class="mt-0.5" @checked($role === (string) $case->id) @disabled($self)
                                    onchange="this.closest('.grid').querySelectorAll('label').forEach(l => l.classList.remove('border-sky-400','bg-sky-50/60','ring-2','ring-sky-100')); this.closest('label').classList.add('border-sky-400','bg-sky-50/60','ring-2','ring-sky-100')">
                             <span>
-                                <span class="block text-[13px] font-bold text-slate-800">{{ $case->getLabel() }}</span>
-                                <span class="mt-0.5 block text-[11px] leading-relaxed text-slate-500">{{ $case->getDescription() }}</span>
+                                <span class="block text-[13px] font-bold text-slate-800">{{ $case->name }}</span>
+                                <span class="mt-0.5 block text-[11px] leading-relaxed text-slate-500">{{ $case->description }}</span>
                             </span>
                         </label>
                     @endforeach
                 </div>
                 @if ($self)
-                    <input type="hidden" name="role" value="{{ $account->role->value }}">
+                    <input type="hidden" name="role_id" value="{{ $account->role_id }}">
                 @endif
             </x-admin.field>
             <div class="mt-5">

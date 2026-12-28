@@ -6,7 +6,7 @@
 @php
     $errorKey = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $pickerId = 'editor-'.\Illuminate\Support\Str::slug($errorKey).'-'.\Illuminate\Support\Str::random(4);
-    $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::ManageMedia);
+    $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::MediaView);
     $invalid = $errors->has($errorKey);
     $buttons = [
         ['bold', 'toggleBold', 'B', '加粗', 'font-black'],

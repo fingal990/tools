@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\AdminPermission;
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,45 +19,45 @@ class RolesTest extends TestCase
     /**
      * 页面 => 能打开的角色。
      *
-     * @return array<string, list<AdminRole>>
+     * @return array<string, list<RolePreset>>
      */
     private static function pages(): array
     {
-        $all = AdminRole::cases();
+        $all = RolePreset::cases();
 
         return [
             '/admin' => $all,
             '/admin/profile' => $all,
-            '/admin/orders' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Fulfillment],
-            '/admin/customers' => [AdminRole::Owner, AdminRole::Manager],
-            '/admin/products' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
-            '/admin/products/create' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
-            '/admin/categories' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
-            '/admin/brands/create' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
-            '/admin/reviews' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
-            '/admin/coupons' => [AdminRole::Owner, AdminRole::Manager],
-            '/admin/pages' => [AdminRole::Owner, AdminRole::Manager],
-            '/admin/file-manager' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
-            '/admin/shipping-zones' => [AdminRole::Owner, AdminRole::Manager],
-            '/admin/tax-rates' => [AdminRole::Owner, AdminRole::Manager],
-            '/admin/tax-rates/create' => [AdminRole::Owner, AdminRole::Manager],
-            '/admin/store-settings' => [AdminRole::Owner],
-            '/admin/admin-accounts' => [AdminRole::Owner],
+            '/admin/orders' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Fulfillment],
+            '/admin/customers' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/products' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/products/create' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/categories' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/brands/create' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/reviews' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/coupons' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/pages' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/file-manager' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/shipping-zones' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/tax-rates' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/tax-rates/create' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/store-settings' => [RolePreset::Owner],
+            '/admin/admin-accounts' => [RolePreset::Owner],
         ];
     }
 
     /**
-     * @return iterable<string, array{AdminRole}>
+     * @return iterable<string, array{RolePreset}>
      */
     public static function roles(): iterable
     {
-        foreach (AdminRole::cases() as $role) {
+        foreach (RolePreset::cases() as $role) {
             yield $role->value => [$role];
         }
     }
 
     #[DataProvider('roles')]
-    public function test_each_role_reaches_only_its_pages(AdminRole $role): void
+    public function test_each_role_reaches_only_its_pages(RolePreset $role): void
     {
         $this->actingAs(Admin::factory()->role($role)->create(), 'admin');
 
@@ -72,18 +72,32 @@ class RolesTest extends TestCase
 
     public function test_role_permissions(): void
     {
-        $this->assertCount(count(AdminPermission::cases()), AdminRole::Owner->permissions());
-        $this->assertFalse(AdminRole::Manager->allows(AdminPermission::ManageSettings));
-        $this->assertFalse(AdminRole::Manager->allows(AdminPermission::ManageAdmins));
-        $this->assertTrue(AdminRole::Manager->allows(AdminPermission::ManageOrders));
-        $this->assertSame([AdminPermission::ViewOrders, AdminPermission::FulfillOrders], AdminRole::Fulfillment->permissions());
-        $this->assertSame([AdminPermission::ManageCatalog, AdminPermission::ManageMedia], AdminRole::Catalog->permissions());
+        $owner = RolePreset::Owner->role();
+        $this->assertTrue($owner->is_system);
+        $this->assertCount(count(AdminPermission::cases()), $owner->grantedPermissions());
+
+        $manager = RolePreset::Manager->role();
+        $this->assertFalse($manager->allows(AdminPermission::SettingsUpdate));
+        $this->assertFalse($manager->allows(AdminPermission::AdminsView));
+        $this->assertFalse($manager->allows(AdminPermission::RolesView));
+        $this->assertTrue($manager->allows(AdminPermission::OrdersRefund));
+        $this->assertTrue($manager->allows(AdminPermission::OrdersExport));
+        $this->assertTrue($manager->allows(AdminPermission::ReportsView));
+
+        $this->assertSame(['orders.view', 'orders.ship', 'orders.complete'], RolePreset::Fulfillment->role()->permissions);
+
+        $catalog = RolePreset::Catalog->role();
+        $this->assertTrue($catalog->allows(AdminPermission::ProductsDelete));
+        $this->assertTrue($catalog->allows(AdminPermission::MediaUpload));
+        $this->assertTrue($catalog->allows(AdminPermission::ReviewsModerate));
+        $this->assertFalse($catalog->allows(AdminPermission::OrdersView));
+        $this->assertFalse($catalog->allows(AdminPermission::PagesView));
     }
 
     public function test_inactive_admins_have_no_permissions(): void
     {
         $admin = Admin::factory()->inactive()->create();
 
-        $this->assertFalse($admin->hasPermission(AdminPermission::ManageCatalog));
+        $this->assertFalse($admin->hasPermission(AdminPermission::ProductsView));
     }
 }

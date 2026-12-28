@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Product;
 use App\Models\User;
@@ -16,7 +16,7 @@ class SearchTest extends TestCase
 
     public function test_the_palette_lists_pages_the_admin_may_open(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin')
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin')
             ->get('/admin')
             ->assertSee('adminPalette')
             ->assertSee('快速跳转 / 搜索')
@@ -58,7 +58,7 @@ class SearchTest extends TestCase
         User::factory()->create(['name' => 'Widget Fan']);
         $order = $this->placeTestOrder();
 
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->getJson('/admin/search?q=Widget')->assertExactJson(['results' => []]);
         $this->getJson('/admin/search?q='.$order->number)->assertJsonFragment(['group' => '订单']);

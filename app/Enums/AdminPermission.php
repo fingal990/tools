@@ -3,20 +3,244 @@
 namespace App\Enums;
 
 /**
- * What an admin role may do. Checked by the model policies.
+ * 后台权限目录：值是「模块.动作」。角色（admin_roles.permissions）保存这些值，策略按它们检查。
+ * 新增模块时：在这里加权限 → MODULES 里登记 → 对应的 Policy → Navigation → RolesTest。
  */
 enum AdminPermission: string
 {
-    case ManageCatalog = 'manage_catalog';
-    case ViewOrders = 'view_orders';
-    case FulfillOrders = 'fulfill_orders';
-    case ManageOrders = 'manage_orders';
-    case ManageCustomers = 'manage_customers';
-    case ManageShipping = 'manage_shipping';
-    case ManageContent = 'manage_content';
-    case ManagePromotions = 'manage_promotions';
-    case ManageMedia = 'manage_media';
-    case ViewReports = 'view_reports';
-    case ManageSettings = 'manage_settings';
-    case ManageAdmins = 'manage_admins';
+    // 销售管理
+    case OrdersView = 'orders.view';
+    case OrdersShip = 'orders.ship';
+    case OrdersComplete = 'orders.complete';
+    case OrdersCancel = 'orders.cancel';
+    case OrdersRefund = 'orders.refund';
+    case OrdersExport = 'orders.export';
+    case CustomersView = 'customers.view';
+    case CustomersPasswordReset = 'customers.password_reset';
+
+    // 商品目录
+    case ProductsView = 'products.view';
+    case ProductsCreate = 'products.create';
+    case ProductsUpdate = 'products.update';
+    case ProductsDelete = 'products.delete';
+    case ProductsImport = 'products.import';
+    case ProductsExport = 'products.export';
+    case CategoriesView = 'categories.view';
+    case CategoriesCreate = 'categories.create';
+    case CategoriesUpdate = 'categories.update';
+    case CategoriesDelete = 'categories.delete';
+    case BrandsView = 'brands.view';
+    case BrandsCreate = 'brands.create';
+    case BrandsUpdate = 'brands.update';
+    case BrandsDelete = 'brands.delete';
+    case ReviewsView = 'reviews.view';
+    case ReviewsDelete = 'reviews.delete';
+    case ReviewsModerate = 'reviews.moderate';
+
+    // 营销推广
+    case CouponsView = 'coupons.view';
+    case CouponsCreate = 'coupons.create';
+    case CouponsUpdate = 'coupons.update';
+    case CouponsDelete = 'coupons.delete';
+
+    // 物流与税率
+    case ShippingZonesView = 'shipping_zones.view';
+    case ShippingZonesCreate = 'shipping_zones.create';
+    case ShippingZonesUpdate = 'shipping_zones.update';
+    case ShippingZonesDelete = 'shipping_zones.delete';
+    case TaxRatesView = 'tax_rates.view';
+    case TaxRatesCreate = 'tax_rates.create';
+    case TaxRatesUpdate = 'tax_rates.update';
+    case TaxRatesDelete = 'tax_rates.delete';
+
+    // 内容管理
+    case MediaView = 'media.view';
+    case MediaUpdate = 'media.update';
+    case MediaDelete = 'media.delete';
+    case MediaUpload = 'media.upload';
+    case PagesView = 'pages.view';
+    case PagesCreate = 'pages.create';
+    case PagesUpdate = 'pages.update';
+    case PagesDelete = 'pages.delete';
+
+    // 报表
+    case ReportsView = 'reports.view';
+
+    // 系统设置
+    case SettingsView = 'settings.view';
+    case SettingsUpdate = 'settings.update';
+    case AdminsView = 'admins.view';
+    case AdminsCreate = 'admins.create';
+    case AdminsUpdate = 'admins.update';
+    case AdminsDelete = 'admins.delete';
+    case AdminsResetTwoFactor = 'admins.reset_2fa';
+    case RolesView = 'roles.view';
+    case RolesCreate = 'roles.create';
+    case RolesUpdate = 'roles.update';
+    case RolesDelete = 'roles.delete';
+
+    /**
+     * 权限表的列（增删改查）。其余动作是特殊操作。
+     */
+    public const CRUD = ['view', 'create', 'update', 'delete'];
+
+    /**
+     * 分组 => [模块 => 模块名]，权限表按这个顺序显示。
+     */
+    public const MODULES = [
+        '销售管理' => ['orders' => '订单', 'customers' => '顾客'],
+        '商品目录' => ['products' => '商品', 'categories' => '分类', 'brands' => '品牌', 'reviews' => '商品评价'],
+        '营销推广' => ['coupons' => '优惠券与促销'],
+        '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
+        '内容管理' => ['media' => '文件管理器', 'pages' => '页面'],
+        '报表' => ['reports' => '销售报表'],
+        '系统设置' => ['settings' => '店铺设置', 'admins' => '管理员账号', 'roles' => '角色与权限'],
+    ];
+
+    public function module(): string
+    {
+        return explode('.', $this->value, 2)[0];
+    }
+
+    public function action(): string
+    {
+        return explode('.', $this->value, 2)[1];
+    }
+
+    public function isCrud(): bool
+    {
+        return in_array($this->action(), self::CRUD, true);
+    }
+
+    /**
+     * 动作名，例如「查看」「发货」。
+     */
+    public function label(): string
+    {
+        return match ($this->action()) {
+            'view' => '查看',
+            'create' => '新增',
+            'update' => $this === self::MediaUpdate ? '编辑（重命名、移动、文件夹）' : '编辑',
+            'delete' => '删除',
+            'ship' => '发货',
+            'complete' => '完成',
+            'cancel' => '取消',
+            'refund' => '退款',
+            'export' => '导出 CSV',
+            'import' => '导入 CSV',
+            'password_reset' => '发送重置密码邮件',
+            'moderate' => '审核',
+            'upload' => '上传',
+            'reset_2fa' => '重置两步验证',
+        };
+    }
+
+    /**
+     * 「商品 · 新增」这种完整说明。
+     */
+    public function fullLabel(): string
+    {
+        return self::moduleLabel($this->module()).' · '.$this->label();
+    }
+
+    public static function moduleLabel(string $module): string
+    {
+        foreach (self::MODULES as $modules) {
+            if (isset($modules[$module])) {
+                return $modules[$module];
+            }
+        }
+
+        return $module;
+    }
+
+    public static function for(string $module, string $action): ?self
+    {
+        return self::tryFrom("{$module}.{$action}");
+    }
+
+    /**
+     * 某个模块的全部权限。
+     *
+     * @return list<self>
+     */
+    public static function ofModule(string $module): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $p) => $p->module() === $module));
+    }
+
+    /**
+     * 权限表的数据：分组 → 模块 → 增删改查和特殊操作。
+     *
+     * @return list<array{title: string, modules: list<array{key: string, label: string, crud: array<string, string|null>, extra: list<array{value: string, label: string}>}>}>
+     */
+    public static function groups(): array
+    {
+        $groups = [];
+
+        foreach (self::MODULES as $title => $modules) {
+            $rows = [];
+
+            foreach ($modules as $key => $label) {
+                $permissions = self::ofModule($key);
+                $crud = [];
+
+                foreach (self::CRUD as $action) {
+                    $crud[$action] = self::for($key, $action)?->value;
+                }
+
+                $rows[] = [
+                    'key' => $key,
+                    'label' => $label,
+                    'crud' => $crud,
+                    'extra' => array_values(array_map(
+                        fn (self $p) => ['value' => $p->value, 'label' => $p->label()],
+                        array_filter($permissions, fn (self $p) => ! $p->isCrud()),
+                    )),
+                ];
+            }
+
+            $groups[] = ['title' => $title, 'modules' => $rows];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * 补齐依赖：同一模块里有任何权限时自动带上「查看」。去掉重复和未知值。
+     *
+     * @param  iterable<string|self>  $permissions
+     * @return list<string>
+     */
+    public static function normalize(iterable $permissions): array
+    {
+        $result = [];
+
+        foreach ($permissions as $permission) {
+            $permission = $permission instanceof self ? $permission : self::tryFrom((string) $permission);
+
+            if ($permission === null) {
+                continue;
+            }
+
+            $result[$permission->value] = true;
+            $view = self::for($permission->module(), 'view');
+
+            if ($view) {
+                $result[$view->value] = true;
+            }
+        }
+
+        // 按目录顺序保存，方便比较和阅读
+        return array_values(array_filter(array_map(fn (self $p) => $p->value, self::cases()), fn (string $v) => isset($result[$v])));
+    }
+
+    /**
+     * @param  list<string>  $modules
+     * @return list<string>
+     */
+    public static function valuesOfModules(array $modules): array
+    {
+        return array_values(array_map(fn (self $p) => $p->value, array_filter(self::cases(), fn (self $p) => in_array($p->module(), $modules, true))));
+    }
 }

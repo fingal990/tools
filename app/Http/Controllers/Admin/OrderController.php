@@ -79,7 +79,7 @@ class OrderController extends AdminController
 
     public function ship(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('fulfill', $order);
+        $this->authorize('ship', $order);
 
         $data = $request->validateWithBag('ship', [
             'tracking_number' => ['nullable', 'string', 'max:255'],
@@ -96,14 +96,14 @@ class OrderController extends AdminController
 
     public function complete(Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('fulfill', $order);
+        $this->authorize('complete', $order);
 
         return $this->change($order, OrderStatus::Completed, fn () => $orders->complete($order, $this->admin()), '订单已完成。');
     }
 
     public function refund(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('manage', $order);
+        $this->authorize('refund', $order);
 
         $data = $request->validateWithBag('refund', ['note' => ['nullable', 'string', 'max:1000']], [], ['note' => '备注']);
 
@@ -112,7 +112,7 @@ class OrderController extends AdminController
 
     public function cancel(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('manage', $order);
+        $this->authorize('cancel', $order);
 
         $data = $request->validateWithBag('cancel', ['note' => ['nullable', 'string', 'max:1000']], [], ['note' => '备注']);
 

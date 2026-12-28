@@ -17,7 +17,7 @@
         'is_image' => in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), \App\Services\Media\MediaLibrary::IMAGE_EXTENSIONS, true),
     ])->all();
     $pickerId = 'picker-'.\Illuminate\Support\Str::slug($errorKey).'-'.\Illuminate\Support\Str::random(4);
-    $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::ManageMedia);
+    $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::MediaView);
     $invalid = $errors->has($errorKey) || $errors->has($errorKey.'.*');
 @endphp
 <x-admin.field :name="$name" :label="$label" :hint="$hint" :class="$attributes->get('class')">

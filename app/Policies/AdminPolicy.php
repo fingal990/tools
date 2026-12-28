@@ -2,41 +2,30 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
 use App\Models\Admin;
 
-class AdminPolicy
+/**
+ * 管理员账号。不能删除自己，也不能重置自己的两步验证（自己的在个人资料里管理）。
+ */
+class AdminPolicy extends PermissionPolicy
 {
-    public function viewAny(Admin $admin): bool
+    protected function module(): string
     {
-        return $admin->hasPermission(AdminPermission::ManageAdmins);
+        return 'admins';
     }
 
-    public function view(Admin $admin): bool
+    public function delete(Admin $admin, ?Admin $target = null): bool
     {
-        return $admin->hasPermission(AdminPermission::ManageAdmins);
-    }
-
-    public function create(Admin $admin): bool
-    {
-        return $admin->hasPermission(AdminPermission::ManageAdmins);
-    }
-
-    public function update(Admin $admin): bool
-    {
-        return $admin->hasPermission(AdminPermission::ManageAdmins);
-    }
-
-    /**
-     * Owners cannot delete themselves, so at least one owner always remains.
-     */
-    public function delete(Admin $admin, Admin $target): bool
-    {
-        return $admin->hasPermission(AdminPermission::ManageAdmins) && $admin->isNot($target);
+        return $this->allowed($admin, 'delete') && ($target === null || $admin->isNot($target));
     }
 
     public function deleteAny(Admin $admin): bool
     {
         return false;
+    }
+
+    public function resetTwoFactor(Admin $admin, Admin $target): bool
+    {
+        return $this->allowed($admin, 'reset_2fa') && $admin->isNot($target);
     }
 }

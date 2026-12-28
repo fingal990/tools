@@ -9,6 +9,7 @@ use App\Models\Admin;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\MediaFile;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
@@ -93,11 +94,11 @@ class Navigation
                 ['label' => '税率', 'icon' => 'receipt', 'route' => 'admin.tax-rates.index', 'active' => 'admin.tax-rates.*', 'can' => $can('viewAny', TaxRate::class)],
             ],
             '内容管理' => [
-                ['label' => '文件管理器', 'icon' => 'photo', 'route' => 'admin.media.index', 'active' => 'admin.media.*', 'can' => $has(AdminPermission::ManageMedia)],
+                ['label' => '文件管理器', 'icon' => 'photo', 'route' => 'admin.media.index', 'active' => 'admin.media.*', 'can' => $can('viewAny', MediaFile::class)],
                 ['label' => '页面管理', 'icon' => 'doc', 'route' => 'admin.pages.index', 'active' => 'admin.pages.*', 'can' => $can('viewAny', Page::class)],
             ],
             '系统设置' => [
-                ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::ManageSettings)],
+                ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::SettingsView)],
                 ['label' => '管理员账号', 'icon' => 'shield', 'route' => 'admin.admins.index', 'active' => 'admin.admins.*', 'can' => $can('viewAny', Admin::class)],
             ],
         ];

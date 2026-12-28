@@ -28,15 +28,15 @@ class DashboardController extends AdminController
         $threshold = $settings->lowStockThreshold();
 
         $can = [
-            'reports' => $admin->hasPermission(AdminPermission::ViewReports),
-            'fulfill' => $admin->hasPermission(AdminPermission::FulfillOrders),
-            'catalog' => $admin->hasPermission(AdminPermission::ManageCatalog),
+            'reports' => $admin->hasPermission(AdminPermission::ReportsView),
+            'fulfill' => $admin->hasPermission(AdminPermission::OrdersShip),
+            'catalog' => $admin->hasPermission(AdminPermission::ProductsView),
         ];
 
         return view('admin.dashboard', [
             'admin' => $admin,
             'can' => $can,
-            'toShipCount' => $can['fulfill'] || $admin->hasPermission(AdminPermission::ViewOrders) ? Order::query()->where('status', OrderStatus::Paid)->count() : 0,
+            'toShipCount' => $can['fulfill'] || $admin->hasPermission(AdminPermission::OrdersView) ? Order::query()->where('status', OrderStatus::Paid)->count() : 0,
             'pendingReviews' => $can['catalog'] ? ProductReview::query()->where('status', ReviewStatus::Pending)->count() : 0,
             'kpis' => $can['reports'] ? $this->kpis($report) : [],
             'chart' => $can['reports'] ? $this->chart($report) : null,

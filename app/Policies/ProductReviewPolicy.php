@@ -2,34 +2,23 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
 use App\Models\Admin;
 
 /**
- * Admins moderate reviews; they cannot write them.
+ * 管理员审核评价，但不能代写或修改评价内容。
  */
 class ProductReviewPolicy extends PermissionPolicy
 {
-    protected function permission(): AdminPermission
+    protected function module(): string
     {
-        return AdminPermission::ManageCatalog;
-    }
-
-    public function create(Admin $admin): bool
-    {
-        return false;
-    }
-
-    public function update(Admin $admin): bool
-    {
-        return false;
+        return 'reviews';
     }
 
     /**
-     * Approve or reject.
+     * 通过或拒绝。
      */
     public function moderate(Admin $admin): bool
     {
-        return $admin->hasPermission($this->permission());
+        return $this->allowed($admin, 'moderate');
     }
 }

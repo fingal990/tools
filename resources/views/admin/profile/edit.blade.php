@@ -9,7 +9,7 @@
                 <x-admin.input name="name" label="姓名" :value="$admin->name" required maxlength="255" />
                 <x-admin.input name="email" label="登录邮箱" type="email" :value="$admin->email" required maxlength="255" />
                 <div class="flex items-center justify-between gap-3 sm:col-span-2">
-                    <p class="text-xs text-slate-400">角色：{{ $admin->role->getLabel() }}（由店铺 Owner 在"管理员账号"里分配）</p>
+                    <p class="text-xs text-slate-400">角色：{{ $admin->role->name }}（由超级管理员在“员工与权限”里分配）</p>
                     <button type="submit" class="adm-btn adm-btn-primary">保存资料</button>
                 </div>
             </form>

@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
+use App\Models\Role;
 use App\Support\Admin\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class AdminAccountController extends AdminController
 
         $list = ListQuery::for(Admin::query(), $request)
             ->search(['name', 'email'])
-            ->filter('role', fn ($q, mixed $v) => AdminRole::tryFrom((string) $v) && $q->where('role', $v))
+            ->filter('role', fn ($q, mixed $v) => $q->where('role_id', (int) $v))
             ->sorts(['name' => 'name', 'created' => 'created_at'], default: 'created');
 
         return view('admin.admins.index', [
@@ -35,7 +36,7 @@ class AdminAccountController extends AdminController
     {
         $this->authorize('create', Admin::class);
 
-        return view('admin.admins.form', ['account' => new Admin(['is_active' => true, 'role' => AdminRole::Manager])]);
+        return view('admin.admins.form', ['account' => new Admin(['is_active' => true, 'role_id' => Role::query()->where('key', RolePreset::Manager->value)->value('id')])]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -63,7 +64,7 @@ class AdminAccountController extends AdminController
 
         // 编辑自己时角色和启用状态保持不变
         if ($account->is($this->admin())) {
-            unset($data['role'], $data['is_active']);
+            unset($data['role_id'], $data['is_active']);
         }
 
         $account->update($data);
@@ -89,13 +90,13 @@ class AdminAccountController extends AdminController
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique(Admin::class)->ignore($account?->id)],
             'password' => [$account ? 'nullable' : 'required', 'confirmed', Password::defaults()],
-            'role' => ['required', Rule::enum(AdminRole::class)],
+            'role_id' => ['required', 'integer', Rule::exists(Role::class, 'id')],
             'is_active' => ['boolean'],
         ], [], [
             'name' => '姓名',
             'email' => '登录邮箱',
             'password' => '密码',
-            'role' => '角色',
+            'role_id' => '角色',
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

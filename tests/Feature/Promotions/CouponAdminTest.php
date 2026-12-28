@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Promotions;
 
-use App\Enums\AdminRole;
 use App\Enums\CouponType;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Coupon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +15,7 @@ class CouponAdminTest extends TestCase
 
     public function test_admins_can_create_percent_and_fixed_coupons(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Manager)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
 
         $this->get('/admin/coupons')->assertOk();
         $this->get('/admin/coupons/create')->assertOk()->assertSee('百分比折扣');
@@ -86,7 +86,7 @@ class CouponAdminTest extends TestCase
 
     public function test_catalog_editors_cannot_manage_coupons(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
         $this->get('/admin/coupons')->assertForbidden();
         $this->post('/admin/coupons', [])->assertForbidden();

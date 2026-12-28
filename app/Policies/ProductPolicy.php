@@ -2,12 +2,25 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
+use App\Models\Admin;
 
 class ProductPolicy extends PermissionPolicy
 {
-    protected function permission(): AdminPermission
+    protected function module(): string
     {
-        return AdminPermission::ManageCatalog;
+        return 'products';
+    }
+
+    /**
+     * CSV 导入（会新建和更新商品）。
+     */
+    public function import(Admin $admin): bool
+    {
+        return $this->allowed($admin, 'import');
+    }
+
+    public function export(Admin $admin): bool
+    {
+        return $this->allowed($admin, 'export');
     }
 }

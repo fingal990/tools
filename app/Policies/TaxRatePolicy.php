@@ -2,12 +2,10 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
-
 class TaxRatePolicy extends PermissionPolicy
 {
-    protected function permission(): AdminPermission
+    protected function module(): string
     {
-        return AdminPermission::ManageShipping;
+        return 'tax_rates';
     }
 }

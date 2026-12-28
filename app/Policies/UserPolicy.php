@@ -2,42 +2,20 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
 use App\Models\Admin;
 
 /**
- * Storefront customers, as seen from the admin panel. Customers create and
- * edit their own accounts, so admins can only look them up.
+ * 顾客账号只读；管理员不能修改顾客资料或密码，只能发送重置密码邮件。
  */
-class UserPolicy
+class UserPolicy extends PermissionPolicy
 {
-    public function viewAny(Admin $admin): bool
+    protected function module(): string
     {
-        return $admin->hasPermission(AdminPermission::ManageCustomers);
+        return 'customers';
     }
 
-    public function view(Admin $admin): bool
+    public function sendPasswordReset(Admin $admin): bool
     {
-        return $admin->hasPermission(AdminPermission::ManageCustomers);
-    }
-
-    public function create(Admin $admin): bool
-    {
-        return false;
-    }
-
-    public function update(Admin $admin): bool
-    {
-        return false;
-    }
-
-    public function delete(Admin $admin): bool
-    {
-        return false;
-    }
-
-    public function deleteAny(Admin $admin): bool
-    {
-        return false;
+        return $this->allowed($admin, 'password_reset');
     }
 }

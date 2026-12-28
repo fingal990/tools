@@ -56,6 +56,6 @@ class StoreSettingsController extends AdminController
 
     private function authorizeSettings(): void
     {
-        abort_unless($this->admin()->hasPermission(AdminPermission::ManageSettings), 403);
+        abort_unless($this->admin()->hasPermission(AdminPermission::SettingsView), 403);
     }
 }

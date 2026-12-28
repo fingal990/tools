@@ -2,12 +2,10 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
-
 class PagePolicy extends PermissionPolicy
 {
-    protected function permission(): AdminPermission
+    protected function module(): string
     {
-        return AdminPermission::ManageContent;
+        return 'pages';
     }
 }

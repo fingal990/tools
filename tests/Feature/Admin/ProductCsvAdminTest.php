@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +17,7 @@ class ProductCsvAdminTest extends TestCase
     public function test_admins_can_export_and_import_from_the_product_list(): void
     {
         Storage::fake('local');
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
         Product::factory()->create(['sku' => 'RJ-1']);
 
         $this->get('/admin/products')->assertSee('导入 / 导出')->assertSee(route('admin.products.export', 'products'), false);
@@ -50,7 +50,7 @@ class ProductCsvAdminTest extends TestCase
 
     public function test_fulfillment_staff_cannot_import_or_export(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get('/admin/products/export/products')->assertForbidden();
         $this->post('/admin/products/import', ['type' => 'products', 'file' => UploadedFile::fake()->createWithContent('p.csv', "sku\n")])->assertForbidden();

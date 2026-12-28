@@ -277,6 +277,6 @@ class MediaController extends AdminController
 
     private function authorizeMedia(): void
     {
-        abort_unless($this->admin()->hasPermission(AdminPermission::ManageMedia), 403);
+        abort_unless($this->admin()->hasPermission(AdminPermission::MediaView), 403);
     }
 }

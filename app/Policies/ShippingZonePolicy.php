@@ -2,12 +2,10 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
-
 class ShippingZonePolicy extends PermissionPolicy
 {
-    protected function permission(): AdminPermission
+    protected function module(): string
     {
-        return AdminPermission::ManageShipping;
+        return 'shipping_zones';
     }
 }

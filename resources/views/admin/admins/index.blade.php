@@ -1,4 +1,3 @@
-@use('App\Enums\AdminRole')
 <x-layouts.admin title="管理员账号">
     <div class="w-full space-y-6">
         <x-admin.page-header title="管理员账号" description="后台员工账号和角色。角色决定能看到哪些菜单、能做哪些操作。">
@@ -12,8 +11,8 @@
         <x-admin.filter-bar placeholder="搜索姓名或邮箱…" :filters="['role']">
             <select name="role" class="adm-input w-auto min-w-[180px]" onchange="this.form.submit()" aria-label="角色">
                 <option value="">全部角色</option>
-                @foreach (AdminRole::cases() as $role)
-                    <option value="{{ $role->value }}" @selected(request('role') === $role->value)>{{ $role->getLabel() }}</option>
+                @foreach (App\Models\Role::query()->orderBy('id')->get() as $role)
+                    <option value="{{ $role->id }}" @selected(request('role') === (string) $role->id)>{{ $role->name }}</option>
                 @endforeach
             </select>
         </x-admin.filter-bar>
@@ -38,7 +37,7 @@
                             </span>
                         </a>
                     </td>
-                    <td><x-admin.badge :color="$account->role->getColor()">{{ $account->role->getLabel() }}</x-admin.badge></td>
+                    <td><x-admin.badge :color="$account->role->color">{{ $account->role->name }}</x-admin.badge></td>
                     <td>
                         @if ($account->hasTwoFactorEnabled())
                             <x-admin.badge color="success">已开启</x-admin.badge>
