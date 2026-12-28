@@ -31,6 +31,7 @@ class RolesTest extends TestCase
             '/admin/orders' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Fulfillment],
             '/admin/customers' => [AdminRole::Owner, AdminRole::Manager],
             '/admin/coupons' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/file-manager' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
             '/admin/shipping-zones' => [AdminRole::Owner, AdminRole::Manager],
             '/admin/tax-rates' => [AdminRole::Owner, AdminRole::Manager],
             '/admin/tax-rates/create' => [AdminRole::Owner, AdminRole::Manager],

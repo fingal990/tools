@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ShippingZoneController;
@@ -59,6 +60,21 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
         Route::post('/customers/{user}/password-reset', [CustomerController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.password-reset');
+
+        // 内容管理：文件管理器和媒体库接口（图片选择器也用）
+        Route::get('/file-manager', [MediaController::class, 'index'])->name('media.index');
+        Route::prefix('media')->name('media.')->controller(MediaController::class)->group(function () {
+            Route::get('/folders', 'folders')->name('folders');
+            Route::post('/folders', 'storeFolder')->name('folders.store');
+            Route::patch('/folders/{folder}', 'renameFolder')->whereNumber('folder')->name('folders.rename');
+            Route::delete('/folders/{folder}', 'destroyFolder')->whereNumber('folder')->name('folders.destroy');
+            Route::get('/files', 'files')->name('files');
+            Route::post('/files', 'upload')->middleware('throttle:30,1')->name('files.upload');
+            Route::post('/files/move', 'move')->name('files.move');
+            Route::post('/files/delete', 'destroy')->name('files.destroy');
+            Route::get('/files/{file}', 'show')->whereNumber('file')->name('files.show');
+            Route::patch('/files/{file}', 'rename')->whereNumber('file')->name('files.rename');
+        });
 
         // 营销推广
         Route::resource('coupons', CouponController::class)->except('show');

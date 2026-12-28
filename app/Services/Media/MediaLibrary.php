@@ -58,7 +58,7 @@ class MediaLibrary
         $extension = $extension === 'jpeg' ? 'jpg' : $extension;
 
         if (! in_array($extension, self::EXTENSIONS, true)) {
-            throw ValidationException::withMessages(['file' => 'Only '.implode(', ', self::EXTENSIONS).' files can be uploaded.']);
+            throw ValidationException::withMessages(['file' => '只能上传 '.implode('、', self::EXTENSIONS).' 格式的文件。']);
         }
 
         $name = $this->cleanName(pathinfo($upload->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'file';
@@ -109,7 +109,7 @@ class MediaLibrary
     public function deleteFolder(MediaFolder $folder): void
     {
         if ($folder->children()->exists() || $folder->files()->exists()) {
-            throw ValidationException::withMessages(['folder' => "“{$folder->name}” is not empty. Move or delete its files and folders first."]);
+            throw ValidationException::withMessages(['folder' => "文件夹「{$folder->name}」不是空的，请先移走或删除里面的文件和子文件夹。"]);
         }
 
         $folder->delete();
@@ -126,7 +126,7 @@ class MediaLibrary
         $base = $this->cleanName(preg_replace('/\.'.preg_quote($extension, '/').'$/i', '', trim($name)));
 
         if ($base === '') {
-            throw ValidationException::withMessages(['name' => 'Enter a name.']);
+            throw ValidationException::withMessages(['name' => '请输入名称。']);
         }
 
         $file->update(['name' => $extension !== '' ? "{$base}.{$extension}" : $base]);
@@ -178,23 +178,23 @@ class MediaLibrary
         $usages = [];
 
         foreach (Product::query()->whereJsonContains('images', $path)->limit(20)->pluck('name') as $name) {
-            $usages[] = "Product image: {$name}";
+            $usages[] = "商品图片：{$name}";
         }
 
-        foreach (Product::query()->where('description', 'like', $like)->limit(20)->pluck('name') as $name) {
-            $usages[] = "Product description: {$name}";
+        foreach (Product::query()->where(fn ($q) => $q->where('description', 'like', $like)->orWhere('description_zh', 'like', $like))->limit(20)->pluck('name') as $name) {
+            $usages[] = "商品描述：{$name}";
         }
 
         foreach (Category::query()->where('image', $path)->pluck('name') as $name) {
-            $usages[] = "Category: {$name}";
+            $usages[] = "分类图片：{$name}";
         }
 
         foreach (Brand::query()->where('logo', $path)->pluck('name') as $name) {
-            $usages[] = "Brand logo: {$name}";
+            $usages[] = "品牌 Logo：{$name}";
         }
 
-        foreach (Page::query()->where('content', 'like', $like)->pluck('title') as $title) {
-            $usages[] = "Page: {$title}";
+        foreach (Page::query()->where(fn ($q) => $q->where('content', 'like', $like)->orWhere('content_zh', 'like', $like))->pluck('title') as $title) {
+            $usages[] = "页面：{$title}";
         }
 
         return array_values(array_unique($usages));
@@ -266,7 +266,7 @@ class MediaLibrary
         $name = $this->cleanName($name);
 
         if ($name === '') {
-            throw ValidationException::withMessages(['name' => 'Enter a folder name.']);
+            throw ValidationException::withMessages(['name' => '请输入文件夹名称。']);
         }
 
         $taken = MediaFolder::query()
@@ -276,7 +276,7 @@ class MediaLibrary
             ->exists();
 
         if ($taken) {
-            throw ValidationException::withMessages(['name' => "There is already a folder called “{$name}” here."]);
+            throw ValidationException::withMessages(['name' => "这里已经有名为「{$name}」的文件夹。"]);
         }
 
         return $name;

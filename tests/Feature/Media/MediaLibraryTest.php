@@ -111,7 +111,7 @@ class MediaLibraryTest extends TestCase
         Brand::factory()->create(['logo' => $used['brand']->path]);
         Page::factory()->create(['content' => '<img data-id="'.$used['page']->path.'">']);
 
-        $this->assertSame(['Product image: Rain Jacket'], $this->library->usages($used['product']->path));
+        $this->assertSame(['商品图片：Rain Jacket'], $this->library->usages($used['product']->path));
 
         $result = $this->library->deleteFiles(MediaFile::query()->pluck('id')->all());
 
