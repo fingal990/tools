@@ -2,12 +2,25 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\ShippingZone;
 use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ShippingZoneRequest extends FormRequest
 {
+    /**
+     * 权限在校验之前检查：没有权限时直接 403，不显示表单错误。
+     */
+    public function authorize(): bool
+    {
+        $record = $this->route('shipping_zone');
+
+        return $record instanceof ShippingZone
+            ? (bool) $this->user('admin')?->can('update', $record)
+            : (bool) $this->user('admin')?->can('create', ShippingZone::class);
+    }
+
     /**
      * @return array<string, mixed>
      */

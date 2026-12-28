@@ -10,6 +10,18 @@ use Illuminate\Validation\Rule;
 class TaxRateRequest extends FormRequest
 {
     /**
+     * 权限在校验之前检查：没有权限时直接 403，不显示表单错误。
+     */
+    public function authorize(): bool
+    {
+        $record = $this->route('tax_rate');
+
+        return $record instanceof TaxRate
+            ? (bool) $this->user('admin')?->can('update', $record)
+            : (bool) $this->user('admin')?->can('create', TaxRate::class);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function rules(): array
