@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\StoreSettingsController;
@@ -114,6 +115,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
         Route::resource('admin-accounts', AdminAccountController::class)->except('show')->names('admins')->parameters(['admin-accounts' => 'account']);
+        Route::resource('roles', RoleController::class)->except('show');
 
         // 营销推广
         Route::resource('coupons', CouponController::class)->except('show');
