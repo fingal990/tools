@@ -68,6 +68,10 @@ class TwoFactorChallengeController extends Controller
         $request->session()->regenerate();
         $request->session()->put(TwoFactorAuthentication::SESSION_PASSED, $admin->getKey());
 
+        if ($request->session()->pull(TwoFactorAuthentication::SESSION_LOGIN_PENDING) === $admin->getKey()) {
+            $admin->recordLogin($request);
+        }
+
         if ($recoveryCode !== '') {
             $left = $twoFactor->remainingRecoveryCodes($admin);
             $request->session()->flash('warning', "已使用一个恢复码，还剩 {$left} 个。建议在个人资料里重新生成恢复码。");

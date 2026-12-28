@@ -2,6 +2,17 @@
     <div class="mx-auto w-full max-w-4xl space-y-6">
         <x-admin.page-header title="个人资料与安全" description="修改姓名、登录邮箱和密码，管理两步验证。" />
 
+        @if ($admin->last_login_at)
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-[13px] text-slate-600">
+                <x-admin.icon name="clock" class="h-4 w-4 shrink-0 text-slate-400" />
+                <span>上次登录：<strong class="text-slate-800" title="{{ $admin->last_login_at->format('Y-m-d H:i:s') }}">{{ $admin->last_login_at->format('Y-m-d H:i') }}</strong>
+                    @if ($admin->last_login_ip) · <span class="font-mono">{{ $admin->last_login_ip }}</span>@endif
+                    @if ($admin->lastLoginDevice()) · {{ $admin->lastLoginDevice() }}@endif
+                </span>
+                <span class="text-xs text-slate-400">如果不是你本人登录，请立即修改密码并开启两步验证。</span>
+            </div>
+        @endif
+
         <x-admin.card title="基本资料">
             <form method="POST" action="{{ route('admin.profile.update') }}" class="grid gap-5 sm:grid-cols-2">
                 @csrf
