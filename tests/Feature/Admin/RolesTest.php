@@ -28,6 +28,7 @@ class RolesTest extends TestCase
         return [
             '/admin' => $all,
             '/admin/profile' => $all,
+            '/admin/orders' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Fulfillment],
             '/admin/tax-rates' => [AdminRole::Owner, AdminRole::Manager],
             '/admin/tax-rates/create' => [AdminRole::Owner, AdminRole::Manager],
         ];

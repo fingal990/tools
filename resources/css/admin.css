@@ -43,6 +43,7 @@
     }
 }
 
+@layer components {
 /* ===== 布局变量：侧栏展开 264px，折叠 76px；Studio 与弹窗都贴着侧栏右边 ===== */
 :root {
     --adm-sidebar-w: 0px;
@@ -475,4 +476,5 @@ select.adm-input:not([multiple]) {
         linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
     background-size: 16px 16px;
     background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
 }

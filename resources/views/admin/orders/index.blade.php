@@ -1,0 +1,41 @@
+<x-layouts.admin title="订单管理">
+    <div class="w-full space-y-6">
+        <x-admin.page-header title="订单管理" description="顾客在店铺结算后生成订单。已付款的订单在这里发货，取消或记录退款。" />
+
+        <x-admin.tabs :tabs="$tabs" param="tab" />
+
+        <x-admin.filter-bar placeholder="搜索订单号或邮箱…" :keep="['tab']" :filters="['status']">
+            <x-admin.combobox name="status" :options="App\Http\Controllers\Admin\OrderController::statusOptions()" :value="request('status', [])" multiple placeholder="全部状态" wrapper-class="min-w-[200px]" />
+        </x-admin.filter-bar>
+
+        <x-admin.table :paginator="$orders" empty="没有符合条件的订单">
+            <x-slot:head>
+                <th><x-admin.sort-link column="created" label="订单号 / 时间" :current="$sort" /></th>
+                <th>顾客邮箱</th>
+                <th>收货国家</th>
+                <th>状态</th>
+                <th>支付方式</th>
+                <th class="text-right"><x-admin.sort-link column="total" label="金额" :current="$sort" /></th>
+                <th class="w-16"></th>
+            </x-slot:head>
+
+            @foreach ($orders as $order)
+                @php($country = $order->shipping_address['country_code'] ?? null)
+                <tr>
+                    <td>
+                        <a href="{{ route('admin.orders.show', $order) }}" class="font-mono font-bold text-sky-700 hover:underline">#{{ $order->number }}</a>
+                        <div class="text-[11px] text-slate-400">{{ $order->created_at->format('Y-m-d H:i') }}</div>
+                    </td>
+                    <td class="max-w-[220px] truncate">{{ $order->email }}</td>
+                    <td>{{ $country ? ($countries[$country] ?? $country) : '—' }}</td>
+                    <td><x-admin.badge :color="$order->status->getColor()">{{ $order->status->getLabel() }}</x-admin.badge></td>
+                    <td class="text-slate-500">{{ $order->payment_method ? App\Services\OrderService::gatewayName($order->payment_method) : '—' }}</td>
+                    <td class="text-right font-mono font-bold text-slate-900">{{ App\Support\Money::format($order->total) }}</td>
+                    <td class="text-right">
+                        <a href="{{ route('admin.orders.show', $order) }}" class="adm-icon-btn" title="查看订单" aria-label="查看订单"><x-admin.icon name="eye" class="h-4 w-4" /></a>
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+    </div>
+</x-layouts.admin>

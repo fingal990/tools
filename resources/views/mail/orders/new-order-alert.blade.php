@@ -12,7 +12,7 @@
 **Customer note:** {{ $order->customer_note }}
 @endif
 
-<x-mail::button :url="url(trim(config('shop.admin_path'), '/').'/orders/'.$order->id)">
+<x-mail::button :url="route('admin.orders.show', $order)">
 Open in admin
 </x-mail::button>
 </x-mail::message>
