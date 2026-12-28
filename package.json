@@ -8,7 +8,6 @@
     },
     "devDependencies": {
         "@alpinejs/collapse": "^3.17.6",
-        "@alpinejs/sort": "^3.17.6",
         "@tailwindcss/vite": "^4.0.0",
         "alpinejs": "^3.17.6",
         "concurrently": "^10.0.3",
