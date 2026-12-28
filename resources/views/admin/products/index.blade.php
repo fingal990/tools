@@ -3,6 +3,7 @@
     <div class="w-full space-y-6">
         <x-admin.page-header title="商品管理" description="新建、编辑和上下架商品。打开商品后在全屏编辑页里完成全部资料。">
             <x-slot:actions>
+                @include('admin.products.partials.csv-menu')
                 @can('create', App\Models\Product::class)
                     <a href="{{ route('admin.products.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加新商品</a>
                 @endcan

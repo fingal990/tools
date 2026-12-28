@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\TaxRateController;
@@ -66,6 +67,8 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/customers/{user}/password-reset', [CustomerController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.password-reset');
 
         // 商品目录
+        Route::get('/products/export/{type}', [ProductCsvController::class, 'export'])->name('products.export');
+        Route::post('/products/import', [ProductCsvController::class, 'import'])->middleware('throttle:10,1')->name('products.import');
         Route::post('/products/bulk-destroy', [ProductController::class, 'bulkDestroy'])->name('products.bulk-destroy');
         Route::patch('/products/{product:id}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
         Route::resource('products', ProductController::class)->except('show')->scoped(['product' => 'id']);
