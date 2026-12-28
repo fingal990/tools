@@ -76,7 +76,7 @@ class CouponRulesTest extends TestCase
             ->assertOk()
             ->assertSee('$40.00')
             ->assertSee('$50.00')
-            ->assertSee('20% off until');
+            ->assertSee('-20% Sale');
 
         $this->actingAs(User::factory()->create())
             ->post('/cart/items', ['product_id' => $product->id, 'quantity' => 2]);
