@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Role;
+use App\Services\Admin\TwoFactorAuthentication;
 use App\Support\Admin\ListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -102,6 +103,30 @@ class AdminAccountController extends AdminController
         $account->delete();
 
         return redirect()->route('admin.admins.index')->with('success', '管理员账号已删除。');
+    }
+
+    /**
+     * 员工换了手机或丢了验证器时，由有权限的管理员重置（需要输入自己的密码确认）。
+     */
+    public function resetTwoFactor(Request $request, Admin $account, TwoFactorAuthentication $twoFactor): RedirectResponse
+    {
+        $this->authorize('resetTwoFactor', $account);
+
+        $request->validateWithBag('resetTwoFactor',
+            ['current_password' => ['required', 'current_password:admin']],
+            ['current_password.current_password' => '你的密码不正确。'],
+            ['current_password' => '你的密码'],
+        );
+
+        if (! $account->hasTwoFactorEnabled()) {
+            return back()->with('error', "{$account->name} 还没有开启两步验证。");
+        }
+
+        $twoFactor->disable($account);
+
+        return back()->with('success', config('shop.admin_require_mfa')
+            ? "已重置 {$account->name} 的两步验证，对方下次进入后台时需要重新绑定验证器 App。"
+            : "已重置 {$account->name} 的两步验证，对方可以在个人资料里重新开启。");
     }
 
     /**

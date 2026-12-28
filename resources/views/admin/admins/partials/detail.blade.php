@@ -13,7 +13,8 @@
         ['登录设备', e($account->lastLoginDevice() ?? '—')],
     ];
 @endphp
-<x-admin.modal :name="'admin-'.$account->id" title="员工详情" width="max-w-3xl">
+<x-admin.modal :name="'admin-'.$account->id" title="员工详情" width="max-w-3xl"
+               :show="$errors->getBag('resetTwoFactor')->any() && (string) old('_account') === (string) $account->id">
     <div class="flex flex-wrap items-center gap-4">
         @include('admin.admins.partials.avatar', ['account' => $account, 'size' => 'h-14 w-14 text-lg'])
         <div class="min-w-0 flex-1">
@@ -55,6 +56,13 @@
             <x-admin.permission-summary :granted="$granted" columns="sm:grid-cols-2" />
         @endif
     </div>
+
+    @if ($account->hasTwoFactorEnabled() && $me->can('resetTwoFactor', $account))
+        <div class="mt-5 rounded-xl border border-rose-200 bg-rose-50/40 p-4">
+            <h4 class="mb-2 text-[13px] font-extrabold text-slate-900">重置两步验证</h4>
+            @include('admin.admins.partials.reset-two-factor', ['account' => $account])
+        </div>
+    @endif
 
     <x-slot:footer>
         <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'admin-{{ $account->id }}')">关闭</button>

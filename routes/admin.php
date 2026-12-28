@@ -114,6 +114,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         // 系统设置
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+        Route::post('/admin-accounts/{account}/reset-two-factor', [AdminAccountController::class, 'resetTwoFactor'])->middleware('throttle:10,1')->name('admins.reset-two-factor');
         Route::resource('admin-accounts', AdminAccountController::class)->except('show')->names('admins')->parameters(['admin-accounts' => 'account']);
         Route::resource('roles', RoleController::class)->except('show');
 

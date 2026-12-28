@@ -120,7 +120,7 @@
                             <dd class="mt-1 text-slate-700">{{ $account->created_at?->format('Y-m-d H:i') }}</dd>
                         </div>
                     </dl>
-                    <p class="mt-4 text-[11px] text-slate-400">每个人在自己的“个人资料与安全”里管理两步验证。</p>
+                    <p class="mt-4 text-[11px] text-slate-400">每个人在自己的“个人资料与安全”里管理两步验证；员工换手机时，有「重置两步验证」权限的管理员可以替他重置。</p>
                 </x-admin.card>
             @endif
 
@@ -132,4 +132,10 @@
             @endunless
         </fieldset>
     </form>
+
+    @if ($editing && $account->hasTwoFactorEnabled() && $me->can('resetTwoFactor', $account))
+        <x-admin.card title="重置两步验证" class="mx-auto mt-6 w-full max-w-5xl border-rose-200">
+            @include('admin.admins.partials.reset-two-factor', ['account' => $account])
+        </x-admin.card>
+    @endif
 </x-layouts.admin>
