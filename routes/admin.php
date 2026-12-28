@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\TaxRateController;
@@ -65,6 +66,9 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/customers/{user}/password-reset', [CustomerController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.password-reset');
 
         // 商品目录
+        Route::post('/products/bulk-destroy', [ProductController::class, 'bulkDestroy'])->name('products.bulk-destroy');
+        Route::patch('/products/{product:id}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+        Route::resource('products', ProductController::class)->except('show')->scoped(['product' => 'id']);
         Route::post('/categories/bulk-destroy', [CategoryController::class, 'bulkDestroy'])->name('categories.bulk-destroy');
         Route::patch('/categories/{category:id}/toggle', [CategoryController::class, 'toggle'])->name('categories.toggle');
         Route::resource('categories', CategoryController::class)->except('show')->scoped(['category' => 'id']);

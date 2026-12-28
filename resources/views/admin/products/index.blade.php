@@ -1,0 +1,111 @@
+@use('App\Support\Money')
+<x-layouts.admin title="商品管理">
+    <div class="w-full space-y-6">
+        <x-admin.page-header title="商品管理" description="新建、编辑和上下架商品。打开商品后在全屏编辑页里完成全部资料。">
+            <x-slot:actions>
+                @can('create', App\Models\Product::class)
+                    <a href="{{ route('admin.products.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加新商品</a>
+                @endcan
+            </x-slot:actions>
+        </x-admin.page-header>
+
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            @foreach ([
+                ['商品总数', $stats['total'], 'bag', 'bg-sky-50 text-sky-600 ring-sky-100'],
+                ['在售中', $stats['active'], 'check-circle', 'bg-emerald-50 text-emerald-600 ring-emerald-100'],
+                ['库存总件数', number_format($stats['units']), 'layers', 'bg-indigo-50 text-indigo-600 ring-indigo-100'],
+                ['低库存（≤ '.$threshold.'）', $stats['low'], 'warn', 'bg-amber-50 text-amber-600 ring-amber-100'],
+            ] as [$label, $value, $icon, $tint])
+                <div class="adm-card flex items-center justify-between px-5 py-4">
+                    <div>
+                        <div class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">{{ $label }}</div>
+                        <div class="mt-0.5 text-2xl font-extrabold text-slate-900">{{ $value }}</div>
+                    </div>
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl ring-1 {{ $tint }}"><x-admin.icon :name="$icon" class="h-5 w-5" /></div>
+                </div>
+            @endforeach
+        </div>
+
+        <x-admin.tabs :tabs="$tabs" param="tab" />
+
+        <x-admin.filter-bar placeholder="搜索商品名称或 SKU…" :keep="['tab']" :filters="['brand', 'category']">
+            <select name="category" class="adm-input w-auto min-w-[160px]" onchange="this.form.submit()" aria-label="分类">
+                <option value="">全部分类</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->id }}" @selected(request('category') === (string) $category->id)>{{ $category->name_zh ?: $category->name }}</option>
+                @endforeach
+            </select>
+            <select name="brand" class="adm-input w-auto min-w-[140px]" onchange="this.form.submit()" aria-label="品牌">
+                <option value="">全部品牌</option>
+                @foreach ($brands as $id => $name)
+                    <option value="{{ $id }}" @selected(request('brand') === (string) $id)>{{ $name }}</option>
+                @endforeach
+            </select>
+        </x-admin.filter-bar>
+
+        <div x-data="adminBulk(@js($products->pluck('id')))">
+            <x-admin.table :paginator="$products" empty="没有符合条件的商品">
+                <x-slot:toolbar>
+                    <x-admin.bulk-bar :delete="route('admin.products.bulk-destroy')" label="个商品" confirm="已下单的订单不受影响。" />
+                </x-slot:toolbar>
+                <x-slot:head>
+                    <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    <th><x-admin.sort-link column="name" label="商品" :current="$sort" /></th>
+                    <th class="text-right"><x-admin.sort-link column="price" label="价格" :current="$sort" /></th>
+                    <th class="text-right"><x-admin.sort-link column="stock" label="库存" :current="$sort" /></th>
+                    <th>上架</th>
+                    <th>精选</th>
+                    <th><x-admin.sort-link column="updated" label="更新时间" :current="$sort" /></th>
+                    <th class="w-24 text-right">操作</th>
+                </x-slot:head>
+                @foreach ($products as $product)
+                    @php
+                        $stock = $product->stock();
+                        $stockTone = $stock <= 0 ? 'danger' : ($stock <= $threshold ? 'warning' : 'success');
+                    @endphp
+                    <tr>
+                        <td><input type="checkbox" x-model.number="selected" value="{{ $product->id }}" aria-label="选择 {{ $product->name }}"></td>
+                        <td>
+                            <a href="{{ route('admin.products.edit', $product) }}" class="flex items-center gap-3">
+                                <span class="adm-checker flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
+                                    @if ($product->imageUrl())
+                                        <img src="{{ $product->imageUrl() }}" alt="" class="h-full w-full object-cover" loading="lazy">
+                                    @else
+                                        <x-admin.icon name="photo" class="h-5 w-5 text-slate-300" />
+                                    @endif
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block max-w-[340px] truncate font-bold text-slate-800 hover:text-sky-700">{{ $product->name_zh ?: $product->name }}</span>
+                                    <span class="block max-w-[340px] truncate text-[11px] text-slate-400">
+                                        {{ $product->name_zh ? $product->name : '' }}{{ $product->sku ? ' · '.$product->sku : '' }}{{ $product->brand ? ' · '.$product->brand->name : '' }}
+                                    </span>
+                                </span>
+                            </a>
+                        </td>
+                        <td class="text-right">
+                            <span class="font-mono font-bold text-slate-900">{{ Money::format($product->currentPrice()) }}</span>
+                            @if ($product->isOnSale() && $product->wasPrice())
+                                <span class="block font-mono text-[11px] text-slate-400 line-through">{{ Money::format($product->wasPrice()) }}</span>
+                            @endif
+                        </td>
+                        <td class="text-right">
+                            <x-admin.badge :color="$stockTone" class="font-mono">{{ $stock }}</x-admin.badge>
+                            @if ($product->variants->isNotEmpty())
+                                <span class="block text-[10px] text-slate-400">{{ $product->variants->count() }} 个规格</span>
+                            @endif
+                        </td>
+                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'上架 '.$product->name" /></td>
+                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选 '.$product->name" /></td>
+                        <td class="text-slate-500">{{ $product->updated_at?->format('Y-m-d H:i') }}</td>
+                        <td>
+                            <div class="flex items-center justify-end gap-1">
+                                <a href="{{ route('admin.products.edit', $product) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
+                                <x-admin.delete-button :action="route('admin.products.destroy', $product)" title="删除商品" :message="'删除「'.$product->name.'」。已下单的订单不受影响。'" />
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-admin.table>
+        </div>
+    </div>
+</x-layouts.admin>

@@ -326,7 +326,6 @@ select.adm-input:not([multiple]) {
 @media (min-width: 1024px) {
     .adm-studio {
         left: var(--adm-sidebar-w);
-        transition: left 0.2s ease;
     }
 }
 
