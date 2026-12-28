@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ShippingZoneController;
+use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Http\Middleware\EnsureAdminTwoFactor;
@@ -104,6 +106,11 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
 
         Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
         Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
+
+        // 系统设置
+        Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+        Route::resource('admin-accounts', AdminAccountController::class)->except('show')->names('admins')->parameters(['admin-accounts' => 'account']);
 
         // 营销推广
         Route::resource('coupons', CouponController::class)->except('show');
