@@ -14,7 +14,13 @@ class LoginController extends Controller
 {
     public function create(): View
     {
-        return view('admin.auth.login');
+        // 只在本地开发环境预填账号密码，生产环境登录页永远是空的
+        $prefill = app()->isLocal() ? config('shop.admin_login_prefill') : [];
+
+        return view('admin.auth.login', [
+            'prefillEmail' => (string) ($prefill['email'] ?? ''),
+            'prefillPassword' => (string) ($prefill['password'] ?? ''),
+        ]);
     }
 
     public function store(AdminLoginRequest $request): RedirectResponse
