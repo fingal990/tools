@@ -1,8 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Middleware\EnsureAdminIsActive;
+use App\Http\Middleware\EnsureAdminTwoFactor;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,8 +20,27 @@ Route::middleware('guest:admin')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:20,1')->name('login.store');
 });
 
-Route::middleware(['auth:admin', EnsureAdminIsActive::class])->group(function () {
+Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive::class])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/', DashboardController::class)->name('dashboard');
+    // 两步验证：这几个页面在通过验证之前也要能打开。
+    Route::prefix('two-factor')->name('two-factor.')->controller(TwoFactorChallengeController::class)->group(function () {
+        Route::get('/challenge', 'create')->name('challenge');
+        Route::post('/challenge', 'store')->middleware('throttle:10,1')->name('challenge.store');
+    });
+    Route::prefix('two-factor')->name('two-factor.')->controller(TwoFactorSetupController::class)->group(function () {
+        Route::get('/setup', 'create')->name('setup');
+        Route::post('/setup', 'store')->middleware('throttle:10,1')->name('setup.store');
+        Route::get('/recovery-codes', 'recoveryCodes')->name('recovery-codes');
+    });
+
+    Route::middleware(EnsureAdminTwoFactor::class)->group(function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+        Route::post('/two-factor/recovery-codes', [TwoFactorSetupController::class, 'regenerate'])->name('two-factor.recovery-codes.regenerate');
+        Route::delete('/two-factor', [TwoFactorSetupController::class, 'destroy'])->name('two-factor.destroy');
+    });
 });

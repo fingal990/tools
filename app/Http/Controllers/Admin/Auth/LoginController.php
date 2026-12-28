@@ -23,6 +23,15 @@ class LoginController extends Controller
         Auth::guard('admin')->login($admin, $request->boolean('remember'));
         $request->session()->regenerate();
 
+        // 原来要打开的页面（url.intended）保留到通过两步验证之后。
+        if ($admin->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.two-factor.challenge');
+        }
+
+        if (config('shop.admin_require_mfa')) {
+            return redirect()->route('admin.two-factor.setup');
+        }
+
         return redirect()->intended(route('admin.dashboard'));
     }
 
