@@ -39,7 +39,8 @@ export default function registerConfirm(Alpine) {
 
     Alpine.directive('confirm', (el, { expression }, { evaluate }) => {
         el.addEventListener('submit', async (event) => {
-            if (el.dataset.confirmed === '1') {
+            // 已确认过，或者点的是不需要确认的按钮（例如批量栏里的"通过"）
+            if (el.dataset.confirmed === '1' || event.submitter?.hasAttribute('data-skip-confirm')) {
                 return;
             }
 

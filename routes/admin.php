@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
+use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -60,6 +62,14 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
         Route::post('/customers/{user}/password-reset', [CustomerController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.password-reset');
+
+        // 商品目录
+        Route::post('/categories/bulk-destroy', [CategoryController::class, 'bulkDestroy'])->name('categories.bulk-destroy');
+        Route::patch('/categories/{category:id}/toggle', [CategoryController::class, 'toggle'])->name('categories.toggle');
+        Route::resource('categories', CategoryController::class)->except('show')->scoped(['category' => 'id']);
+        Route::post('/brands/bulk-destroy', [BrandController::class, 'bulkDestroy'])->name('brands.bulk-destroy');
+        Route::patch('/brands/{brand:id}/toggle', [BrandController::class, 'toggle'])->name('brands.toggle');
+        Route::resource('brands', BrandController::class)->except('show')->scoped(['brand' => 'id']);
 
         // 内容管理：文件管理器和媒体库接口（图片选择器也用）
         Route::get('/file-manager', [MediaController::class, 'index'])->name('media.index');

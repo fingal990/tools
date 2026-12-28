@@ -19,7 +19,8 @@
 @endphp
 <div x-data="adminMediaLibrary({ urls: @js($urls), mode: @js($mode), field: @js($field), multiple: @js((bool) $multiple), imagesOnly: @js((bool) $imagesOnly), max: @js($max) })"
      {{ $attributes->class(['flex min-h-0 flex-col gap-4']) }}
-     @dragover.prevent="dragOver = true" @dragleave.self="dragOver = false" @drop.prevent="drop($event)">
+     @dragover.prevent="dragOver = true" @dragleave.self="dragOver = false" @drop.prevent="drop($event)"
+     @media-picker-open.window="if ($event.detail === field) boot()">
 
     @unless ($isPicker)
         {{-- 统计 --}}

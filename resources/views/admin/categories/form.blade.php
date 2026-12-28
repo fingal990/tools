@@ -1,0 +1,54 @@
+@php($editing = $category->exists)
+<x-layouts.admin :title="$editing ? '编辑分类' : '新增分类'">
+    <form method="POST" action="{{ $editing ? route('admin.categories.update', $category) : route('admin.categories.store') }}" class="mx-auto w-full max-w-5xl space-y-6">
+        @csrf
+        @if ($editing)
+            @method('PUT')
+        @endif
+
+        <x-admin.page-header :title="$editing ? '编辑分类：'.($category->name_zh ?: $category->name) : '新增分类'" :back="route('admin.categories.index')">
+            <x-slot:actions>
+                @if ($editing && $category->is_active)
+                    <a href="{{ route('categories.show', $category) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="external" class="h-4 w-4" /> 在前台查看</a>
+                @endif
+                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加分类' }}</button>
+            </x-slot:actions>
+        </x-admin.page-header>
+
+        <div class="grid gap-6 lg:grid-cols-3">
+            <div class="space-y-6 lg:col-span-2">
+                <x-admin.card title="分类信息（中英双语）">
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <x-admin.input name="name_zh" label="中文名称" :value="$category->name_zh" maxlength="255" />
+                        <x-admin.input name="name" label="英文名称" :value="$category->name" required maxlength="255" />
+                        <x-admin.textarea name="description_zh" label="中文描述" :value="$category->description_zh" rows="3" />
+                        <x-admin.textarea name="description" label="英文描述" :value="$category->description" rows="3" />
+                    </div>
+                </x-admin.card>
+
+                <x-admin.card title="SEO 设置" description="留空时使用分类名称和描述。">
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <x-admin.input name="meta_title_zh" label="SEO 标题（中文）" :value="$category->meta_title_zh" maxlength="255" />
+                        <x-admin.input name="meta_title" label="SEO 标题（英文）" :value="$category->meta_title" maxlength="255" />
+                        <x-admin.textarea name="meta_description_zh" label="SEO 描述（中文）" :value="$category->meta_description_zh" rows="2" maxlength="500" />
+                        <x-admin.textarea name="meta_description" label="SEO 描述（英文）" :value="$category->meta_description" rows="2" maxlength="500" />
+                    </div>
+                </x-admin.card>
+            </div>
+
+            <div class="space-y-6">
+                <x-admin.card title="发布设置">
+                    <div class="space-y-5">
+                        <x-admin.switch name="is_active" label="在前台显示" :checked="(bool) $category->is_active" />
+                        <x-admin.combobox name="parent_id" label="上级分类" :options="$parentOptions" :value="$category->parent_id" placeholder="无（顶级分类）" />
+                        <x-admin.input name="sort_order" label="排序" type="number" min="0" :value="$category->sort_order" hint="数字小的排在前面。" />
+                        <x-admin.input name="slug" label="URL 别名" :value="$category->slug" maxlength="255" hint="留空时根据英文名称自动生成。" class="font-mono" />
+                    </div>
+                </x-admin.card>
+                <x-admin.card title="分类配图">
+                    <x-admin.media-picker name="image" :value="$category->image" />
+                </x-admin.card>
+            </div>
+        </div>
+    </form>
+</x-layouts.admin>
