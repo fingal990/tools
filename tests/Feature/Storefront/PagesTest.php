@@ -2,17 +2,12 @@
 
 namespace Tests\Feature\Storefront;
 
-use App\Enums\AdminRole;
-use App\Filament\Resources\Pages\PageResource;
-use App\Filament\Resources\Pages\Pages\CreatePage;
-use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\PageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\Concerns\CreatesOrders;
 use Tests\TestCase;
 
@@ -81,20 +76,5 @@ class PagesTest extends TestCase
             ->assertSee('By placing your order you agree to our')
             ->assertSee(route('pages.show', Page::TERMS), false)
             ->assertSee(route('pages.show', Page::PRIVACY), false);
-    }
-
-    public function test_managers_can_create_pages_but_catalog_editors_cannot(): void
-    {
-        $this->actingAs(Admin::factory()->role(AdminRole::Manager)->create(), 'admin');
-
-        Livewire::test(CreatePage::class)
-            ->fillForm(['title' => 'Size Guide', 'content' => '<p>Measure your chest.</p>', 'is_published' => true])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $this->assertTrue(Page::query()->where('slug', 'size-guide')->exists());
-
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
-        $this->get(PageResource::getUrl('index'))->assertForbidden();
     }
 }

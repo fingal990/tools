@@ -1,22 +1,31 @@
 <?php
 
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetStorefrontLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Back office at /{ADMIN_PATH}, route names admin.*
+            Route::middleware(['web', SetAdminLocale::class])
+                ->prefix(trim((string) config('shop.admin_path', 'admin'), '/'))
+                ->name('admin.')
+                ->group(base_path('routes/admin.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Storefront customers. The admin panel handles its own redirects.
-        $middleware->redirectGuestsTo(fn () => route('login'));
-        $middleware->redirectUsersTo(fn () => route('account.index'));
+        // Admin pages send guests to the admin login, everything else to the customer login.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('admin.*') ? route('admin.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('admin.*') ? route('admin.dashboard') : route('account.index'));
 
         // Payment providers cannot send a CSRF token; webhooks are verified by signature.
         $middleware->preventRequestForgery(except: ['webhooks/*']);

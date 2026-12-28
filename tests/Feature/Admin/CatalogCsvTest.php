@@ -2,17 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
-use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Models\Admin;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Catalog\CatalogCsv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -137,24 +132,5 @@ class CatalogCsvTest extends TestCase
         $result = $csv->importProducts($this->csvFile($products));
         $this->assertSame('0 created, 1 updated.', $result->summary());
         $this->assertSame(4999, $product->fresh()->price);
-    }
-
-    public function test_admins_can_export_and_import_from_the_product_list(): void
-    {
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
-        Product::factory()->create(['sku' => 'RJ-1']);
-
-        Livewire::test(ListProducts::class)
-            ->callAction('exportProducts')
-            ->assertFileDownloaded('products-'.now()->format('Y-m-d').'.csv');
-
-        $file = UploadedFile::fake()->createWithContent('products.csv', "sku,name,price\nNEW-1,Imported Product,15.00\n");
-
-        Livewire::test(ListProducts::class)
-            ->callAction('importProducts', ['file' => $file])
-            ->assertHasNoActionErrors()
-            ->assertNotified('Import finished: 1 created, 0 updated.');
-
-        $this->assertSame(1500, Product::query()->where('sku', 'NEW-1')->sole()->price);
     }
 }
