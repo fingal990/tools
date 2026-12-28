@@ -14,19 +14,19 @@ class ShippingZonesTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
+                TextColumn::make('name')->label('区域名称')->searchable()->sortable(),
                 TextColumn::make('countries')
-                    ->label('Countries')
+                    ->label('覆盖国家/地区')
                     ->state(fn (ShippingZone $record) => $record->is_rest_of_world
-                        ? 'All other countries'
+                        ? '其他所有国家/地区'
                         : implode(', ', $record->countries ?? [])),
-                TextColumn::make('methods_count')->counts('methods')->label('Methods'),
-                TextColumn::make('sort_order')->sortable(),
+                TextColumn::make('methods_count')->counts('methods')->label('配送方式数'),
+                TextColumn::make('sort_order')->label('排序')->sortable(),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->label('编辑'),
+                DeleteAction::make()->label('删除'),
             ]);
     }
 }

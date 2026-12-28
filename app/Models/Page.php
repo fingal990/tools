@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLocalizedFields;
 use App\Models\Concerns\HasSlug;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,11 +14,11 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Information pages such as the privacy policy and terms of service.
  */
-#[Fillable(['title', 'slug', 'content', 'meta_description', 'is_published', 'show_in_footer', 'sort_order'])]
+#[Fillable(['title', 'title_zh', 'slug', 'content', 'content_zh', 'meta_description', 'meta_description_zh', 'is_published', 'show_in_footer', 'sort_order'])]
 class Page extends Model
 {
     /** @use HasFactory<PageFactory> */
-    use HasFactory, HasSlug;
+    use HasFactory, HasLocalizedFields, HasSlug;
 
     public const FOOTER_CACHE_KEY = 'storefront.footer-pages';
 

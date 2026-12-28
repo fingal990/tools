@@ -15,19 +15,19 @@ class CouponsTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable(),
-                TextColumn::make('code')->placeholder('Automatic')->searchable()->badge(),
-                TextColumn::make('discount')->state(fn (Coupon $record) => $record->summary()),
+                TextColumn::make('name')->label('活动名称')->searchable(),
+                TextColumn::make('code')->label('优惠码')->placeholder('自动满减')->searchable()->badge(),
+                TextColumn::make('discount')->label('优惠内容')->state(fn (Coupon $record) => $record->summary()),
                 TextColumn::make('times_used')
-                    ->label('Used')
+                    ->label('已使用次数')
                     ->formatStateUsing(fn (Coupon $record) => $record->usage_limit ? "{$record->times_used} / {$record->usage_limit}" : (string) $record->times_used),
-                TextColumn::make('ends_at')->label('Ends')->dateTime()->placeholder('Never'),
-                IconColumn::make('running')->label('Running now')->state(fn (Coupon $record) => $record->isRunning())->boolean(),
+                TextColumn::make('ends_at')->label('结束时间')->dateTime()->placeholder('永久有效'),
+                IconColumn::make('running')->label('进行中')->state(fn (Coupon $record) => $record->isRunning())->boolean(),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->label('编辑'),
+                DeleteAction::make()->label('删除'),
             ]);
     }
 }

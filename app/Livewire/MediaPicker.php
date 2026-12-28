@@ -41,6 +41,14 @@ class MediaPicker extends Component
 
     public ?int $folderId = null;
 
+    public string $scope = 'all';
+
+    public string $typeFilter = 'all';
+
+    public string $sortBy = 'latest';
+
+    public string $viewMode = 'grid';
+
     public string $search = '';
 
     public int $limit = self::PAGE_SIZE;
@@ -64,9 +72,10 @@ class MediaPicker extends Component
         $this->authorizeAccess();
     }
 
-    public function openFolder(?int $folderId): void
+    public function openFolder(?int $folderId, string $scope = 'folder'): void
     {
         $this->folderId = $folderId;
+        $this->scope = $folderId !== null ? 'folder' : $scope;
         $this->search = '';
         $this->limit = self::PAGE_SIZE;
     }
@@ -78,13 +87,20 @@ class MediaPicker extends Component
 
     public function toggle(string $path): void
     {
+        if (! $this->multiple) {
+            $this->picked = [$path];
+            $this->confirm();
+
+            return;
+        }
+
         if (in_array($path, $this->picked, true)) {
             $this->picked = array_values(array_diff($this->picked, [$path]));
 
             return;
         }
 
-        $this->picked = $this->multiple ? [...$this->picked, $path] : [$path];
+        $this->picked = [...$this->picked, $path];
     }
 
     public function createFolder(MediaLibrary $library): void
@@ -110,7 +126,7 @@ class MediaPicker extends Component
     {
         $this->authorizeAccess();
 
-        $this->validate(['uploads.*' => [MediaLibrary::uploadRule($this->imagesOnly)]], [], ['uploads.*' => 'file']);
+        $this->validate(['uploads.*' => [MediaLibrary::uploadRule($this->imagesOnly)]], [], ['uploads.*' => '文件']);
 
         $admin = auth('admin')->user();
 
@@ -128,6 +144,10 @@ class MediaPicker extends Component
 
         $this->uploads = [];
         $this->search = '';
+
+        if (! $this->multiple && $this->picked !== []) {
+            $this->confirm();
+        }
     }
 
     /**
@@ -162,21 +182,40 @@ class MediaPicker extends Component
     {
         $current = $this->currentFolder();
 
-        $files = MediaFile::query()
-            ->when($this->imagesOnly, fn ($query) => $query->images())
-            ->when(
-                $this->search !== '',
-                fn ($query) => $query->where('name', 'like', '%'.addcslashes($this->search, '%_\\').'%'),
-                fn ($query) => $query->where('media_folder_id', $this->folderId),
-            )
-            ->latest('id')
-            ->limit($this->limit + 1)
-            ->get();
+        $query = MediaFile::query()
+            ->with('folder')
+            ->when($this->imagesOnly || $this->typeFilter === 'image', fn ($q) => $q->images())
+            ->when(! $this->imagesOnly && $this->typeFilter === 'pdf', fn ($q) => $q->where('mime_type', 'application/pdf'));
+
+        if ($this->search !== '') {
+            $query->where('name', 'like', '%'.addcslashes($this->search, '%_\\').'%');
+        } elseif ($this->folderId !== null) {
+            $query->where('media_folder_id', $this->folderId);
+        } elseif ($this->scope === 'root') {
+            $query->whereNull('media_folder_id');
+        }
+
+        match ($this->sortBy) {
+            'name' => $query->orderBy('name'),
+            'size' => $query->orderByDesc('size'),
+            default => $query->latest('id'),
+        };
+
+        $files = $query->limit($this->limit + 1)->get();
+
+        $tree = MediaFolder::query()
+            ->withCount(['files', 'children'])
+            ->orderBy('name')
+            ->get()
+            ->groupBy(fn (MediaFolder $folder) => $folder->parent_id ?? 'root');
 
         return view('livewire.media-picker', [
             'current' => $current,
             'trail' => $current?->trail() ?? collect(),
-            'folders' => $this->search === '' ? $this->subfolders() : collect(),
+            'tree' => $tree,
+            'totalFiles' => MediaFile::query()->when($this->imagesOnly, fn ($q) => $q->images())->count(),
+            'rootFilesCount' => MediaFile::query()->when($this->imagesOnly, fn ($q) => $q->images())->whereNull('media_folder_id')->count(),
+            'folders' => $this->search === '' && $this->scope !== 'root' ? $this->subfolders() : collect(),
             'files' => $files->take($this->limit),
             'hasMore' => $files->count() > $this->limit,
         ]);

@@ -16,20 +16,20 @@ enum AdminRole: string implements HasColor, HasDescription, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Owner => 'Owner',
-            self::Manager => 'Manager',
-            self::Fulfillment => 'Fulfillment',
-            self::Catalog => 'Catalog editor',
+            self::Owner => '超级管理员 (Owner)',
+            self::Manager => '运营经理 (Manager)',
+            self::Fulfillment => '物流专员 (Fulfillment)',
+            self::Catalog => '商品编辑 (Catalog)',
         };
     }
 
     public function getDescription(): string
     {
         return match ($this) {
-            self::Owner => 'Everything, including store settings and admin accounts.',
-            self::Manager => 'Products, orders, customers, promotions, shipping, content pages and reports. No settings or admin accounts.',
-            self::Fulfillment => 'Sees orders and marks them shipped or completed. Cannot cancel or refund.',
-            self::Catalog => 'Products, categories, brands, reviews and the file manager.',
+            self::Owner => '拥有全部权限，包括店铺设置与管理员账号管理。',
+            self::Manager => '可管理商品、订单、客户、促销、运费、内容页面与报表；不可修改店铺设置与管理员账号。',
+            self::Fulfillment => '可查看订单并标记发货或完成；不可取消或退款。',
+            self::Catalog => '可管理商品、分类、品牌、评价与文件管理器。',
         };
     }
 

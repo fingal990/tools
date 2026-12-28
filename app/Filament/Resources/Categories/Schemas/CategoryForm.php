@@ -18,19 +18,24 @@ class CategoryForm
     {
         return $schema
             ->components([
-                Section::make('Category')
+                Section::make('分类信息（中英双语）')
                     ->columns(2)
                     ->schema([
+                        TextInput::make('name_zh')
+                            ->label('分类名称（中文）')
+                            ->maxLength(255),
                         TextInput::make('name')
+                            ->label('分类名称（英文）')
                             ->required()
                             ->maxLength(255),
                         TextInput::make('slug')
-                            ->helperText('Used in the URL. Leave blank to generate it from the name.')
+                            ->label('URL 别名 (Slug)')
+                            ->helperText('用于分类链接，留空将根据英文名称自动生成。')
                             ->alphaDash()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true),
                         Select::make('parent_id')
-                            ->label('Parent category')
+                            ->label('上级分类')
                             ->relationship(
                                 'parent',
                                 'name',
@@ -42,22 +47,32 @@ class CategoryForm
                             ->searchable()
                             ->preload(),
                         TextInput::make('sort_order')
+                            ->label('排序权重')
                             ->integer()
                             ->minValue(0)
                             ->default(0),
-                        Textarea::make('description')
-                            ->rows(3)
-                            ->columnSpanFull(),
-                        MediaPicker::make('image'),
                         Toggle::make('is_active')
-                            ->label('Visible in store')
+                            ->label('在前台显示')
                             ->default(true),
+                        Textarea::make('description_zh')
+                            ->label('分类描述（中文）')
+                            ->rows(2)
+                            ->columnSpanFull(),
+                        Textarea::make('description')
+                            ->label('分类描述（英文）')
+                            ->rows(2)
+                            ->columnSpanFull(),
+                        MediaPicker::make('image')
+                            ->label('分类配图'),
                     ]),
-                Section::make('SEO')
+                Section::make('SEO 优化设置')
                     ->collapsed()
+                    ->columns(2)
                     ->schema([
-                        TextInput::make('meta_title')->maxLength(255),
-                        Textarea::make('meta_description')->maxLength(500)->rows(2),
+                        TextInput::make('meta_title_zh')->label('SEO 标题（中文）')->maxLength(255),
+                        TextInput::make('meta_title')->label('SEO 标题（英文）')->maxLength(255),
+                        Textarea::make('meta_description_zh')->label('SEO 描述（中文）')->maxLength(500)->rows(2),
+                        Textarea::make('meta_description')->label('SEO 描述（英文）')->maxLength(500)->rows(2),
                     ]),
             ])
             ->columns(1);

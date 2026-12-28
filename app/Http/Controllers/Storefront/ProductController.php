@@ -42,7 +42,7 @@ class ProductController extends Controller
             'product' => $product,
             'category' => $category,
             'breadcrumbs' => $category ? $category->ancestors()->push($category) : collect(),
-            'description' => Str::sanitizeHtml($product->description ?? ''),
+            'description' => Str::sanitizeHtml((string) ($product->localized('description') ?? '')),
             'related' => $related,
             'jsonLd' => $this->structuredData($product, $reviews->getCollection()),
         ]);

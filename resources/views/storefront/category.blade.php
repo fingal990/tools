@@ -1,33 +1,35 @@
 <x-layouts.storefront
-    :title="$category->meta_title ?: $category->name"
-    :description="$category->meta_description ?: $category->description"
+    :title="$category->localized('meta_title') ?: $category->localized('name')"
+    :description="$category->localized('meta_description') ?: $category->localized('description')"
 >
     <div class="mx-auto max-w-7xl px-4 py-8">
-        <x-breadcrumbs :items="$breadcrumbs" :current="$category->name" />
+        <x-breadcrumbs :items="$breadcrumbs" :current="$category->localized('name')" />
 
-        <h1 class="mt-4 text-3xl font-bold">{{ $category->name }}</h1>
+        <div class="mt-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $category->localized('name') }}</h1>
 
-        @if ($category->description)
-            <p class="mt-2 max-w-3xl text-gray-600">{{ $category->description }}</p>
-        @endif
+            @if ($category->localized('description'))
+                <p class="mt-2 max-w-3xl text-sm text-slate-600">{{ $category->localized('description') }}</p>
+            @endif
 
-        @if ($subcategories->isNotEmpty())
-            <ul class="mt-6 flex flex-wrap gap-2">
-                @foreach ($subcategories as $subcategory)
-                    <li>
-                        <a href="{{ route('categories.show', $subcategory) }}" class="inline-block rounded-full border border-gray-300 px-4 py-1 text-sm hover:border-indigo-500 hover:text-indigo-600">
-                            {{ $subcategory->name }}
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+            @if ($subcategories->isNotEmpty())
+                <ul class="mt-5 flex flex-wrap gap-2">
+                    @foreach ($subcategories as $subcategory)
+                        <li>
+                            <a href="{{ route('categories.show', $subcategory) }}" class="inline-block rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-600">
+                                {{ $subcategory->localized('name') }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
 
         @if ($products->isEmpty())
-            <p class="mt-12 text-gray-500">There are no products in this category yet.</p>
+            <p class="mt-12 text-center text-slate-500">{{ __('No products in this category yet.') }}</p>
         @else
             <div class="mt-8 flex items-center justify-between">
-                <p class="text-sm text-gray-500">{{ $products->total() }} {{ Str::plural('product', $products->total()) }}</p>
+                <p class="text-xs font-medium text-slate-500">{{ $products->total() }} {{ __('Products') }}</p>
                 <x-sort-select :sort="$sort" :options="$sortOptions" />
             </div>
 

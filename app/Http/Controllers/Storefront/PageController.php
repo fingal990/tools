@@ -15,7 +15,7 @@ class PageController extends Controller
 
         return view('storefront.page', [
             'page' => $page,
-            'content' => Str::sanitizeHtml($page->content ?? ''),
+            'content' => Str::sanitizeHtml((string) ($page->localized('content') ?? '')),
         ]);
     }
 }

@@ -14,16 +14,16 @@ class AdminsTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('email')->searchable(),
-                TextColumn::make('role')->badge(),
-                IconColumn::make('is_active')->label('Can sign in')->boolean(),
-                TextColumn::make('created_at')->date()->sortable(),
+                TextColumn::make('name')->label('管理员名称')->searchable()->sortable(),
+                TextColumn::make('email')->label('登录邮箱')->searchable(),
+                TextColumn::make('role')->label('角色权限')->badge(),
+                IconColumn::make('is_active')->label('允许登录')->boolean(),
+                TextColumn::make('created_at')->label('创建时间')->date()->sortable(),
             ])
             ->defaultSort('name')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->label('编辑'),
+                DeleteAction::make()->label('删除'),
             ]);
     }
 }

@@ -25,13 +25,15 @@ use UnitEnum;
  */
 class StoreSettingsPage extends Page
 {
-    protected static ?string $title = 'Store settings';
+    protected static ?string $title = '店铺设置';
+
+    protected static ?string $navigationLabel = '店铺设置';
 
     protected static ?string $slug = 'store-settings';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Settings';
+    protected static string|UnitEnum|null $navigationGroup = '系统设置';
 
     protected static ?int $navigationSort = 1;
 
@@ -62,58 +64,63 @@ class StoreSettingsPage extends Page
         return $schema
             ->components([
                 Form::make([
-                    Section::make('Store')
+                    Section::make('店铺基础资料')
                         ->columns(2)
                         ->schema([
                             TextInput::make('store_name')
+                                ->label('店铺名称')
                                 ->maxLength(100)
                                 ->placeholder(config('app.name'))
-                                ->helperText('Shown in the storefront header, page titles and emails.'),
+                                ->helperText('显示在前台顶部导航、页面标题及系统邮件中。'),
                             TextInput::make('contact_email')
+                                ->label('联系邮箱')
                                 ->email()
                                 ->maxLength(255)
-                                ->helperText('Shown in the storefront footer.'),
+                                ->helperText('显示在前台页脚。'),
                             TextInput::make('phone')
+                                ->label('联系电话')
                                 ->tel()
                                 ->maxLength(32),
                             Textarea::make('address')
+                                ->label('公司/发货地址')
                                 ->rows(3)
                                 ->maxLength(500),
                         ]),
-                    Section::make('Analytics')
+                    Section::make('统计与分析')
                         ->schema([
                             TextInput::make('ga4_measurement_id')
-                                ->label('Google Analytics 4 measurement ID')
+                                ->label('Google Analytics 4 衡量 ID')
                                 ->placeholder('G-XXXXXXXXXX')
                                 ->regex('/^G-[A-Z0-9]{4,20}$/')
-                                ->validationMessages(['regex' => 'Use the ID from Google Analytics → Admin → Data streams, e.g. G-ABC123XYZ.'])
-                                ->helperText('Visitors are asked for consent first; Google Analytics only loads after they accept. Update your Privacy Policy to mention Google Analytics before turning this on.'),
+                                ->validationMessages(['regex' => '请填写 Google Analytics → 管理 → 数据流 中的衡量 ID，例如 G-ABC123XYZ。'])
+                                ->helperText('访客需先同意 Cookie 授权后才会加载 GA4；启用前请在隐私政策中说明。'),
                         ]),
-                    Section::make('Orders & stock')
+                    Section::make('订单与库存设置')
                         ->columns(2)
                         ->schema([
                             TextInput::make('order_notification_email')
-                                ->label('New order notifications')
+                                ->label('新订单通知邮箱')
                                 ->email()
                                 ->maxLength(255)
-                                ->helperText('Gets an email for every paid order. Leave empty to turn it off.'),
+                                ->helperText('每笔已付款订单都会发送提醒到此邮箱，留空则关闭通知。'),
                             CheckboxList::make('display_currencies')
-                                ->label('Reference currencies')
+                                ->label('参考展示币种')
                                 ->options(Currencies::SUPPORTED)
                                 ->columns(3)
-                                ->helperText('Customers can show approximate prices in these currencies. Payment is always in '.config('shop.currency').'. Rates update daily.')
+                                ->helperText('客户可切换以下币种查看参考价格；实际结算仍以 '.config('shop.currency').' 计价，汇率每日自动更新。')
                                 ->columnSpanFull(),
                             TextInput::make('low_stock_threshold')
+                                ->label('低库存预警阈值')
                                 ->integer()
                                 ->minValue(0)
                                 ->required()
-                                ->helperText('Products at or below this stock appear in the dashboard\'s low stock list.'),
+                                ->helperText('库存低于或等于此数值的商品将出现在控制台低库存预警列表。'),
                         ]),
                 ])
                     ->livewireSubmitHandler('save')
                     ->footer([
                         Actions::make([
-                            Action::make('save')->submit('save'),
+                            Action::make('save')->label('保存全部设置')->submit('save'),
                         ]),
                     ]),
             ])
@@ -129,6 +136,6 @@ class StoreSettingsPage extends Page
 
         app(StoreSettings::class)->save($state);
 
-        Notification::make()->title('Settings saved.')->success()->send();
+        Notification::make()->title('店铺设置已保存。')->success()->send();
     }
 }

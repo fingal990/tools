@@ -21,7 +21,13 @@ class OrderResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|UnitEnum|null $navigationGroup = '销售管理';
+
+    protected static ?string $navigationLabel = '订单管理';
+
+    protected static ?string $modelLabel = '订单';
+
+    protected static ?string $pluralModelLabel = '订单';
 
     protected static ?int $navigationSort = 1;
 

@@ -21,7 +21,13 @@ class TaxRateResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Shipping & tax';
+    protected static string|UnitEnum|null $navigationGroup = '物流与税率';
+
+    protected static ?string $navigationLabel = '税率设置';
+
+    protected static ?string $modelLabel = '税率';
+
+    protected static ?string $pluralModelLabel = '税率';
 
     protected static ?int $navigationSort = 2;
 

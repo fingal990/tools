@@ -16,13 +16,17 @@ class ReviewResource extends Resource
 {
     protected static ?string $model = ProductReview::class;
 
-    protected static ?string $modelLabel = 'review';
+    protected static ?string $modelLabel = '评价';
+
+    protected static ?string $pluralModelLabel = '评价';
+
+    protected static ?string $navigationLabel = '商品评价';
 
     protected static ?string $slug = 'reviews';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Catalog';
+    protected static string|UnitEnum|null $navigationGroup = '商品目录';
 
     protected static ?int $navigationSort = 4;
 

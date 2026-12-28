@@ -15,24 +15,24 @@ class CustomersTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('email')->searchable(),
-                IconColumn::make('email_verified_at')->label('Verified')->boolean(),
-                TextColumn::make('orders_count')->counts('orders')->label('Orders')->sortable(),
+                TextColumn::make('name')->label('姓名')->searchable()->sortable(),
+                TextColumn::make('email')->label('邮箱')->searchable(),
+                IconColumn::make('email_verified_at')->label('已验证邮箱')->boolean(),
+                TextColumn::make('orders_count')->counts('orders')->label('订单数')->sortable(),
                 TextColumn::make('orders_sum_total')
-                    ->label('Total spent')
+                    ->label('累计消费')
                     ->sum(['orders' => fn (Builder $query) => $query->revenue()], 'total')
                     ->money(fn () => config('shop.currency'), divideBy: 100)
                     ->placeholder('—')
                     ->sortable(),
-                TextColumn::make('created_at')->label('Joined')->date()->sortable(),
+                TextColumn::make('created_at')->label('注册时间')->date()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                TernaryFilter::make('email_verified_at')->label('Email verified')->nullable(),
+                TernaryFilter::make('email_verified_at')->label('邮箱验证状态')->nullable(),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->label('查看详情'),
             ]);
     }
 }

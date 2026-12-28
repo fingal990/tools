@@ -16,6 +16,17 @@ enum OrderStatus: string implements HasColor, HasLabel
 
     public function getLabel(): string
     {
+        if (app()->getLocale() === 'zh_CN') {
+            return match ($this) {
+                self::Pending => '待付款',
+                self::Paid => '已付款',
+                self::Shipped => '已发货',
+                self::Completed => '已完成',
+                self::Canceled => '已取消',
+                self::Refunded => '已退款',
+            };
+        }
+
         return match ($this) {
             self::Pending => 'Awaiting payment',
             self::Paid => 'Paid',

@@ -3,15 +3,19 @@
 namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Resources\Products\ProductResource;
+use App\Models\Product;
 use App\Services\Catalog\CatalogCsv;
 use App\Services\Catalog\ImportResult;
+use App\Support\StoreSettings;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,21 +29,50 @@ class ListProducts extends ListRecords
         return [
             ActionGroup::make([
                 Action::make('exportProducts')
-                    ->label('Export products (CSV)')
+                    ->label('导出商品 (CSV)')
                     ->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn (CatalogCsv $csv) => $this->download('products', fn ($out) => $csv->exportProducts($out))),
                 Action::make('exportVariants')
-                    ->label('Export variants (CSV)')
+                    ->label('导出变体 (CSV)')
                     ->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn (CatalogCsv $csv) => $this->download('variants', fn ($out) => $csv->exportVariants($out))),
-                $this->importAction('importProducts', 'Import products (CSV)', fn (CatalogCsv $csv, string $path) => $csv->importProducts($path)),
-                $this->importAction('importVariants', 'Import variants (CSV)', fn (CatalogCsv $csv, string $path) => $csv->importVariants($path)),
+                $this->importAction('importProducts', '导入商品 (CSV)', fn (CatalogCsv $csv, string $path) => $csv->importProducts($path)),
+                $this->importAction('importVariants', '导入变体 (CSV)', fn (CatalogCsv $csv, string $path) => $csv->importVariants($path)),
             ])
-                ->label('Import / export')
+                ->label('导入 / 导出')
                 ->icon(Heroicon::OutlinedArrowsUpDown)
                 ->button()
                 ->color('gray'),
-            CreateAction::make(),
+            CreateAction::make()->label('添加新商品'),
+        ];
+    }
+
+    /**
+     * @return array<string, Tab>
+     */
+    public function getTabs(): array
+    {
+        $threshold = app(StoreSettings::class)->lowStockThreshold();
+
+        return [
+            'all' => Tab::make('全部商品')
+                ->badge(Product::query()->count()),
+            'active' => Tab::make('在售中')
+                ->badge(Product::query()->where('is_active', true)->count())
+                ->badgeColor('success')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('is_active', true)),
+            'featured' => Tab::make('首页精选')
+                ->badge(Product::query()->where('is_featured', true)->count())
+                ->badgeColor('info')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('is_featured', true)),
+            'low_stock' => Tab::make('低库存预警')
+                ->badge(Product::query()->where('quantity', '<=', $threshold)->count())
+                ->badgeColor('warning')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('quantity', '<=', $threshold)),
+            'inactive' => Tab::make('已下架')
+                ->badge(Product::query()->where('is_active', false)->count())
+                ->badgeColor('gray')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('is_active', false)),
         ];
     }
 

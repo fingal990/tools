@@ -21,7 +21,13 @@ class PageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Content';
+    protected static string|UnitEnum|null $navigationGroup = '内容管理';
+
+    protected static ?string $navigationLabel = '页面管理';
+
+    protected static ?string $modelLabel = '页面';
+
+    protected static ?string $pluralModelLabel = '页面';
 
     protected static ?string $recordTitleAttribute = 'title';
 

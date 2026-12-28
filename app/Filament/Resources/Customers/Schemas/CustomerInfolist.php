@@ -16,30 +16,30 @@ class CustomerInfolist
     {
         return $schema
             ->components([
-                Section::make('Customer')
+                Section::make('客户资料')
                     ->columns(3)
                     ->schema([
-                        TextEntry::make('name'),
-                        TextEntry::make('email'),
-                        TextEntry::make('email_verified_at')->label('Email verified')->dateTime()->placeholder('Not verified'),
-                        TextEntry::make('created_at')->label('Joined')->dateTime(),
+                        TextEntry::make('name')->label('姓名'),
+                        TextEntry::make('email')->label('电子邮箱'),
+                        TextEntry::make('email_verified_at')->label('邮箱验证时间')->dateTime()->placeholder('未验证'),
+                        TextEntry::make('created_at')->label('注册时间')->dateTime(),
                         TextEntry::make('paid_orders')
-                            ->label('Paid orders')
+                            ->label('已付款订单数')
                             ->state(fn (User $record) => $record->orders()->revenue()->count()),
                         TextEntry::make('total_spent')
-                            ->label('Total spent')
+                            ->label('累计消费金额')
                             ->state(fn (User $record) => Money::format((int) $record->orders()->revenue()->sum('total'))),
                     ]),
-                Section::make('Addresses')
+                Section::make('收货地址簿')
                     ->schema([
                         RepeatableEntry::make('addresses')
                             ->hiddenLabel()
-                            ->placeholder('No saved addresses.')
+                            ->placeholder('暂无保存的收货地址。')
                             ->schema([
                                 TextEntry::make('lines')
                                     ->hiddenLabel()
                                     ->state(fn (Address $record) => implode(', ', $record->lines()))
-                                    ->helperText(fn (Address $record) => $record->is_default ? 'Default address' : null),
+                                    ->helperText(fn (Address $record) => $record->is_default ? '默认地址' : null),
                             ]),
                     ]),
             ])

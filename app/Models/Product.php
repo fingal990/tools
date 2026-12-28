@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLocalizedFields;
 use App\Models\Concerns\HasSlug;
 use App\Support\Money;
 use Database\Factories\ProductFactory;
@@ -15,14 +16,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
-    'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
+    'brand_id', 'name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh',
     'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'weight', 'images',
-    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_description',
+    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_description', 'meta_description_zh',
 ])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
-    use HasFactory, HasSlug;
+    use HasFactory, HasLocalizedFields, HasSlug;
 
     /**
      * Search terms shorter than InnoDB's default minimum token size are
@@ -99,7 +100,7 @@ class Product extends Model
         $useFullText = in_array($query->getConnection()->getDriverName(), ['mysql', 'mariadb'])
             && min(array_map('mb_strlen', $words)) >= self::FULLTEXT_MIN_LENGTH;
 
-        if ($useFullText) {
+        if ($useFullText && ! preg_match('/[\x{4e00}-\x{9fff}]/u', $term)) {
             // Boolean mode: every word required, prefix match ("shir" finds "shirt").
             $booleanTerm = implode(' ', array_map(fn (string $word) => "+{$word}*", $words));
 
@@ -113,8 +114,10 @@ class Product extends Model
 
             $query->where(fn (Builder $q) => $q
                 ->where('name', 'like', $like)
+                ->orWhere('name_zh', 'like', $like)
                 ->orWhere('sku', 'like', $like)
-                ->orWhere('short_description', 'like', $like));
+                ->orWhere('short_description', 'like', $like)
+                ->orWhere('short_description_zh', 'like', $like));
         }
     }
 

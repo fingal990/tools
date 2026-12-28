@@ -19,13 +19,17 @@ class AdminResource extends Resource
 {
     protected static ?string $model = Admin::class;
 
-    protected static ?string $modelLabel = 'admin account';
+    protected static ?string $modelLabel = '管理员账号';
+
+    protected static ?string $pluralModelLabel = '管理员账号';
+
+    protected static ?string $navigationLabel = '管理员账号';
 
     protected static ?string $slug = 'admin-accounts';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Settings';
+    protected static string|UnitEnum|null $navigationGroup = '系统设置';
 
     protected static ?int $navigationSort = 2;
 

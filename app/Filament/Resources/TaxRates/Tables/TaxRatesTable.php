@@ -16,18 +16,18 @@ class TaxRatesTable
         return $table
             ->columns([
                 TextColumn::make('country_code')
-                    ->label('Country')
+                    ->label('国家/地区')
                     ->formatStateUsing(fn (string $state) => config("countries.{$state}", $state))
                     ->sortable(),
-                TextColumn::make('state')->placeholder('Whole country'),
-                TextColumn::make('name'),
-                TextColumn::make('rate')->state(fn (TaxRate $record) => $record->formattedRate()),
-                IconColumn::make('applies_to_shipping')->label('Taxes shipping')->boolean(),
+                TextColumn::make('state')->label('州/省')->placeholder('全国统一'),
+                TextColumn::make('name')->label('税种名称'),
+                TextColumn::make('rate')->label('税率')->state(fn (TaxRate $record) => $record->formattedRate()),
+                IconColumn::make('applies_to_shipping')->label('运费计税')->boolean(),
             ])
             ->defaultSort('country_code')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->label('编辑'),
+                DeleteAction::make()->label('删除'),
             ]);
     }
 }

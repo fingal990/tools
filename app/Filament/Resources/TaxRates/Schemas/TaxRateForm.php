@@ -16,22 +16,24 @@ class TaxRateForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('税种名称')
                     ->required()
                     ->maxLength(255)
                     ->placeholder('VAT')
-                    ->helperText('Shown to customers at checkout.'),
+                    ->helperText('结算页将向客户展示此税种名称。'),
                 Select::make('country_code')
-                    ->label('Country')
+                    ->label('国家/地区')
                     ->options(config('countries'))
                     ->searchable()
                     ->required()
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('state', filled($get('state')) ? $get('state') : null))
-                    ->validationMessages(['unique' => 'There is already a rate for this country and state.']),
+                    ->validationMessages(['unique' => '该国家/地区与州省组合已存在税率配置。']),
                 TextInput::make('state')
-                    ->label('State / province')
+                    ->label('州 / 省')
                     ->maxLength(100)
-                    ->helperText('Leave empty for the whole country. Must match what customers type, e.g. "CA".'),
+                    ->helperText('留空表示全国统一税率；填写时需与客户输入一致（例如 "CA"）。'),
                 TextInput::make('rate')
+                    ->label('税率')
                     ->numeric()
                     ->minValue(0)
                     ->maxValue(100)
@@ -39,7 +41,7 @@ class TaxRateForm
                     ->suffix('%')
                     ->required(),
                 Toggle::make('applies_to_shipping')
-                    ->label('Also tax shipping')
+                    ->label('运费同步计税')
                     ->default(true),
             ]);
     }

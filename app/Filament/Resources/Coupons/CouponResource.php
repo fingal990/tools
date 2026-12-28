@@ -19,11 +19,15 @@ class CouponResource extends Resource
 {
     protected static ?string $model = Coupon::class;
 
-    protected static ?string $navigationLabel = 'Coupons & promotions';
+    protected static ?string $navigationLabel = '优惠券与促销';
+
+    protected static ?string $modelLabel = '优惠券';
+
+    protected static ?string $pluralModelLabel = '优惠券';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = '营销推广';
 
     protected static ?string $recordTitleAttribute = 'name';
 

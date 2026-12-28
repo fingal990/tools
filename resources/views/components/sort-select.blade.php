@@ -7,11 +7,11 @@
         @endif
     @endforeach
 
-    <label for="sort">Sort by</label>
-    <select id="sort" name="sort" onchange="this.form.submit()" class="rounded-md border border-gray-300 px-2 py-1">
+    <label for="sort" class="text-xs font-medium text-slate-500">{{ __('Sort by') }}</label>
+    <select id="sort" name="sort" onchange="this.form.submit()" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm focus:border-sky-500 focus:outline-none">
         @foreach ($options as $value => $label)
-            <option value="{{ $value }}" @selected($value === $sort)>{{ $label }}</option>
+            <option value="{{ $value }}" @selected($value === $sort)>{{ __($label) }}</option>
         @endforeach
     </select>
-    <noscript><button type="submit" class="rounded-md border px-2 py-1">Apply</button></noscript>
+    <noscript><button type="submit" class="rounded-lg border px-2 py-1">{{ __('Apply') }}</button></noscript>
 </form>

@@ -15,25 +15,26 @@ class OrdersTable
     {
         return $table
             ->columns([
-                TextColumn::make('number')->prefix('#')->searchable()->sortable(),
-                TextColumn::make('created_at')->label('Placed')->dateTime()->sortable(),
-                TextColumn::make('email')->searchable(),
-                TextColumn::make('shipping_address.country_code')->label('Country'),
-                TextColumn::make('status')->badge(),
+                TextColumn::make('number')->label('订单号')->prefix('#')->searchable()->sortable(),
+                TextColumn::make('created_at')->label('下单时间')->dateTime()->sortable(),
+                TextColumn::make('email')->label('客户邮箱')->searchable(),
+                TextColumn::make('shipping_address.country_code')->label('国家/地区'),
+                TextColumn::make('status')->label('状态')->badge(),
                 TextColumn::make('payment_method')
-                    ->label('Payment')
+                    ->label('支付方式')
                     ->formatStateUsing(fn (?string $state) => OrderService::gatewayName($state))
                     ->toggleable(),
                 TextColumn::make('total')
+                    ->label('订单总额')
                     ->money(fn () => config('shop.currency'), divideBy: 100)
                     ->sortable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(OrderStatus::class)->multiple(),
+                SelectFilter::make('status')->label('订单状态')->options(OrderStatus::class)->multiple(),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->label('查看详情')->button(),
             ]);
     }
 }

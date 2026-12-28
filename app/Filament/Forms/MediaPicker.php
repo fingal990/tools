@@ -49,7 +49,7 @@ class MediaPicker extends Field
             $paths = array_filter((array) $value, fn ($path) => $path !== null && $path !== '');
 
             if (($max = $component->getMaxItems()) !== null && count($paths) > $max) {
-                $fail("Choose at most {$max} files.");
+                $fail("最多只能选择 {$max} 个文件。");
 
                 return;
             }
@@ -60,7 +60,7 @@ class MediaPicker extends Field
 
                 if (! is_string($path) || str_contains($path, '..') || ! in_array($extension, $allowed, true)
                     || ! Storage::disk(MediaFile::DISK)->exists($path)) {
-                    $fail('Choose files from the file manager.');
+                    $fail('请从媒体库中选择有效文件。');
 
                     return;
                 }

@@ -22,13 +22,17 @@ class CustomerResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static ?string $modelLabel = 'customer';
+    protected static ?string $modelLabel = '客户';
+
+    protected static ?string $pluralModelLabel = '客户';
+
+    protected static ?string $navigationLabel = '客户管理';
 
     protected static ?string $slug = 'customers';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|UnitEnum|null $navigationGroup = '销售管理';
 
     protected static ?int $navigationSort = 2;
 

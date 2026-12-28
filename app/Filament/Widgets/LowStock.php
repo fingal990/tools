@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class LowStock extends TableWidget
 {
-    protected static ?string $heading = 'Low stock';
+    protected static ?string $heading = '低库存预警';
 
     protected static ?int $sort = 4;
 
@@ -42,21 +42,21 @@ class LowStock extends TableWidget
                         ->orWhereHas('variants', fn (Builder $variants) => $variants->where('quantity', '<=', $threshold)))
                     ->orderBy('name'),
             )
-            ->description("Visible products with {$threshold} or fewer in stock. Change the limit in Store settings.")
+            ->description("当前在售且库存 ≤ {$threshold} 件的商品。可在「店铺设置」中调整预警阈值。")
             ->columns([
-                TextColumn::make('name'),
+                TextColumn::make('name_zh')->label('商品名称（中文）')->placeholder(fn (Product $record) => $record->name),
                 TextColumn::make('sku')->label('SKU')->placeholder('—'),
                 TextColumn::make('stock')
-                    ->label('In stock')
+                    ->label('当前库存')
                     ->state(fn (Product $record) => $record->hasVariants()
                         ? $record->variants
                             ->filter(fn (ProductVariant $variant) => $variant->quantity <= $threshold)
-                            ->map(fn (ProductVariant $variant) => "{$variant->name}: {$variant->quantity}")
+                            ->map(fn (ProductVariant $variant) => ($variant->name_zh ?: $variant->name).": {$variant->quantity}")
                             ->implode(', ')
                         : (string) $record->quantity),
             ])
             ->recordUrl(fn (Product $record) => ProductResource::getUrl('edit', ['record' => $record]))
-            ->emptyStateHeading('All products are well stocked')
+            ->emptyStateHeading('所有商品库存充足')
             ->paginated([5]);
     }
 }

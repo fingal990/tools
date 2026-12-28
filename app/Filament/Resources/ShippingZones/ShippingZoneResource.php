@@ -21,7 +21,13 @@ class ShippingZoneResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Shipping & tax';
+    protected static string|UnitEnum|null $navigationGroup = '物流与税率';
+
+    protected static ?string $navigationLabel = '运费区域';
+
+    protected static ?string $modelLabel = '运费区域';
+
+    protected static ?string $pluralModelLabel = '运费区域';
 
     protected static ?int $navigationSort = 1;
 

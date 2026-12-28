@@ -3,3 +3,215 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 @source '../../../../resources/views/livewire/**/*';
+
+@layer base {
+    html,
+    body {
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+        font-feature-settings: "cv11", "ss01";
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+/* =========================================================
+   1. Login & Auth Pages (Dark Glassmorphism - #020617 -> #0f172a)
+   ========================================================= */
+.fi-simple-layout {
+    background: linear-gradient(135deg, #020617 0%, #0b1220 50%, #0f172a 100%);
+    min-height: 100vh;
+}
+
+.fi-simple-main {
+    background: rgba(255, 255, 255, 0.05) !important;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 1.5rem !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55) !important;
+    color: #f1f5f9 !important;
+}
+
+.fi-simple-main .fi-simple-header-heading {
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.fi-simple-main .fi-simple-header-subheading,
+.fi-simple-main label,
+.fi-simple-main .fi-fo-field-wrp-label,
+.fi-simple-main .fi-fo-field-wrp-label span,
+.fi-simple-main .fi-checkbox-label,
+.fi-simple-main span {
+    color: #e2e8f0 !important;
+}
+
+.fi-simple-main .fi-input-wrp {
+    background-color: rgba(15, 23, 42, 0.85) !important;
+    border-color: rgba(51, 65, 85, 0.85) !important;
+    border-radius: 0.75rem !important;
+    color: #f8fafc !important;
+}
+
+.fi-simple-main .fi-input-wrp input {
+    color: #f8fafc !important;
+}
+
+.fi-simple-main .fi-btn-color-primary {
+    background-image: linear-gradient(to right, #0ea5e9, #4f46e5) !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 10px 15px -3px rgba(2, 132, 199, 0.35) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+.fi-simple-main .fi-btn-color-primary:hover {
+    background-image: linear-gradient(to right, #38bdf8, #6366f1) !important;
+}
+
+/* =========================================================
+   2. Dark Navy Sidebar (#0b1220 -> #0a0f1c)
+   ========================================================= */
+.fi-sidebar {
+    background: linear-gradient(180deg, #0b1220 0%, #0a0f1c 100%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+    color: #cbd5e1 !important;
+}
+
+.fi-sidebar-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+.brand-logo-text {
+    color: #0f172a;
+}
+
+.fi-sidebar .brand-logo-text,
+.fi-simple-main .brand-logo-text {
+    color: #ffffff;
+}
+
+.fi-sidebar-group-label {
+    color: #94a3b8 !important;
+    font-size: 0.6875rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1em !important;
+}
+
+.fi-sidebar-item-btn {
+    border-radius: 0.625rem !important;
+    color: #cbd5e1 !important;
+    transition: all 0.15s ease;
+}
+
+.fi-sidebar-item-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-sidebar .fi-sidebar-item-btn[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.14) !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    box-shadow: inset 3px 0 0 0 #38bdf8 !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn *,
+.fi-sidebar .fi-sidebar-item-btn[aria-current="page"] * {
+    color: #ffffff !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn svg,
+.fi-sidebar .fi-sidebar-item-btn[aria-current="page"] svg {
+    color: #7dd3fc !important;
+}
+
+.fi-wi-stats-overview-stat,
+.fi-wi-stats-overview-stat * {
+    overflow-x: hidden !important;
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-size: 1.5rem !important;
+    line-height: 2rem !important;
+}
+
+.fi-sidebar-item-label {
+    color: inherit !important;
+}
+
+.fi-sidebar-item-icon {
+    color: #94a3b8 !important;
+}
+
+.fi-sidebar-group-collapse-button {
+    color: #64748b !important;
+}
+
+/* =========================================================
+   3. Light Precision Workspace (slate-100/80 + white rounded-2xl cards)
+   ========================================================= */
+.fi-body {
+    background-color: rgba(241, 245, 249, 0.85) !important;
+}
+
+.fi-topbar {
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
+}
+
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-wi-chart,
+.fi-wi-table,
+.fi-ta-ctn {
+    border-radius: 1rem !important;
+    border: 1px solid rgba(226, 232, 240, 0.85) !important;
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04) !important;
+}
+
+.fi-ta-header-row,
+.fi-ta-header-cell {
+    background-color: rgba(248, 250, 252, 0.9) !important;
+}
+
+.fi-ta-row:hover {
+    background-color: rgba(240, 249, 255, 0.45) !important;
+}
+
+.fi-tabs-item-active {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    border-radius: 0.75rem !important;
+}
+
+.fi-ta-cell {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+}
+
+.fi-ta-actions .fi-btn {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    border-radius: 0.625rem !important;
+    font-weight: 600 !important;
+    font-size: 0.75rem !important;
+    padding: 0.375rem 0.875rem !important;
+}
+
+.fi-ta-actions .fi-btn:hover {
+    background-color: #1e293b !important;
+}
+
+.fi-btn-color-primary {
+    border-radius: 0.75rem !important;
+}
+
+.fi-input-wrp {
+    border-radius: 0.75rem !important;
+}

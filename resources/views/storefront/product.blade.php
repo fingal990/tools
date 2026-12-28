@@ -1,6 +1,6 @@
 <x-layouts.storefront
-    :title="$product->meta_title ?: $product->name"
-    :description="$product->meta_description ?: $product->short_description"
+    :title="$product->localized('meta_title') ?: $product->localized('name')"
+    :description="$product->localized('meta_description') ?: $product->localized('short_description')"
     :image="$product->imageUrl()"
     type="product"
 >
@@ -9,17 +9,17 @@
     </x-slot:head>
 
     <div class="mx-auto max-w-7xl px-4 py-8">
-        <x-breadcrumbs :items="$breadcrumbs" :current="$product->name" />
+        <x-breadcrumbs :items="$breadcrumbs" :current="$product->localized('name')" />
 
-        <div class="mt-6 grid gap-10 lg:grid-cols-2">
+        <div class="mt-6 grid gap-10 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm lg:grid-cols-2 lg:p-8">
             <div>
                 @php($images = $product->imageUrls())
 
-                <div class="aspect-square overflow-hidden rounded-lg bg-gray-100">
+                <div class="aspect-square overflow-hidden rounded-2xl bg-slate-100">
                     @if ($images !== [])
-                        <img src="{{ $images[0] }}" alt="{{ $product->name }}" class="h-full w-full object-cover">
+                        <img src="{{ $images[0] }}" alt="{{ $product->localized('name') }}" class="h-full w-full object-cover">
                     @else
-                        <div class="flex h-full items-center justify-center text-gray-400">No image</div>
+                        <div class="flex h-full items-center justify-center text-slate-400">{{ __('No image') }}</div>
                     @endif
                 </div>
 
@@ -27,8 +27,8 @@
                     <ul class="mt-4 grid grid-cols-5 gap-3">
                         @foreach ($images as $index => $url)
                             <li>
-                                <a href="{{ $url }}" target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-md bg-gray-100">
-                                    <img src="{{ $url }}" alt="{{ $product->name }} image {{ $index + 1 }}" loading="lazy" class="h-full w-full object-cover">
+                                <a href="{{ $url }}" target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-sky-400">
+                                    <img src="{{ $url }}" alt="{{ $product->localized('name') }} image {{ $index + 1 }}" loading="lazy" class="h-full w-full object-cover">
                                 </a>
                             </li>
                         @endforeach
@@ -38,10 +38,10 @@
 
             <div>
                 @if ($product->brand)
-                    <p class="text-sm uppercase tracking-wide text-gray-500">{{ $product->brand->name }}</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-sky-600">{{ $product->brand->localized('name') }}</p>
                 @endif
 
-                <h1 class="mt-1 text-3xl font-bold">{{ $product->name }}</h1>
+                <h1 class="mt-1.5 text-3xl font-extrabold tracking-tight text-slate-900">{{ $product->localized('name') }}</h1>
 
                 @if ($product->rating_count > 0)
                     <a href="#reviews" class="mt-2 inline-block text-sm">
@@ -49,21 +49,21 @@
                     </a>
                 @endif
 
-                <p class="mt-4 text-2xl">
+                <p class="mt-4 text-2xl font-extrabold text-slate-900">
                     <x-price :cents="$product->currentPrice()" :was="$product->wasPrice()" />
                 </p>
                 @if ($displayCurrency = app(\App\Support\Currencies::class)->selected())
-                    <p class="mt-1 text-xs text-gray-500">Approximate price in {{ $displayCurrency }}. You pay in {{ config('shop.currency') }}; your bank converts the amount.</p>
+                    <p class="mt-1 text-xs text-slate-500">Approximate price in {{ $displayCurrency }}. You pay in {{ config('shop.currency') }}.</p>
                 @endif
 
                 @if ($product->saleIsActive())
-                    <p class="mt-2 inline-block rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-700">
-                        {{ $product->sale_percent }}% off{{ $product->sale_ends_at ? ' until '.$product->sale_ends_at->format('M j') : '' }}
+                    <p class="mt-2 inline-block rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700">
+                        -{{ $product->sale_percent }}% {{ __('Sale') }}{{ $product->sale_ends_at ? ' · '.$product->sale_ends_at->format('Y-m-d') : '' }}
                     </p>
                 @endif
 
-                @if ($product->short_description)
-                    <p class="mt-4 text-gray-600">{{ $product->short_description }}</p>
+                @if ($product->localized('short_description'))
+                    <p class="mt-4 text-sm leading-relaxed text-slate-600">{{ $product->localized('short_description') }}</p>
                 @endif
 
                 <x-flash class="mt-6" />
@@ -74,11 +74,11 @@
 
                     @if ($product->hasVariants())
                         <div>
-                            <label for="variant" class="block text-sm font-medium">Option</label>
-                            <select id="variant" name="variant_id" required class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
+                            <label for="variant" class="block text-xs font-bold uppercase tracking-wider text-slate-600">Option</label>
+                            <select id="variant" name="variant_id" required class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-sky-500 focus:bg-white focus:outline-none">
                                 @foreach ($product->variants as $variant)
                                     <option value="{{ $variant->id }}" @disabled($variant->quantity <= 0) @selected((int) old('variant_id') === $variant->id)>
-                                        {{ $variant->name }} — {{ $variant->formattedPrice() }}{{ $variant->quantity <= 0 ? ' (out of stock)' : '' }}
+                                        {{ $variant->localized('name') }} — {{ $variant->formattedPrice() }}{{ $variant->quantity <= 0 ? ' ('.__('Out of stock').')' : '' }}
                                     </option>
                                 @endforeach
                             </select>
@@ -86,77 +86,83 @@
                     @endif
 
                     <div>
-                        <label for="quantity" class="block text-sm font-medium">Quantity</label>
-                        <input id="quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="{{ \App\Services\CartService::MAX_LINE_QUANTITY }}" class="mt-1 w-24 rounded-md border border-gray-300 px-3 py-2">
+                        <label for="quantity" class="block text-xs font-bold uppercase tracking-wider text-slate-600">{{ __('Quantity') }}</label>
+                        <input id="quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="{{ \App\Services\CartService::MAX_LINE_QUANTITY }}" class="mt-1.5 w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none">
                     </div>
 
                     @if ($errors->any())
-                        <p role="alert" class="text-sm text-red-600">{{ $errors->first() }}</p>
+                        <p role="alert" class="text-sm text-rose-600">{{ $errors->first() }}</p>
                     @endif
 
-                    <p class="text-sm {{ $product->inStock() ? 'text-green-700' : 'text-red-600' }}">
-                        {{ $product->inStock() ? 'In stock' : 'Out of stock' }}
+                    <p class="text-xs font-semibold {{ $product->inStock() ? 'text-emerald-600' : 'text-rose-600' }}">
+                        {{ $product->inStock() ? __('In stock') : __('Out of stock') }}
                     </p>
 
-                    <x-form.button class="w-full" :disabled="! $product->inStock()">Add to cart</x-form.button>
+                    <button
+                        type="submit"
+                        @disabled(! $product->inStock())
+                        class="w-full rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/25 transition hover:from-sky-400 hover:to-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {{ __('Add to cart') }}
+                    </button>
                     @if (session('status'))
-                        <a href="{{ route('cart.index') }}" class="block text-center text-sm text-indigo-600 hover:underline">View cart</a>
+                        <a href="{{ route('cart.index') }}" class="block text-center text-sm font-semibold text-sky-600 hover:underline">{{ __('Cart') }} →</a>
                     @endif
                 </form>
 
                 @auth('web')
                     <form method="post" action="{{ route('wishlist.toggle', $product) }}" class="mt-4">
                         @csrf
-                        <button type="submit" class="text-sm font-medium {{ $inWishlist ? 'text-rose-600' : 'text-gray-700 hover:text-rose-600' }}" aria-pressed="{{ $inWishlist ? 'true' : 'false' }}">
-                            {{ $inWishlist ? '♥ Saved to your wishlist' : '♡ Save to wishlist' }}
+                        <button type="submit" class="text-sm font-medium {{ $inWishlist ? 'text-rose-600' : 'text-slate-600 hover:text-rose-600' }}" aria-pressed="{{ $inWishlist ? 'true' : 'false' }}">
+                            {{ $inWishlist ? '♥ '.__('Saved in wishlist') : '♡ '.__('Save to wishlist') }}
                         </button>
                     </form>
                 @else
-                    <a href="{{ route('wishlist.sign-in', $product) }}" class="mt-4 inline-block text-sm font-medium text-gray-700 hover:text-rose-600">♡ Save to wishlist</a>
+                    <a href="{{ route('wishlist.sign-in', $product) }}" class="mt-4 inline-block text-sm font-medium text-slate-600 hover:text-rose-600">♡ {{ __('Save to wishlist') }}</a>
                 @endauth
 
                 @if ($product->sku)
-                    <p class="mt-6 text-sm text-gray-500">SKU: {{ $product->sku }}</p>
+                    <p class="mt-6 font-mono text-xs text-slate-400">{{ __('SKU') }}: {{ $product->sku }}</p>
                 @endif
             </div>
         </div>
 
         @if ($description !== '')
-            <section class="mt-16">
-                <h2 class="text-xl font-semibold">Description</h2>
-                <div class="mt-4 max-w-none space-y-4 text-gray-700 [&_a]:text-indigo-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">{!! $description !!}</div>
+            <section class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
+                <h2 class="text-xl font-bold text-slate-900">{{ __('Description') }}</h2>
+                <div class="mt-4 max-w-none space-y-4 text-slate-700 [&_a]:text-sky-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">{!! $description !!}</div>
             </section>
         @endif
 
-        <section id="reviews" class="mt-16">
-            <h2 class="text-xl font-semibold">Customer reviews</h2>
+        <section id="reviews" class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
+            <h2 class="text-xl font-bold text-slate-900">{{ __('Customer Reviews') }}</h2>
 
             @if ($product->rating_count > 0)
-                <p class="mt-2 text-sm">
+                <p class="mt-2 text-sm text-slate-600">
                     <x-stars :rating="$product->rating_avg" />
-                    <span class="ml-1">{{ number_format($product->rating_avg, 1) }} out of 5, based on {{ $product->rating_count }} {{ Str::plural('review', $product->rating_count) }}</span>
+                    <span class="ml-1 font-semibold">{{ number_format($product->rating_avg, 1) }} / 5.0</span>
                 </p>
             @endif
 
             @if (session('review_status'))
-                <p role="status" class="mt-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('review_status') }}</p>
+                <p role="status" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('review_status') }}</p>
             @endif
 
             @if ($reviews->isEmpty())
-                <p class="mt-4 text-sm text-gray-600">No reviews yet.</p>
+                <p class="mt-4 text-sm text-slate-500">{{ __('No reviews yet.') }}</p>
             @else
-                <ul class="mt-6 divide-y divide-gray-200">
+                <ul class="mt-6 divide-y divide-slate-100">
                     @foreach ($reviews as $review)
                         <li class="py-5">
                             <x-stars :rating="$review->rating" class="text-sm" />
                             @if ($review->title)
-                                <p class="mt-1 font-medium">{{ $review->title }}</p>
+                                <p class="mt-1 font-semibold text-slate-900">{{ $review->title }}</p>
                             @endif
-                            <p class="mt-1 whitespace-pre-line text-sm text-gray-700">{{ $review->body }}</p>
-                            <p class="mt-2 text-xs text-gray-500">
-                                {{ $review->author_name }} · {{ $review->created_at->format('M j, Y') }}
+                            <p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ $review->body }}</p>
+                            <p class="mt-2 text-xs text-slate-400">
+                                {{ $review->author_name }} · {{ $review->created_at->format('Y-m-d') }}
                                 @if ($review->is_verified_purchase)
-                                    · <span class="font-medium text-green-700">Verified purchase</span>
+                                    · <span class="font-semibold text-emerald-600">Verified</span>
                                 @endif
                             </p>
                         </li>
@@ -165,16 +171,13 @@
                 <div class="mt-4">{{ $reviews->fragment('reviews')->links() }}</div>
             @endif
 
-            <div class="mt-8 max-w-xl rounded-lg border border-gray-200 p-5">
+            <div class="mt-8 max-w-xl rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
                 @auth('web')
-                    <h3 class="font-semibold">{{ $ownReview ? 'Edit your review' : 'Write a review' }}</h3>
-                    @if ($ownReview && $ownReview->status !== \App\Enums\ReviewStatus::Approved)
-                        <p class="mt-1 text-xs text-gray-500">Your review is {{ Str::lower($ownReview->status->getLabel()) }}.</p>
-                    @endif
+                    <h3 class="font-bold text-slate-900">{{ __('Write a review') }}</h3>
                     <form method="post" action="{{ route('reviews.store', $product) }}" class="mt-4 space-y-4">
                         @csrf
                         <fieldset>
-                            <legend class="text-sm font-medium">Rating</legend>
+                            <legend class="text-sm font-medium text-slate-700">{{ __('Rating') }}</legend>
                             <div class="mt-1 flex gap-4 text-sm">
                                 @foreach (range(5, 1) as $stars)
                                     <label class="flex items-center gap-1">
@@ -184,37 +187,37 @@
                                 @endforeach
                             </div>
                             @error('rating', 'review')
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
                             @enderror
                         </fieldset>
-                        <x-form.input name="title" label="Title (optional)" bag="review" :value="$ownReview?->title" maxlength="120" />
+                        <x-form.input name="title" label="Title" bag="review" :value="$ownReview?->title" maxlength="120" />
                         <div>
-                            <label for="body" class="block text-sm font-medium">Your review</label>
-                            <textarea id="body" name="body" rows="4" required minlength="10" maxlength="2000" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm">{{ old('body', $ownReview?->body) }}</textarea>
+                            <label for="body" class="block text-sm font-medium text-slate-700">{{ __('Comment') }}</label>
+                            <textarea id="body" name="body" rows="4" required minlength="10" maxlength="2000" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">{{ old('body', $ownReview?->body) }}</textarea>
                             @error('body', 'review')
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
-                        <x-form.button>Submit review</x-form.button>
+                        <x-form.button>{{ __('Submit review') }}</x-form.button>
                     </form>
                 @else
-                    <p class="text-sm">
-                        <a href="{{ route('login') }}" class="font-medium text-indigo-600 hover:underline">Sign in</a> to write a review.
+                    <p class="text-sm text-slate-600">
+                        <a href="{{ route('login') }}" class="font-semibold text-sky-600 hover:underline">{{ __('Sign in') }}</a>
                     </p>
                 @endauth
             </div>
         </section>
 
         @if ($related->isNotEmpty())
-            <section class="mt-16">
-                <h2 class="mb-6 text-xl font-semibold">You may also like</h2>
+            <section class="mt-14">
+                <h2 class="mb-6 text-2xl font-extrabold tracking-tight text-slate-900">{{ __('Related products') }}</h2>
                 <x-product-grid :products="$related" />
             </section>
         @endif
 
         @if ($recent->isNotEmpty())
-            <section class="mt-16">
-                <h2 class="mb-6 text-xl font-semibold">Recently viewed</h2>
+            <section class="mt-14">
+                <h2 class="mb-6 text-2xl font-extrabold tracking-tight text-slate-900">{{ __('Recently viewed') }}</h2>
                 <x-product-grid :products="$recent" />
             </section>
         @endif

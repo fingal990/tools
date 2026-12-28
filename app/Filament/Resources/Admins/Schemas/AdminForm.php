@@ -20,25 +20,29 @@ class AdminForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('管理员名称')
                     ->required()
                     ->maxLength(255),
                 TextInput::make('email')
+                    ->label('登录邮箱')
                     ->email()
                     ->required()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true),
                 TextInput::make('password')
+                    ->label('登录密码')
                     ->password()
                     ->revealable()
                     ->required(fn (string $operation) => $operation === 'create')
                     ->dehydrated(fn (?string $state) => filled($state))
                     ->rule(Password::defaults())
-                    ->helperText(fn (string $operation) => $operation === 'edit' ? 'Leave empty to keep the current password.' : null),
+                    ->helperText(fn (string $operation) => $operation === 'edit' ? '留空表示保持当前密码不变。' : null),
                 Toggle::make('is_active')
-                    ->label('Can sign in')
+                    ->label('允许登录后台')
                     ->default(true)
                     ->disabled($isSelf),
                 Radio::make('role')
+                    ->label('角色权限')
                     ->options(AdminRole::class)
                     ->default(AdminRole::Manager)
                     ->required()

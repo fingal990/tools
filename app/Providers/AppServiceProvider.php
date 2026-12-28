@@ -83,7 +83,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('footerPages', Cache::remember(
                 Page::FOOTER_CACHE_KEY,
                 now()->addHour(),
-                fn () => Page::query()->published()->where('show_in_footer', true)->orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'slug']),
+                fn () => Page::query()->published()->where('show_in_footer', true)->orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'title_zh', 'slug']),
             ));
 
             $view->with('navCategories', Cache::remember(
