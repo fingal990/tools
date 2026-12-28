@@ -10,6 +10,12 @@
     $navGroups = app(\App\Support\Admin\Navigation::class)->groups($currentAdmin);
     $initials = mb_strtoupper(mb_substr(trim((string) $currentAdmin->name) ?: 'A', 0, 1));
     $canCreateProduct = Route::has('admin.products.create') && $currentAdmin->can('create', \App\Models\Product::class);
+    $paletteItems = [
+        ...($canCreateProduct ? [['label' => '添加新商品', 'group' => '快捷操作', 'url' => route('admin.products.create')]] : []),
+        ...collect($navGroups)->flatMap(fn ($group) => collect($group['items'])->map(fn ($item) => ['label' => $item['label'], 'group' => $group['title'], 'url' => $item['url']]))->all(),
+        ['label' => '个人资料与安全', 'group' => '账号', 'url' => route('admin.profile.edit')],
+        ['label' => '访问店铺前台', 'group' => '快捷操作', 'url' => route('home')],
+    ];
     $flash = collect(['success', 'error', 'warning', 'info'])
         ->filter(fn ($type) => session()->has($type))
         ->map(fn ($type) => [$type, (string) session($type)])
@@ -126,6 +132,8 @@
 
                 <div class="flex items-center gap-2 sm:gap-3">
                     {{ $topbar ?? '' }}
+
+                    <x-admin.command-palette :items="$paletteItems" />
 
                     <button type="button" x-show="fullscreenSupported" x-cloak @click="toggleFullscreen()"
                             class="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 sm:flex"

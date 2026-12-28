@@ -58,24 +58,6 @@ class Navigation
     }
 
     /**
-     * 命令面板用的扁平列表。
-     *
-     * @return list<array{label: string, group: string, url: string}>
-     */
-    public function flat(Admin $admin): array
-    {
-        $items = [];
-
-        foreach ($this->groups($admin) as $group) {
-            foreach ($group['items'] as $item) {
-                $items[] = ['label' => $item['label'], 'group' => $group['title'], 'url' => $item['url']];
-            }
-        }
-
-        return $items;
-    }
-
-    /**
      * @return array<string, list<array{label: string, icon: string, route: string, active: string, can: Closure(Admin): bool, badge?: Closure(): int}>>
      */
     private function definition(): array

@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Admin\TaxRateController;
@@ -50,6 +51,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
 
     Route::middleware(EnsureAdminTwoFactor::class)->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('/search', SearchController::class)->middleware('throttle:120,1')->name('search');
 
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
