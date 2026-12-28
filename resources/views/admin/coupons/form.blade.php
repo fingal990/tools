@@ -55,10 +55,10 @@
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div x-show="type === @js(CouponType::Percent->value)" x-cloak>
                         <x-admin.input name="percent_value" label="折扣比例" type="number" min="1" max="100" step="1" suffix="%"
-                                       :value="$coupon->type === CouponType::Percent ? $coupon->value : null" required x-bind:required="type === @js(CouponType::Percent->value)" />
+                                       :value="$coupon->type === CouponType::Percent ? $coupon->value : null" required x-bind:required="type === 'percent'" />
                     </div>
                     <div x-show="type === @js(CouponType::Fixed->value)" x-cloak>
-                        <x-admin.money name="fixed_value" label="立减金额" :value="$coupon->type === CouponType::Fixed ? $coupon->value : null" required x-bind:required="type === @js(CouponType::Fixed->value)" />
+                        <x-admin.money name="fixed_value" label="立减金额" :value="$coupon->type === CouponType::Fixed ? $coupon->value : null" required x-bind:required="type === 'fixed'" />
                     </div>
                     <x-admin.money name="min_subtotal" label="最低消费门槛" :value="$coupon->min_subtotal" hint="例如满 $80 减 $10 填 80；留空表示没有门槛。" />
                 </div>
