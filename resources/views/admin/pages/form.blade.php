@@ -1,5 +1,6 @@
 @php
     $editing = $page->exists;
+    $readonly = $page->exists && ! auth('admin')->user()->can('update', $page);
     $englishErrors = $errors->hasAny(['title', 'content', 'meta_description']) && ! $errors->hasAny(['title_zh', 'content_zh', 'meta_description_zh']);
 @endphp
 <x-layouts.admin :title="$editing ? '编辑页面' : '新建页面'">
@@ -10,14 +11,26 @@
             @method('PUT')
         @endif
 
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
+
         <x-admin.page-header :title="$editing ? '编辑页面：'.($page->title_zh ?: $page->title) : '新建页面'" :back="route('admin.pages.index')">
             <x-slot:actions>
+                @if ($editing && auth('admin')->user()->can('delete', $page))
+                    <button type="submit" form="delete-page" class="adm-btn adm-btn-secondary text-rose-600"><x-admin.icon name="trash" class="h-4 w-4" /> 删除</button>
+                @endif
                 @if ($editing && $page->is_published)
                     <a href="{{ route('pages.show', $page) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="external" class="h-4 w-4" /> 在前台查看</a>
                 @endif
-                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建页面' }}</button>
+                @unless ($readonly)
+                    <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建页面' }}</button>
+                @endunless
             </x-slot:actions>
         </x-admin.page-header>
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <div class="grid gap-6 xl:grid-cols-[1fr_320px]">
             <x-admin.card :padding="false">
@@ -49,14 +62,12 @@
                         <x-admin.input name="sort_order" label="排序" type="number" min="0" :value="$page->sort_order" hint="页脚里数字小的排在前面。" />
                     </div>
                 </x-admin.card>
-                @if ($editing)
-                    <button type="submit" form="delete-page" class="adm-btn adm-btn-secondary w-full text-rose-600"><x-admin.icon name="trash" class="h-4 w-4" /> 删除这个页面</button>
-                @endif
             </div>
         </div>
+        </fieldset>
     </form>
 
-    @if ($editing)
+    @if ($editing && auth('admin')->user()->can('delete', $page))
         <form id="delete-page" method="POST" action="{{ route('admin.pages.destroy', $page) }}" x-data
               x-confirm="{ title: '删除页面', message: '删除后指向这个页面的链接会打不开。', danger: true }">
             @csrf

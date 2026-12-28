@@ -26,7 +26,7 @@
                     @can('viewAny', App\Models\Order::class)
                         <a href="{{ route('admin.orders.index', ['tab' => 'paid']) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="truck" class="h-4 w-4" /> 待发货订单 {{ $toShipCount }}</a>
                     @endcan
-                    @if ($can['catalog'] && $pendingReviews > 0)
+                    @if ($can['reviews'] && $pendingReviews > 0)
                         <a href="{{ route('admin.reviews.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="star" class="h-4 w-4" /> 待审核评价 {{ $pendingReviews }}</a>
                     @endif
                     @if ($admin->hasPermission(App\Enums\AdminPermission::SettingsView))

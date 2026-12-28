@@ -51,7 +51,7 @@ class ShippingZoneController extends AdminController
 
     public function edit(ShippingZone $shippingZone): View
     {
-        $this->authorize('update', $shippingZone);
+        $this->authorize('view', $shippingZone);
 
         return $this->form($shippingZone);
     }

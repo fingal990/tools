@@ -1,5 +1,6 @@
 @php
     $editing = $product->exists;
+    $readonly = $editing && ! auth('admin')->user()->can('update', $product);
     $datetime = fn ($value) => $value?->format('Y-m-d\TH:i');
     $sections = [
         ['id' => 'basic', 'label' => '基本信息'],
@@ -24,7 +25,7 @@
 @endphp
 
 <x-layouts.admin :title="$editing ? '编辑商品' : '新建商品'">
-    @if ($editing)
+    @if ($editing && auth('admin')->user()->can('delete', $product))
         <form id="delete-product" method="POST" action="{{ route('admin.products.destroy', $product) }}" x-data
               x-confirm="{ title: '删除商品', message: '删除后无法恢复。已下单的订单不受影响。', danger: true }">
             @csrf
@@ -40,7 +41,7 @@
 
         <x-admin.studio :title="$editing ? ($product->name_zh ?: $product->name) : '新建商品'" :subtitle="$editing && $product->sku ? 'SKU '.$product->sku : null"
                         :close-url="route('admin.products.index')" form-id="product-form" :sections="$sections" :checks="$checks"
-                        :save-text="$editing ? '保存修改' : '创建商品'">
+                        :save-text="$editing ? '保存修改' : '创建商品'" :readonly="$readonly">
             <x-slot:actions>
                 @if ($editing && $product->is_active)
                     <a href="{{ route('products.show', $product) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary hidden md:inline-flex"><x-admin.icon name="external" class="h-4 w-4" /> 前台查看</a>
@@ -172,11 +173,11 @@
             </x-admin.card>
 
             <x-slot:aside>
-                <div class="adm-card space-y-5 p-5">
+                <fieldset @disabled($readonly) class="adm-card space-y-5 p-5">
                     <h3 class="text-sm font-extrabold text-slate-900">上架状态</h3>
                     <x-admin.switch name="is_active" label="在店铺前台显示" :checked="(bool) $product->is_active" />
                     <x-admin.switch name="is_featured" label="首页精选推荐" :checked="(bool) $product->is_featured" />
-                </div>
+                </fieldset>
                 @if ($editing)
                     <div class="adm-card space-y-2 p-5 text-xs text-slate-500">
                         <div>创建于 {{ $product->created_at?->format('Y-m-d H:i') }}</div>
@@ -184,7 +185,9 @@
                         @if ($product->rating_count)
                             <div>评分 {{ number_format($product->rating_avg, 1) }}（{{ $product->rating_count }} 条评价）</div>
                         @endif
-                        <button type="submit" form="delete-product" class="adm-btn adm-btn-secondary mt-3 w-full text-rose-600"><x-admin.icon name="trash" class="h-4 w-4" /> 删除商品</button>
+                        @can('delete', $product)
+                            <button type="submit" form="delete-product" class="adm-btn adm-btn-secondary mt-3 w-full text-rose-600"><x-admin.icon name="trash" class="h-4 w-4" /> 删除商品</button>
+                        @endcan
                     </div>
                 @endif
             </x-slot:aside>

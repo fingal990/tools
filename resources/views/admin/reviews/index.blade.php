@@ -1,4 +1,11 @@
 @use('App\Enums\ReviewStatus')
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\ProductReview::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\ProductReview::class);
+    $canModerate = $listAdmin->can('moderate', App\Models\ProductReview::class);
+    $canBulk = $canModerate || $canDelete;
+@endphp
 <x-layouts.admin title="商品评价">
     <div class="w-full space-y-6">
         <x-admin.page-header title="商品评价" description="顾客提交的评价先进入待审核，通过后才会显示在商品页并计入评分。" />
@@ -17,13 +24,19 @@
         <div x-data="adminBulk(@js($reviews->pluck('id')))">
             <x-admin.table :paginator="$reviews" empty="没有符合条件的评价">
                 <x-slot:toolbar>
-                    <x-admin.bulk-bar :delete="route('admin.reviews.bulk', 'delete')" label="条评价">
+                    @if ($canBulk)
+                    <x-admin.bulk-bar :delete="$canDelete ? route('admin.reviews.bulk', 'delete') : null" label="条评价">
+                        @if ($canModerate)
                         <button type="submit" formaction="{{ route('admin.reviews.bulk', 'approve') }}" data-skip-confirm class="adm-btn adm-btn-success adm-btn-sm"><x-admin.icon name="check" class="h-3.5 w-3.5" stroke="2.4" /> 批量通过</button>
                         <button type="submit" formaction="{{ route('admin.reviews.bulk', 'reject') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm"><x-admin.icon name="x" class="h-3.5 w-3.5" /> 批量拒绝</button>
+                        @endif
                     </x-admin.bulk-bar>
+                    @endif
                 </x-slot:toolbar>
                 <x-slot:head>
-                    <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @if ($canBulk)
+                        <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @endif
                     <th>商品</th>
                     <th><x-admin.sort-link column="rating" label="评分" :current="$sort" /></th>
                     <th>评价内容</th>
@@ -34,7 +47,9 @@
                 </x-slot:head>
                 @foreach ($reviews as $review)
                     <tr>
-                        <td><input type="checkbox" x-model.number="selected" value="{{ $review->id }}" aria-label="选择这条评价"></td>
+                        @if ($canBulk)
+                            <td><input type="checkbox" x-model.number="selected" value="{{ $review->id }}" aria-label="选择这条评价"></td>
+                        @endif
                         <td class="max-w-[200px]">
                             @if ($review->product)
                                 <a href="{{ route('admin.products.edit', $review->product) }}" class="line-clamp-2 font-semibold text-slate-800 hover:text-sky-700">{{ $review->product->name_zh ?: $review->product->name }}</a>
@@ -59,19 +74,21 @@
                         <td class="whitespace-nowrap text-slate-500">{{ $review->created_at->format('Y-m-d H:i') }}</td>
                         <td>
                             <div class="flex items-center justify-end gap-1">
-                                @if ($review->status !== ReviewStatus::Approved)
+                                @if ($canModerate && $review->status !== ReviewStatus::Approved)
                                     <form method="POST" action="{{ route('admin.reviews.approve', $review) }}">
                                         @csrf
                                         <button type="submit" class="adm-icon-btn hover:bg-emerald-50 hover:text-emerald-600" title="通过" aria-label="通过"><x-admin.icon name="check" class="h-4 w-4" stroke="2.2" /></button>
                                     </form>
                                 @endif
-                                @if ($review->status !== ReviewStatus::Rejected)
+                                @if ($canModerate && $review->status !== ReviewStatus::Rejected)
                                     <form method="POST" action="{{ route('admin.reviews.reject', $review) }}">
                                         @csrf
                                         <button type="submit" class="adm-icon-btn" title="拒绝" aria-label="拒绝"><x-admin.icon name="x" class="h-4 w-4" stroke="2.2" /></button>
                                     </form>
                                 @endif
-                                <x-admin.delete-button :action="route('admin.reviews.destroy', $review)" title="删除评价" message="删除后无法恢复，商品评分会重新计算。" />
+                                @if ($canDelete)
+                                    <x-admin.delete-button :action="route('admin.reviews.destroy', $review)" title="删除评价" message="删除后无法恢复，商品评分会重新计算。" />
+                                @endif
                             </div>
                         </td>
                     </tr>

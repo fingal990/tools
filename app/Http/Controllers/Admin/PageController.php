@@ -48,7 +48,7 @@ class PageController extends AdminController
 
     public function edit(Page $page): View
     {
-        $this->authorize('update', $page);
+        $this->authorize('view', $page);
 
         return view('admin.pages.form', ['page' => $page]);
     }

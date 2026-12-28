@@ -15,9 +15,13 @@
         'file' => route('admin.media.files.show', ['file' => '__ID__']),
     ];
     $isPicker = $mode === 'picker';
+    $mediaAdmin = auth('admin')->user();
+    $canUpload = (bool) $mediaAdmin?->can('upload', \App\Models\MediaFile::class);
+    $canUpdate = (bool) $mediaAdmin?->can('update', \App\Models\MediaFile::class);
+    $canDelete = (bool) $mediaAdmin?->can('delete', \App\Models\MediaFile::class);
     $accept = $imagesOnly ? 'image/jpeg,image/png,image/gif,image/webp,image/avif' : 'image/jpeg,image/png,image/gif,image/webp,image/avif,application/pdf';
 @endphp
-<div x-data="adminMediaLibrary({ urls: @js($urls), mode: @js($mode), field: @js($field), multiple: @js((bool) $multiple), imagesOnly: @js((bool) $imagesOnly), max: @js($max) })"
+<div x-data="adminMediaLibrary({ urls: @js($urls), mode: @js($mode), field: @js($field), multiple: @js((bool) $multiple), imagesOnly: @js((bool) $imagesOnly), max: @js($max), canUpload: @js($canUpload) })"
      {{ $attributes->class(['flex min-h-0 flex-col gap-4']) }}
      @dragover.prevent="dragOver = true" @dragleave.self="dragOver = false" @drop.prevent="drop($event)"
      @media-picker-open.window="if ($event.detail === field) boot()">
@@ -42,7 +46,9 @@
         <aside @class(['adm-card flex min-h-0 flex-col overflow-hidden', 'hidden md:flex' => $isPicker])>
             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                 <span class="text-xs font-extrabold text-slate-900">文件夹</span>
+                @if ($canUpdate)
                 <button type="button" class="adm-icon-btn h-7 w-7" @click="createFolder()" title="新建文件夹" aria-label="新建文件夹"><x-admin.icon name="folder-plus" class="h-4 w-4" /></button>
+                @endif
             </div>
             <nav class="flex-1 space-y-0.5 overflow-y-auto p-2 text-[13px]">
                 <button type="button" @click="open('all')" class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 font-semibold transition" :class="scope === 'all' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:bg-slate-50'">
@@ -67,8 +73,12 @@
                         </button>
                         @unless ($isPicker)
                             <span class="hidden shrink-0 items-center group-hover:flex">
+                                @if ($canUpdate)
                                 <button type="button" class="adm-icon-btn h-6 w-6" @click="renameFolder(folder)" title="重命名" aria-label="重命名文件夹"><x-admin.icon name="pencil" class="h-3.5 w-3.5" /></button>
+                                @endif
+                                @if ($canDelete)
                                 <button type="button" class="adm-icon-btn is-danger h-6 w-6" @click="deleteFolder(folder)" title="删除" aria-label="删除文件夹"><x-admin.icon name="trash" class="h-3.5 w-3.5" /></button>
+                                @endif
                             </span>
                         @endunless
                     </div>
@@ -102,11 +112,15 @@
                         <button type="button" class="adm-icon-btn h-8 w-8" :class="view === 'list' && 'bg-slate-100 text-slate-900'" @click="view = 'list'" title="列表" aria-label="列表视图"><x-admin.icon name="list" class="h-4 w-4" /></button>
                     </div>
                 @endunless
+                @if ($canUpdate)
                 <button type="button" class="adm-btn adm-btn-secondary py-2" @click="createFolder()"><x-admin.icon name="folder-plus" class="h-4 w-4" /> 新建文件夹</button>
+                @endif
+                @if ($canUpload)
                 <label class="adm-btn adm-btn-primary cursor-pointer py-2">
                     <x-admin.icon name="upload" class="h-4 w-4" /> 上传文件
                     <input type="file" class="hidden" multiple accept="{{ $accept }}" @change="upload($event.target.files); $event.target.value = ''">
                 </label>
+                @endif
             </div>
 
             {{-- 当前位置 --}}
@@ -139,8 +153,12 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm" @click="toggleAll()" x-text="allSelected ? '取消全选' : '全选本页'"></button>
+                        @if ($canUpdate)
                         <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm" @click="askMove(selected)"><x-admin.icon name="folder-move" class="h-3.5 w-3.5" /> 移动到…</button>
+                        @endif
+                        @if ($canDelete)
                         <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" @click="askDelete(selected)"><x-admin.icon name="trash" class="h-3.5 w-3.5" /> 删除所选</button>
+                        @endif
                         <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" @click="selected = []">取消选择</button>
                     </div>
                 </div>
@@ -168,7 +186,7 @@
                             @if ($isPicker)
                                 <span x-show="isPicked(file)" class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-sky-600 text-white shadow"><x-admin.icon name="check" class="h-3.5 w-3.5" stroke="3" /></span>
                             @else
-                                <label class="absolute top-2 left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-white/90 shadow ring-1 ring-slate-200 transition"
+                                <label @if (! $canUpdate && ! $canDelete) x-show="false" @endif class="absolute top-2 left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-white/90 shadow ring-1 ring-slate-200 transition"
                                        :class="isSelected(file) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'" @click.stop>
                                     <input type="checkbox" class="h-3.5 w-3.5" :checked="isSelected(file)" @change="toggleSelect(file)" :aria-label="'选择 ' + file.name">
                                 </label>
@@ -206,8 +224,12 @@
                                     <td>
                                         <div class="flex justify-end gap-1">
                                             <button type="button" class="adm-icon-btn" @click="copyUrl(file)" title="复制链接" aria-label="复制链接"><x-admin.icon name="link" class="h-4 w-4" /></button>
+                                            @if ($canUpdate)
                                             <button type="button" class="adm-icon-btn" @click="askMove([file.id])" title="移动" aria-label="移动"><x-admin.icon name="folder-move" class="h-4 w-4" /></button>
+                                            @endif
+                                            @if ($canDelete)
                                             <button type="button" class="adm-icon-btn is-danger" @click="askDelete([file.id])" title="删除" aria-label="删除"><x-admin.icon name="trash" class="h-4 w-4" /></button>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -219,7 +241,7 @@
                 <div x-show="!loading && files.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
                     <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><x-admin.icon name="photo" class="h-6 w-6" /></div>
                     <p class="mt-3 text-sm font-bold text-slate-600">这里还没有文件</p>
-                    <p class="mt-1 text-xs text-slate-400">把文件拖到这里，或点击"上传文件"。支持 JPG、PNG、GIF、WebP、AVIF{{ $imagesOnly ? '' : ' 和 PDF' }}，单个文件最大 {{ App\Services\Media\MediaLibrary::MAX_KILOBYTES / 1024 }} MB。</p>
+                    <p class="mt-1 text-xs text-slate-400">{{ $canUpload ? '把文件拖到这里，或点击"上传文件"。' : '' }}支持 JPG、PNG、GIF、WebP、AVIF{{ $imagesOnly ? '' : ' 和 PDF' }}，单个文件最大 {{ App\Services\Media\MediaLibrary::MAX_KILOBYTES / 1024 }} MB。</p>
                 </div>
 
                 <div class="mt-4 text-center" x-show="hasMore">
@@ -269,8 +291,10 @@
                             <div>
                                 <label class="adm-label">显示名称</label>
                                 <div class="flex gap-2">
-                                    <input type="text" class="adm-input" x-model="detailName" maxlength="100" @keydown.enter.prevent="renameDetail()">
+                                    <input type="text" class="adm-input" x-model="detailName" maxlength="100" @keydown.enter.prevent="renameDetail()" @disabled(! $canUpdate)>
+                                    @if ($canUpdate)
                                     <button type="button" class="adm-btn adm-btn-dark" @click="renameDetail()">保存</button>
+                                    @endif
                                 </div>
                                 <p class="adm-hint">只改显示名称，文件链接不变，已经使用它的地方不受影响。</p>
                             </div>
@@ -291,8 +315,12 @@
                             </div>
                         </div>
                         <div class="flex justify-between gap-2 border-t border-slate-100 px-5 py-4">
+                            @if ($canDelete)
                             <button type="button" class="adm-btn adm-btn-secondary text-rose-600" @click="askDelete([detail.id])"><x-admin.icon name="trash" class="h-4 w-4" /> 删除</button>
+                            @endif
+                            @if ($canUpdate)
                             <button type="button" class="adm-btn adm-btn-secondary" @click="askMove([detail.id])"><x-admin.icon name="folder-move" class="h-4 w-4" /> 移动到…</button>
+                            @endif
                         </div>
                     </div>
                 </template>

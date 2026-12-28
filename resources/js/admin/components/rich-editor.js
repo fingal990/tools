@@ -12,7 +12,7 @@ const loadTipTap = () => Promise.all([
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
 
 export default function (Alpine) {
-    Alpine.data('adminRichEditor', ({ uploadUrl, pickerId, placeholder = '' }) => {
+    Alpine.data('adminRichEditor', ({ uploadUrl, pickerId, placeholder = '', canUpload = true }) => {
         // 编辑器实例不放进 Alpine 的响应式数据里（Proxy 会破坏 ProseMirror）
         let editor = null;
 
@@ -20,6 +20,8 @@ export default function (Alpine) {
             pickerId,
             open: false,
             source: false,
+            // 放在 disabled 的 fieldset 里（只读编辑页）时不能编辑
+            readonly: false,
             uploading: 0,
             state: {},
             html: '',
@@ -27,12 +29,14 @@ export default function (Alpine) {
             async init() {
                 const textarea = this.$refs.input;
                 this.html = textarea.value;
+                this.readonly = Boolean(this.$el.closest('fieldset:disabled'));
 
                 const [{ Editor }, { default: StarterKit }, { default: Image }, { default: Placeholder }] = await loadTipTap();
 
                 editor = new Editor({
                     element: this.$refs.editor,
                     content: textarea.value,
+                    editable: !this.readonly,
                     extensions: [
                         StarterKit.configure({
                             heading: { levels: [2, 3, 4] },
@@ -163,6 +167,12 @@ export default function (Alpine) {
             /* 粘贴、拖入或点"上传图片"选择的文件 */
             handleFiles(fileList) {
                 const files = Array.from(fileList || []).filter((f) => IMAGE_TYPES.includes(f.type));
+
+                if (files.length && (!canUpload || this.readonly)) {
+                    window.adminToast('你的角色没有上传文件的权限。', 'warning');
+
+                    return true;
+                }
 
                 if (files.length === 0) {
                     return false;

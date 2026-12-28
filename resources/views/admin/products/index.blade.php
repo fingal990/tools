@@ -1,4 +1,10 @@
 @use('App\Support\Money')
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\Product::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\Product::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="商品管理">
     <div class="w-full space-y-6">
         <x-admin.page-header title="商品管理" description="新建、编辑和上下架商品。打开商品后在全屏编辑页里完成全部资料。">
@@ -47,10 +53,14 @@
         <div x-data="adminBulk(@js($products->pluck('id')))">
             <x-admin.table :paginator="$products" empty="没有符合条件的商品">
                 <x-slot:toolbar>
-                    <x-admin.bulk-bar :delete="route('admin.products.bulk-destroy')" label="个商品" confirm="已下单的订单不受影响。" />
+                    @if ($canBulk)
+                    <x-admin.bulk-bar :delete="$canDelete ? route('admin.products.bulk-destroy') : null" label="个商品" confirm="已下单的订单不受影响。" />
+                    @endif
                 </x-slot:toolbar>
                 <x-slot:head>
-                    <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @if ($canBulk)
+                        <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @endif
                     <th><x-admin.sort-link column="name" label="商品" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="price" label="价格" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="stock" label="库存" :current="$sort" /></th>
@@ -65,7 +75,9 @@
                         $stockTone = $stock <= 0 ? 'danger' : ($stock <= $threshold ? 'warning' : 'success');
                     @endphp
                     <tr>
-                        <td><input type="checkbox" x-model.number="selected" value="{{ $product->id }}" aria-label="选择 {{ $product->name }}"></td>
+                        @if ($canBulk)
+                            <td><input type="checkbox" x-model.number="selected" value="{{ $product->id }}" aria-label="选择 {{ $product->name }}"></td>
+                        @endif
                         <td>
                             <a href="{{ route('admin.products.edit', $product) }}" class="flex items-center gap-3">
                                 <span class="adm-checker flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
@@ -95,13 +107,15 @@
                                 <span class="block text-[10px] text-slate-400">{{ $product->variants->count() }} 个规格</span>
                             @endif
                         </td>
-                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'上架 '.$product->name" /></td>
-                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选 '.$product->name" /></td>
+                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'上架 '.$product->name" :disabled="! $canUpdate" /></td>
+                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选 '.$product->name" :disabled="! $canUpdate" /></td>
                         <td class="text-slate-500">{{ $product->updated_at?->format('Y-m-d H:i') }}</td>
                         <td>
                             <div class="flex items-center justify-end gap-1">
-                                <a href="{{ route('admin.products.edit', $product) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                                <x-admin.delete-button :action="route('admin.products.destroy', $product)" title="删除商品" :message="'删除「'.$product->name.'」。已下单的订单不受影响。'" />
+                                <x-admin.edit-link :href="route('admin.products.edit', $product)" :editable="$canUpdate" />
+                                @if ($canDelete)
+                                    <x-admin.delete-button :action="route('admin.products.destroy', $product)" title="删除商品" :message="'删除「'.$product->name.'」。已下单的订单不受影响。'" />
+                                @endif
                             </div>
                         </td>
                     </tr>

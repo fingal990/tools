@@ -6,8 +6,8 @@
     checks：完成度清单 [['label' => '主图', 'section' => 'media', 'fields' => ['images[]']], ...]。
     插槽：默认插槽是表单内容（放在 <form id="$formId"> 之外由调用方包好）；aside 右侧栏；actions 保存按钮前的按钮。
 --}}
-@props(['title', 'subtitle' => null, 'closeUrl', 'formId', 'sections' => [], 'checks' => [], 'saveText' => '保存'])
-<div x-data="adminStudio({ sections: @js($sections), checks: @js($checks), closeUrl: @js($closeUrl), formId: @js($formId) })"
+@props(['title', 'subtitle' => null, 'closeUrl', 'formId', 'sections' => [], 'checks' => [], 'saveText' => '保存', 'readonly' => false])
+<div x-data="adminStudio({ sections: @js($sections), checks: @js($checks), closeUrl: @js($closeUrl), formId: @js($formId), readonly: @js((bool) $readonly) })"
      class="adm-studio fixed inset-y-0 right-0 z-[60] flex flex-col border-l border-slate-200 bg-slate-100 shadow-2xl">
 
     <div class="flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 sm:px-6">
@@ -22,9 +22,13 @@
             <div class="min-w-0">
                 <h2 class="truncate text-[15px] font-extrabold text-slate-900">{{ $title }}</h2>
                 <p class="truncate text-[11px]">
-                    <span x-show="saving" class="font-semibold text-sky-600">正在保存…</span>
-                    <span x-show="!saving && dirty" x-cloak class="font-semibold text-amber-600">● 有未保存的修改</span>
-                    <span x-show="!saving && !dirty" class="font-semibold text-emerald-600">✓ 已保存</span>
+                    @if ($readonly)
+                        <span class="font-semibold text-amber-600">只读</span>
+                    @else
+                        <span x-show="saving" class="font-semibold text-sky-600">正在保存…</span>
+                        <span x-show="!saving && dirty" x-cloak class="font-semibold text-amber-600">● 有未保存的修改</span>
+                        <span x-show="!saving && !dirty" class="font-semibold text-emerald-600">✓ 已保存</span>
+                    @endif
                     @if ($subtitle)
                         <span class="text-slate-400"> · {{ $subtitle }}</span>
                     @endif
@@ -44,10 +48,12 @@
         <div class="flex shrink-0 items-center gap-2">
             <button type="button" @click="close()" class="hidden px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 sm:inline-flex">取消</button>
             {{ $actions ?? '' }}
-            <button type="button" @click="save()" :disabled="saving" class="adm-btn adm-btn-primary px-5">
-                <span x-text="saving ? '正在保存…' : @js($saveText)">{{ $saveText }}</span>
-                <span class="hidden rounded border border-white/30 px-1 font-mono text-[10px] opacity-70 lg:inline">⌘S</span>
-            </button>
+            @unless ($readonly)
+                <button type="button" @click="save()" :disabled="saving" class="adm-btn adm-btn-primary px-5">
+                    <span x-text="saving ? '正在保存…' : @js($saveText)">{{ $saveText }}</span>
+                    <span class="hidden rounded border border-white/30 px-1 font-mono text-[10px] opacity-70 lg:inline">⌘S</span>
+                </button>
+            @endunless
         </div>
     </div>
 
@@ -71,7 +77,12 @@
             </nav>
 
             <div @class(['col-span-12 min-w-0 space-y-6 lg:col-span-10', 'xl:col-span-7' => isset($aside), 'xl:col-span-10' => ! isset($aside)])>
-                {{ $slot }}
+                @if ($readonly)
+                    <x-admin.readonly-notice />
+                @endif
+                <fieldset @disabled($readonly) class="min-w-0 space-y-6">
+                    {{ $slot }}
+                </fieldset>
             </div>
 
             @isset($aside)

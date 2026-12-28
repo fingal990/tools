@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
- * 仪表盘：每个区块按权限显示（销售数据 ViewReports，待发货 FulfillOrders，商品 ManageCatalog）。
+ * 仪表盘：每个区块按权限显示（销售数据 reports.view，待发货 orders.view + orders.ship，商品 products.view）。
  */
 class DashboardController extends AdminController
 {
@@ -29,7 +29,8 @@ class DashboardController extends AdminController
 
         $can = [
             'reports' => $admin->hasPermission(AdminPermission::ReportsView),
-            'fulfill' => $admin->hasPermission(AdminPermission::OrdersShip),
+            'fulfill' => $admin->hasPermission(AdminPermission::OrdersView) && $admin->hasPermission(AdminPermission::OrdersShip),
+            'reviews' => $admin->hasPermission(AdminPermission::ReviewsView),
             'catalog' => $admin->hasPermission(AdminPermission::ProductsView),
         ];
 
@@ -37,7 +38,7 @@ class DashboardController extends AdminController
             'admin' => $admin,
             'can' => $can,
             'toShipCount' => $can['fulfill'] || $admin->hasPermission(AdminPermission::OrdersView) ? Order::query()->where('status', OrderStatus::Paid)->count() : 0,
-            'pendingReviews' => $can['catalog'] ? ProductReview::query()->where('status', ReviewStatus::Pending)->count() : 0,
+            'pendingReviews' => $can['reviews'] ? ProductReview::query()->where('status', ReviewStatus::Pending)->count() : 0,
             'kpis' => $can['reports'] ? $this->kpis($report) : [],
             'chart' => $can['reports'] ? $this->chart($report) : null,
             'toShip' => $can['fulfill'] ? Order::query()->where('status', OrderStatus::Paid)->orderBy('paid_at')->limit(5)->get() : collect(),

@@ -1,3 +1,9 @@
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\Brand::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\Brand::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="品牌管理">
     <div class="w-full space-y-6">
         <x-admin.page-header title="品牌管理" description="品牌显示在商品详情页，顾客可以按品牌筛选。">
@@ -19,10 +25,14 @@
         <div x-data="adminBulk(@js($brands->pluck('id')))">
             <x-admin.table :paginator="$brands" empty="还没有品牌">
                 <x-slot:toolbar>
-                    <x-admin.bulk-bar :delete="route('admin.brands.bulk-destroy')" label="个品牌" confirm="原来属于这些品牌的商品不受影响。" />
+                    @if ($canBulk)
+                    <x-admin.bulk-bar :delete="$canDelete ? route('admin.brands.bulk-destroy') : null" label="个品牌" confirm="原来属于这些品牌的商品不受影响。" />
+                    @endif
                 </x-slot:toolbar>
                 <x-slot:head>
-                    <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @if ($canBulk)
+                        <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @endif
                     <th><x-admin.sort-link column="name" label="品牌" :current="$sort" /></th>
                     <th>URL 别名</th>
                     <th class="text-right"><x-admin.sort-link column="products" label="商品数" :current="$sort" /></th>
@@ -31,7 +41,9 @@
                 </x-slot:head>
                 @foreach ($brands as $brand)
                     <tr>
-                        <td><input type="checkbox" x-model.number="selected" value="{{ $brand->id }}" aria-label="选择 {{ $brand->name }}"></td>
+                        @if ($canBulk)
+                            <td><input type="checkbox" x-model.number="selected" value="{{ $brand->id }}" aria-label="选择 {{ $brand->name }}"></td>
+                        @endif
                         <td>
                             <a href="{{ route('admin.brands.edit', $brand) }}" class="flex items-center gap-3">
                                 <span class="adm-checker flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
@@ -51,11 +63,13 @@
                         </td>
                         <td class="font-mono text-xs text-slate-500">{{ $brand->slug }}</td>
                         <td class="text-right font-mono">{{ $brand->products_count }}</td>
-                        <td><x-admin.toggle :url="route('admin.brands.toggle', $brand)" field="is_active" :checked="$brand->is_active" :label="'在前台显示 '.$brand->name" /></td>
+                        <td><x-admin.toggle :url="route('admin.brands.toggle', $brand)" field="is_active" :checked="$brand->is_active" :label="'在前台显示 '.$brand->name" :disabled="! $canUpdate" /></td>
                         <td>
                             <div class="flex items-center justify-end gap-1">
-                                <a href="{{ route('admin.brands.edit', $brand) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                                <x-admin.delete-button :action="route('admin.brands.destroy', $brand)" title="删除品牌" :message="'删除「'.$brand->name.'」。原来属于它的商品不受影响。'" />
+                                <x-admin.edit-link :href="route('admin.brands.edit', $brand)" :editable="$canUpdate" />
+                                @if ($canDelete)
+                                    <x-admin.delete-button :action="route('admin.brands.destroy', $brand)" title="删除品牌" :message="'删除「'.$brand->name.'」。原来属于它的商品不受影响。'" />
+                                @endif
                             </div>
                         </td>
                     </tr>

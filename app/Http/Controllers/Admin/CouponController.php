@@ -44,7 +44,7 @@ class CouponController extends AdminController
 
     public function edit(Coupon $coupon): View
     {
-        $this->authorize('update', $coupon);
+        $this->authorize('view', $coupon);
 
         return view('admin.coupons.form', ['coupon' => $coupon]);
     }

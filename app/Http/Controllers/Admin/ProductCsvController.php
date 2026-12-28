@@ -20,7 +20,7 @@ class ProductCsvController extends AdminController
 
     public function export(string $type, CatalogCsv $csv): StreamedResponse
     {
-        $this->authorize('viewAny', Product::class);
+        $this->authorize('export', Product::class);
         abort_unless(in_array($type, self::TYPES, true), 404);
 
         return response()->streamDownload(function () use ($type, $csv): void {
@@ -34,7 +34,7 @@ class ProductCsvController extends AdminController
 
     public function import(Request $request, CatalogCsv $csv): RedirectResponse
     {
-        $this->authorize('create', Product::class);
+        $this->authorize('import', Product::class);
 
         $data = $request->validateWithBag('import', [
             'type' => ['required', Rule::in(self::TYPES)],

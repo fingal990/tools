@@ -1,4 +1,7 @@
-@php($editing = $zone->exists)
+@php
+    $editing = $zone->exists;
+    $readonly = $zone->exists && ! auth('admin')->user()->can('update', $zone);
+@endphp
 <x-layouts.admin :title="$editing ? '编辑运费区域' : '新增运费区域'">
     <form method="POST" action="{{ $editing ? route('admin.shipping-zones.update', $zone) : route('admin.shipping-zones.store') }}" class="mx-auto w-full max-w-5xl space-y-6"
           x-data="{ restOfWorld: @js((bool) old('is_rest_of_world', $zone->is_rest_of_world)) }">
@@ -7,14 +10,23 @@
             @method('PUT')
         @endif
 
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
+
         <x-admin.page-header :title="$editing ? '编辑运费区域：'.$zone->name : '新增运费区域'" :back="route('admin.shipping-zones.index')">
             <x-slot:actions>
-                @if ($editing)
+                @if ($editing && auth('admin')->user()->can('delete', $zone))
                     <button type="submit" form="delete-zone" class="adm-btn adm-btn-secondary text-rose-600"><x-admin.icon name="trash" class="h-4 w-4" /> 删除</button>
                 @endif
-                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加运费区域' }}</button>
+                @unless ($readonly)
+                    <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加运费区域' }}</button>
+                @endunless
             </x-slot:actions>
         </x-admin.page-header>
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <x-admin.card title="配送区域">
             <div class="grid gap-5 sm:grid-cols-2">
@@ -64,11 +76,14 @@
 
         <div class="flex justify-end gap-2">
             <a href="{{ route('admin.shipping-zones.index') }}" class="adm-btn adm-btn-secondary">取消</a>
-            <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加运费区域' }}</button>
+            @unless ($readonly)
+                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加运费区域' }}</button>
+            @endunless
         </div>
+        </fieldset>
     </form>
 
-    @if ($editing)
+    @if ($editing && auth('admin')->user()->can('delete', $zone))
         <form id="delete-zone" method="POST" action="{{ route('admin.shipping-zones.destroy', $zone) }}" x-data
               x-confirm="{ title: '删除运费区域', message: '删除这个区域和它的全部配送方式。', danger: true }">
             @csrf

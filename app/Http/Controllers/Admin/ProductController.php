@@ -84,7 +84,7 @@ class ProductController extends AdminController
 
     public function edit(Product $product): View
     {
-        $this->authorize('update', $product);
+        $this->authorize('view', $product);
 
         return $this->studio($product->load(['variants', 'categories']));
     }

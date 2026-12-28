@@ -12,6 +12,7 @@ export default function (Alpine) {
         multiple: config.multiple ?? true,
         imagesOnly: config.imagesOnly ?? false,
         max: config.max ?? null,
+        canUpload: config.canUpload ?? true,
 
         folders: [],
         stats: {},
@@ -304,6 +305,12 @@ export default function (Alpine) {
 
         drop(event) {
             this.dragOver = false;
+
+            if (!this.canUpload) {
+                toast('你的角色没有上传文件的权限。', 'warning');
+
+                return;
+            }
             this.upload(event.dataTransfer.files);
         },
 

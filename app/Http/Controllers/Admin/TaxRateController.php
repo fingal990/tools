@@ -53,7 +53,7 @@ class TaxRateController extends AdminController
 
     public function edit(TaxRate $taxRate): View
     {
-        $this->authorize('update', $taxRate);
+        $this->authorize('view', $taxRate);
 
         return view('admin.tax-rates.form', ['rate' => $taxRate]);
     }
