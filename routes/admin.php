@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Middleware\EnsureAdminIsActive;
@@ -78,6 +79,12 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/brands/bulk-destroy', [BrandController::class, 'bulkDestroy'])->name('brands.bulk-destroy');
         Route::patch('/brands/{brand:id}/toggle', [BrandController::class, 'toggle'])->name('brands.toggle');
         Route::resource('brands', BrandController::class)->except('show')->scoped(['brand' => 'id']);
+
+        Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/reviews/bulk/{action}', [ReviewController::class, 'bulk'])->whereIn('action', ['approve', 'reject', 'delete'])->name('reviews.bulk');
+        Route::post('/reviews/{review}/approve', [ReviewController::class, 'approve'])->whereNumber('review')->name('reviews.approve');
+        Route::post('/reviews/{review}/reject', [ReviewController::class, 'reject'])->whereNumber('review')->name('reviews.reject');
+        Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->whereNumber('review')->name('reviews.destroy');
 
         // 内容管理：文件管理器和媒体库接口（图片选择器也用）
         Route::get('/file-manager', [MediaController::class, 'index'])->name('media.index');

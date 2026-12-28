@@ -24,4 +24,12 @@ class ProductReviewPolicy extends PermissionPolicy
     {
         return false;
     }
+
+    /**
+     * Approve or reject.
+     */
+    public function moderate(Admin $admin): bool
+    {
+        return $admin->hasPermission($this->permission());
+    }
 }
