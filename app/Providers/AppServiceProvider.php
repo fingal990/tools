@@ -15,7 +15,11 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,6 +31,27 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(StoreSettings::class);
         $this->app->scoped(Currencies::class);
         $this->app->scoped(Analytics::class);
+
+        // Rich text (product descriptions, pages) is filtered before it is shown.
+        // Same rules the Filament panel used, so existing content renders the same.
+        $this->app->singleton(HtmlSanitizerInterface::class, fn (): HtmlSanitizer => new HtmlSanitizer(
+            (new HtmlSanitizerConfig)
+                ->allowSafeElements()
+                ->allowRelativeLinks()
+                ->allowRelativeMedias()
+                ->dropAttribute('id', '*')
+                ->allowAttribute('class', allowedElements: '*')
+                ->allowAttribute('data-color', allowedElements: '*')
+                ->allowAttribute('data-cols', allowedElements: '*')
+                ->allowAttribute('data-col-span', allowedElements: '*')
+                ->allowAttribute('data-from-breakpoint', allowedElements: '*')
+                ->allowAttribute('data-id', allowedElements: '*')
+                ->allowAttribute('data-type', allowedElements: '*')
+                ->allowAttribute('style', allowedElements: '*')
+                ->allowAttribute('width', allowedElements: 'img')
+                ->allowAttribute('height', allowedElements: 'img')
+                ->withMaxInputLength(500000),
+        ));
     }
 
     /**
@@ -38,6 +63,8 @@ class AppServiceProvider extends ServiceProvider
         URL::forceHttps($this->app->isProduction());
 
         $this->app->make(StoreSettings::class)->applyToConfig();
+
+        Str::macro('sanitizeHtml', fn (string $html): string => app(HtmlSanitizerInterface::class)->sanitize($html));
 
         Password::defaults(fn () => $this->app->isProduction()
             ? Password::min(8)->letters()->numbers()->uncompromised()

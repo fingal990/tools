@@ -2,9 +2,7 @@
 
 namespace App\Enums;
 
-use Filament\Support\Contracts\HasLabel;
-
-enum CouponType: string implements HasLabel
+enum CouponType: string
 {
     case Percent = 'percent';
     case Fixed = 'fixed';

@@ -15,7 +15,7 @@ class SetStorefrontLocale
     {
         $adminPath = trim((string) config('shop.admin_path', 'admin'), '/');
 
-        if ($request->is($adminPath, "{$adminPath}/*", 'livewire-*', 'filament/*')) {
+        if ($request->is($adminPath, "{$adminPath}/*")) {
             return $next($request);
         }
 

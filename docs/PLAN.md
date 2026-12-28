@@ -37,7 +37,7 @@
 | 缓存、会话 | `file` 或 `database` 驱动 | 不依赖 Redis |
 | 队列 | `database` 驱动 + Cron | 每分钟运行 `schedule:run`,由它执行 `queue:work --stop-when-empty` |
 | 前台 | Blade + Tailwind CSS + Alpine.js | 服务端渲染,利于 SEO |
-| 后台 | Filament 5 | 快速生成 CRUD、表单、权限 |
+| 后台 | Blade + Tailwind 4 + Alpine(自建) | 控制器 + 策略做权限，界面参考 ziyuan CMS 后台 |
 | 搜索 | MySQL FULLTEXT | 2000 个商品足够,不需要 Meilisearch |
 | 图片 | Intervention Image(GD) | 上传时生成缩略图 |
 | 邮件 | SMTP(Mailgun / Amazon SES / 主机自带) | 订单确认、发货通知、找回密码 |
@@ -77,7 +77,7 @@ tools/                    仓库根目录 = Laravel 根目录
 │  │  ├─ Customer/
 │  │  ├─ Payment/         Stripe、PayPal 实现
 │  │  └─ Shipping/
-│  ├─ Filament/           后台
+│  ├─ Http/Controllers/Admin/  后台
 │  └─ Http/               前台控制器
 ├─ database/migrations/ seeders/
 ├─ resources/views/       前台 Blade 模板
@@ -100,7 +100,7 @@ tools/                    仓库根目录 = Laravel 根目录
 
 | 阶段 | 内容 | 预计 |
 |---|---|---|
-| M0 ✅ | Laravel 脚手架、Filament 后台、Tailwind、CI、代码规范、发布打包 | 已完成 |
+| M0 ✅ | Laravel 脚手架、后台、Tailwind、CI、代码规范、发布打包 | 已完成 |
 | M1 ✅ | 分类、品牌、商品、SKU 后台 + 前台列表/详情/搜索 | 已完成 |
 | M2 ✅ | 购物车、客户注册登录、地址簿 | 已完成 |
 | M3 ✅ | 结算、运费、税、Stripe、PayPal、订单邮件 | 已完成 |

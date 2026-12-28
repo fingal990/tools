@@ -56,20 +56,20 @@ SESSION_SECURE_COOKIE=true
 php artisan key:generate --force
 php artisan migrate --force
 php artisan storage:link
-php artisan make:filament-user      # 创建第一个后台管理员(角色为 Owner)
+php artisan admin:create           # 创建第一个后台管理员(角色为 Owner)
 php artisan db:seed --class=PageSeeder --force   # 隐私政策、服务条款等页面模板
 php artisan optimize
 ```
 
 ## 5. 运费、税和支付
 
-**运费区域**:先导入默认区域(美国、英国、欧盟、日韩、东南亚),再到后台 Shipping & tax → Shipping zones 按实际物流价格修改。默认价格只是示例。
+**运费区域**:先导入默认区域(美国、英国、欧盟、日韩、东南亚),再到后台 物流与税率 → 运费区域 按实际物流价格修改。默认价格只是示例。
 
 ```bash
 php artisan db:seed --class=ShippingZoneSeeder --force
 ```
 
-**税率**:后台 Shipping & tax → Tax rates。商品价格按不含税处理,税在结算时另加。是否需要收英国 VAT、欧盟 VAT(IOSS)或美国各州销售税,取决于你的注册情况,请向税务顾问确认后再填写。
+**税率**:后台 物流与税率 → 税率。商品价格按不含税处理,税在结算时另加。是否需要收英国 VAT、欧盟 VAT(IOSS)或美国各州销售税,取决于你的注册情况,请向税务顾问确认后再填写。
 
 **Stripe**(信用卡、Apple Pay、Google Pay):
 
@@ -103,3 +103,5 @@ php artisan optimize
 第一次升级到带多币种显示的版本后,运行一次 `php artisan currency:update-rates` 获取汇率;之后由 Cron 每天自动更新。
 
 第一次升级到带文件管理器的版本后,运行一次 `php artisan media:import`,把之前上传的商品、分类、品牌图片加入文件管理器(按原目录建立 Products、Categories、Brands 文件夹)。重复运行不会重复导入。
+
+第一次升级到自建后台(不再使用 Filament)的版本后:后台网址不变,但两步验证换了实现,旧的验证器绑定和恢复码会被清空。每位管理员下次登录时会被要求重新扫码绑定,并保存新的恢复码。

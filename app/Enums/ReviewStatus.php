@@ -2,10 +2,7 @@
 
 namespace App\Enums;
 
-use Filament\Support\Contracts\HasColor;
-use Filament\Support\Contracts\HasLabel;
-
-enum ReviewStatus: string implements HasColor, HasLabel
+enum ReviewStatus: string
 {
     case Pending = 'pending';
     case Approved = 'approved';

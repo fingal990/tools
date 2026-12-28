@@ -1,6 +1,6 @@
 # 商品 CSV 导入导出
 
-后台 Catalog → Products → **Import / export**。
+后台 商品目录 → 商品管理 → **导入 / 导出**。
 
 - 先点 **Export products** 下载现有商品,在 Excel 或 Google 表格里修改后,另存为 **CSV UTF-8** 再导入。
 - 按 **SKU** 匹配:已有的 SKU 会更新,新的 SKU 会创建商品。
