@@ -1,6 +1,14 @@
 <x-layouts.admin title="订单管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="订单管理" description="顾客在店铺结算后生成订单。已付款的订单在这里发货，取消或记录退款。" />
+        <x-admin.page-header title="订单管理" description="顾客在店铺结算后生成订单。已付款的订单在这里发货，取消或记录退款。">
+            <x-slot:actions>
+                @can('export', App\Models\Order::class)
+                    <a href="{{ route('admin.orders.export', request()->except('page')) }}" class="adm-btn adm-btn-secondary" title="按当前筛选导出">
+                        <x-admin.icon name="download" class="h-4 w-4 text-slate-400" /> 导出 CSV
+                    </a>
+                @endcan
+            </x-slot:actions>
+        </x-admin.page-header>
 
         <x-admin.tabs :tabs="$tabs" param="tab" />
 
