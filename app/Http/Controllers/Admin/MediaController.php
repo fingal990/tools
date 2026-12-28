@@ -157,6 +157,19 @@ class MediaController extends AdminController
     }
 
     /**
+     * 富文本编辑器里粘贴、拖入或上传的图片，统一放进根目录的 "Editor uploads" 文件夹。
+     */
+    public function editorUpload(Request $request, MediaLibrary $library): JsonResponse
+    {
+        $this->authorizeMedia();
+        $request->validate(['file' => ['required', MediaLibrary::uploadRule(true)]], [], ['file' => '图片']);
+
+        $folder = MediaFolder::query()->firstOrCreate(['parent_id' => null, 'name' => 'Editor uploads']);
+
+        return response()->json(['file' => self::fileJson($library->store($request->file('file'), $folder, $this->admin()))], 201);
+    }
+
+    /**
      * 只改显示名称，文件路径和外链不变，已经引用它的页面不受影响。
      */
     public function rename(Request $request, MediaFile $file, MediaLibrary $library): JsonResponse

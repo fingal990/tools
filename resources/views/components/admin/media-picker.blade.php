@@ -64,17 +64,7 @@
         @endif
 
         @if ($canBrowse)
-            <template x-teleport="body">
-                <div x-show="open" x-cloak class="adm-overlay fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm" @keydown.escape.window="open = false" role="dialog" aria-modal="true">
-                    <div class="flex h-[85vh] w-full max-w-6xl flex-col rounded-2xl border border-slate-200 bg-slate-100 shadow-2xl" @click.outside="open = false">
-                        <div class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
-                            <h3 class="text-[15px] font-extrabold text-slate-900">从文件管理器选择{{ $label ? '：'.$label : '' }}</h3>
-                            <button type="button" class="adm-icon-btn" @click="open = false" aria-label="关闭"><x-admin.icon name="x" class="h-4 w-4" /></button>
-                        </div>
-                        <x-admin.media-library mode="picker" :field="$pickerId" :multiple="$multiple" :images-only="$imagesOnly" :max="$max" class="min-h-0 flex-1 p-4" />
-                    </div>
-                </div>
-            </template>
+            <x-admin.media-modal :id="$pickerId" :title="'从文件管理器选择'.($label ? '：'.$label : '')" :multiple="$multiple" :images-only="$imagesOnly" :max="$max" />
         @endif
     </div>
 </x-admin.field>

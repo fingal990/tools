@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\TaxRateController;
@@ -80,11 +81,15 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
             Route::delete('/folders/{folder}', 'destroyFolder')->whereNumber('folder')->name('folders.destroy');
             Route::get('/files', 'files')->name('files');
             Route::post('/files', 'upload')->middleware('throttle:30,1')->name('files.upload');
+            Route::post('/editor-upload', 'editorUpload')->middleware('throttle:60,1')->name('editor-upload');
             Route::post('/files/move', 'move')->name('files.move');
             Route::post('/files/delete', 'destroy')->name('files.destroy');
             Route::get('/files/{file}', 'show')->whereNumber('file')->name('files.show');
             Route::patch('/files/{file}', 'rename')->whereNumber('file')->name('files.rename');
         });
+
+        Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
+        Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
 
         // 营销推广
         Route::resource('coupons', CouponController::class)->except('show');
