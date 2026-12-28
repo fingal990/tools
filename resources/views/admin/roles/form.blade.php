@@ -16,7 +16,11 @@
         @endif
 
         <x-admin.page-header :title="$title" :back="route('admin.roles.index')"
-                             :description="$editing ? '修改后，使用这个角色的 '.$role->admins()->count().' 个账号立即按新权限生效。' : '先填名称，再在下面的权限表里勾选这个角色能做的事。'">
+                             :description="match (true) {
+                                 $readonly => '有 '.$role->admins()->count().' 个账号使用这个角色。',
+                                 $editing => '修改后，使用这个角色的 '.$role->admins()->count().' 个账号立即按新权限生效。',
+                                 default => '先填名称，再在下面的权限表里勾选这个角色能做的事。',
+                             }">
             <x-slot:actions>
                 @unless ($readonly)
                     <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建角色' }}</button>
@@ -48,11 +52,11 @@
                         </div>
                     </x-admin.field>
                     <x-admin.textarea name="description" label="说明" :value="$role->description" rows="2" maxlength="500" wrapper-class="sm:col-span-2"
-                                      hint="写清楚这个角色负责什么，分配账号时会显示。" />
+                                      :hint="$readonly ? null : '写清楚这个角色负责什么，分配账号时会显示。'" />
                 </div>
             </x-admin.card>
 
-            <x-admin.card title="权限" description="每行一个模块。勾选新增、编辑、删除或特殊操作时会自动带上「查看」；取消「查看」会清空这一行。">
+            <x-admin.card title="权限" :description="$readonly ? '每行一个模块，勾选的是这个角色拥有的权限。' : '每行一个模块。勾选新增、编辑、删除或特殊操作时会自动带上「查看」；取消「查看」会清空这一行。'">
                 @if ($permissionError = $errors->first('permissions') ?: $errors->first('permissions.*'))
                     <p class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-[13px] font-semibold text-rose-700" role="alert">{{ $permissionError }}</p>
                 @endif
