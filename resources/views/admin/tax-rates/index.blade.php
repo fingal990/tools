@@ -1,0 +1,53 @@
+<x-layouts.admin title="税率">
+    <div class="w-full space-y-6">
+        <x-admin.page-header title="税率" description="按国家/地区（可细到州/省）设置税率。价格不含税，结算时按收货地址加税。">
+            <x-slot:actions>
+                @can('create', App\Models\TaxRate::class)
+                    <a href="{{ route('admin.tax-rates.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 新增税率</a>
+                @endcan
+            </x-slot:actions>
+        </x-admin.page-header>
+
+        <x-admin.filter-bar placeholder="搜索税种名称、国家或州/省…" />
+
+        <x-admin.table :paginator="$rates" empty="还没有税率" empty-hint="没有税率的国家/地区结算时不加税。">
+            <x-slot:head>
+                <th><x-admin.sort-link column="country" label="国家/地区" :current="$sort" /></th>
+                <th>州/省</th>
+                <th><x-admin.sort-link column="name" label="税种名称" :current="$sort" /></th>
+                <th><x-admin.sort-link column="rate" label="税率" :current="$sort" /></th>
+                <th>运费计税</th>
+                <th class="w-24 text-right">操作</th>
+            </x-slot:head>
+
+            @foreach ($rates as $rate)
+                <tr>
+                    <td>
+                        <div class="font-bold text-slate-800">{{ $countries[$rate->country_code] ?? $rate->country_code }}</div>
+                        <div class="font-mono text-[11px] text-slate-400">{{ $rate->country_code }}</div>
+                    </td>
+                    <td>{!! $rate->state ? e($rate->state) : '<span class="text-slate-400">全国统一</span>' !!}</td>
+                    <td class="font-semibold">{{ $rate->name }}</td>
+                    <td class="font-mono font-bold text-slate-900">{{ $rate->formattedRate() }}</td>
+                    <td>
+                        @if ($rate->applies_to_shipping)
+                            <x-admin.badge color="success">计税</x-admin.badge>
+                        @else
+                            <x-admin.badge>不计税</x-admin.badge>
+                        @endif
+                    </td>
+                    <td>
+                        <div class="flex items-center justify-end gap-1">
+                            @can('update', $rate)
+                                <a href="{{ route('admin.tax-rates.edit', $rate) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
+                            @endcan
+                            @can('delete', $rate)
+                                <x-admin.delete-button :action="route('admin.tax-rates.destroy', $rate)" title="删除税率" :message="'删除「'.$rate->name.'」后，该地区结算时不再加这项税。'" />
+                            @endcan
+                        </div>
+                    </td>
+                </tr>
+            @endforeach
+        </x-admin.table>
+    </div>
+</x-layouts.admin>
