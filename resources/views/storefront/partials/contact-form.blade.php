@@ -51,7 +51,7 @@
 
             @foreach ([['name', __('Your name'), 'text', 'name', 100, true], ['email', __('Email address'), 'email', 'email', 255, true]] as [$field, $label, $type, $autocomplete, $max, $required])
                 <div>
-                    <label for="contact-{{ $field }}" class="text-sm font-semibold text-slate-700">{{ $label }}</label>
+                    <label for="contact-{{ $field }}" class="block text-sm font-semibold text-slate-700">{{ $label }}</label>
                     <input id="contact-{{ $field }}" type="{{ $type }}" name="{{ $field }}" value="{{ old($field) }}" maxlength="{{ $max }}" autocomplete="{{ $autocomplete }}" @required($required)
                            class="{{ $inputClass }} {{ $fieldError($field) }}" @error($field) aria-invalid="true" aria-describedby="contact-{{ $field }}-error" @enderror>
                     @error($field)
@@ -61,16 +61,16 @@
             @endforeach
 
             <div class="sm:col-span-2">
-                <label for="contact-order" class="text-sm font-semibold text-slate-700">{{ __('Order number (optional)') }}</label>
+                <label for="contact-order" class="block text-sm font-semibold text-slate-700">{{ __('Order number (optional)') }}</label>
                 <input id="contact-order" type="text" name="order_number" value="{{ old('order_number') }}" maxlength="40"
-                       class="{{ $inputClass }} {{ $fieldError('order_number') }} sm:max-w-xs" @error('order_number') aria-invalid="true" @enderror>
+                       class="{{ $inputClass }} {{ $fieldError('order_number') }} block sm:max-w-xs" @error('order_number') aria-invalid="true" @enderror>
                 @error('order_number')
                     <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="sm:col-span-2">
-                <label for="contact-message" class="text-sm font-semibold text-slate-700">{{ __('Message') }}</label>
+                <label for="contact-message" class="block text-sm font-semibold text-slate-700">{{ __('Message') }}</label>
                 <textarea id="contact-message" name="message" rows="6" maxlength="5000" required
                           class="{{ $inputClass }} {{ $fieldError('message') }}" @error('message') aria-invalid="true" aria-describedby="contact-message-error" @enderror>{{ old('message') }}</textarea>
                 @error('message')

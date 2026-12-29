@@ -35,7 +35,8 @@
 - [ ] 后台 系统设置 → 店铺设置 填写店名、联系邮箱、电话、地址、新订单提醒邮箱
 - [ ] Shipping zones 换成实际物流价格,确认每个目标国家都能结算
 - [ ] Tax rates 按税务顾问意见设置(英国 VAT、欧盟 IOSS、美国各州销售税)
-- [ ] 运行 `php artisan db:seed --class=PageSeeder --force`,然后在 内容管理 → 页面管理 把模板里的 [方括号] 内容全部替换
+- [ ] 运行 `php artisan db:seed --class=PageSeeder --force`(或在 页面管理 点「一键生成」),然后在 内容管理 → 页面管理 把模板里的 [方括号] 内容全部替换(中文和 English 两个标签都要改)
+- [ ] 店铺设置 填写「联系邮箱」,在联系我们页面提交一条测试留言,确认收到邮件
 - [ ] Privacy Policy 和 Terms of Service 已经过专业人士审阅
 - [ ] 商品都有图片、价格、库存和重量(重量用于计算运费)。数量多时可用 CSV 批量导入,见 [CSV-IMPORT.md](CSV-IMPORT.md)
 - [ ] 运行 `php artisan currency:update-rates`,在 Store settings 选好要显示的参考币种

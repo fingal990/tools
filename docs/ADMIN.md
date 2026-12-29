@@ -39,6 +39,7 @@
   - 文件管理器 `media`：`upload` 上传；`update` 是重命名、移动和文件夹
   - 管理员账号 `admins`：`reset_2fa` 重置别人的两步验证
   - 博客文章 `blog_posts`、博客分类 `blog_categories`：只有增删改查
+  - 客户留言 `contact_messages`：查看、编辑（标记已处理 / 未处理）、删除；留言只由前台联系表单创建，没有新增
 - 有任何一项权限时自动带上同一模块的「查看」（`AdminPermission::normalize()`，保存角色时调用）。
 - 角色存在 `admin_roles`，`permissions` 是 JSON 数组。`is_system` 的超级管理员角色固定拥有全部权限，策略禁止修改和删除。`RolePreset` 只用来写入预设角色和在测试里取角色。
 - 策略继承 `PermissionPolicy`，只需实现 `module()`：`viewAny`/`view` → view，`create` → create，`update`（含列表开关）→ update，`delete`/`deleteAny`（含批量删除）→ delete。特殊操作写成策略里的方法，例如 `OrderPolicy::refund()`。
@@ -72,6 +73,14 @@
 6. `tests/Feature/Admin/RolesTest.php` 的 `pages()` 加页面。
 
 权限表（`x-admin.permission-matrix`）和角色卡片会自动显示新模块。
+
+## 独立页面和客户留言
+
+- `Page` 的 `footer_group`（`service` 客户服务 / `company` 关于我们 / `legal` 政策条款，见 `Page::FOOTER_GROUPS`）决定页脚分栏，`show_in_header` 加到顶部导航，`template`（`default` / `contact`）为 `contact` 时页面下方显示留言表单（`storefront/partials/contact-form.blade.php`）。
+- 前台页脚、顶部导航、政策链接都来自 `Page::menus()`：一次查询所有已发布页面，缓存在 `Page::MENU_CACHE_KEY`，页面保存或删除时清除。`Page::urlFor()` 和 `Page::policyLinks()` 也走这个缓存。商品页和结算页用 `<x-policy-links />` 显示配送说明、退货退款、支付方式。
+- 预设页面在 `App\Support\PagePresets`（网址别名、中英文标题、分栏、模板），内容是 `database/seeders/pages/{slug}.html` 和 `{slug}.zh.html`。`PageSeeder` 创建已发布的页面；后台「一键生成」（`admin.pages.presets`，需要 `pages.create`）创建草稿。两者都只补缺少的，不覆盖已有页面。
+- 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到店铺设置的联系邮箱（没有时用新订单通知邮箱），回复地址是顾客邮箱。
+- 后台客户留言：`Admin\ContactMessageController`，菜单角标是未处理数量。留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
 
 ## 博客
 

@@ -6,7 +6,7 @@
 @endphp
 <x-layouts.admin title="页面管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="页面管理" description="关于我们、隐私政策、配送与退换货说明等独立页面。打开“页脚显示”后会出现在店铺页脚。">
+        <x-admin.page-header title="页面管理" description="关于我们、联系我们、配送说明、退货退款、支付方式、隐私政策等独立页面。可以选择显示在页脚的哪一栏，或加到顶部导航。">
             <x-slot:actions>
                 @can('create', App\Models\Page::class)
                     <a href="{{ route('admin.pages.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 新建页面</a>

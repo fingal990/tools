@@ -20,7 +20,7 @@ php artisan migrate
 php artisan admin:create         # 创建后台管理员(Owner)
 php artisan db:seed --class=DemoCatalogSeeder   # 可选:生成演示商品
 php artisan db:seed --class=ShippingZoneSeeder  # 默认运费区域
-php artisan db:seed --class=PageSeeder          # 隐私政策等页面模板
+php artisan db:seed --class=PageSeeder          # 关于我们、联系我们、配送、退货、支付、隐私、条款 7 个页面模板
 php artisan storage:link         # 让上传的图片可以访问
 npm install
 composer run dev                 # 同时启动 PHP 服务和 Vite
@@ -45,6 +45,12 @@ composer run dev                 # 同时启动 PHP 服务和 Vite
 本地开发时可以在 `.env` 里设 `ADMIN_REQUIRE_MFA=false`,跳过后台两步验证。
 
 没有 Stripe/PayPal 账户时,在 `.env` 里设 `PAYMENT_FAKE_ENABLED=true`,结算时会出现一个不扣款的测试支付方式。
+
+### 独立页面与客户留言
+
+后台 内容管理 → 页面管理 维护关于我们、联系我们、配送说明、退货退款、支付方式、隐私政策、服务条款等页面(中英文)。每个页面可以选择显示在页脚的哪一栏(客户服务 / 关于我们 / 政策条款)或加到顶部导航。缺少常用页面时,列表顶部有「一键生成」按钮,生成带 [方括号] 占位文字的草稿模板。
+
+页面模板选「联系我们」时,页面下方显示留言表单和店铺联系方式。留言保存在 销售管理 → 客户留言,同时发邮件到店铺设置的「联系邮箱」(没填时发到「新订单通知邮箱」),直接回复邮件就是回复顾客。商品页和结算页会自动链接已发布的配送说明、退货退款和支付方式页面。
 
 ### 博客
 
