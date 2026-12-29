@@ -10,6 +10,7 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ContactMessage;
 use App\Models\Coupon;
 use App\Models\MediaFile;
 use App\Models\Order;
@@ -79,6 +80,10 @@ class Navigation
                     'badge' => fn (): int => Order::query()->where('status', OrderStatus::Paid)->count(),
                 ],
                 ['label' => '客户管理', 'icon' => 'users', 'route' => 'admin.customers.index', 'active' => 'admin.customers.*', 'can' => $can('viewAny', User::class)],
+                [
+                    'label' => '客户留言', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
+                    'badge' => fn (): int => ContactMessage::query()->unhandled()->count(),
+                ],
             ],
             '商品目录' => [
                 ['label' => '商品管理', 'icon' => 'bag', 'route' => 'admin.products.index', 'active' => 'admin.products.*', 'can' => $can('viewAny', Product::class)],
