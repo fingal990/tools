@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Payments\FakePaymentController;
 use App\Http\Controllers\Payments\PayPalPaymentController;
 use App\Http\Controllers\Payments\StripePaymentController;
+use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CategoryController;
 use App\Http\Controllers\Storefront\CheckoutController;
@@ -34,6 +35,11 @@ Route::post('/locale', LocaleController::class)->name('locale');
 Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/pages/{page}', [PageController::class, 'show'])->name('pages.show');
+
+// Blog. The category route must come before /blog/{post}.
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/category/{category}', [BlogController::class, 'category'])->name('blog.category');
+Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/wishlist/sign-in/{product}', [WishlistController::class, 'signIn'])->name('wishlist.sign-in');
 
 // Search engines

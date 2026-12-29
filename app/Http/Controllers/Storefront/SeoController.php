@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
@@ -23,6 +25,8 @@ class SeoController extends Controller
             'categories' => Category::query()->active()->get(['slug', 'updated_at']),
             'products' => Product::query()->active()->get(['slug', 'updated_at']),
             'pages' => Page::query()->published()->get(['slug', 'updated_at']),
+            'blogCategories' => BlogCategory::query()->active()->get(['slug', 'updated_at']),
+            'blogPosts' => BlogPost::query()->published()->latest('published_at')->get(['slug', 'updated_at']),
         ])->render());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
