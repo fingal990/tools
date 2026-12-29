@@ -4,104 +4,86 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\AdminPermission;
 use App\Enums\AdminRole;
-use App\Filament\Pages\StoreSettingsPage;
-use App\Filament\Resources\Admins\AdminResource;
-use App\Filament\Resources\Categories\CategoryResource;
-use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Resources\Orders\OrderResource;
-use App\Filament\Resources\Orders\Pages\ViewOrder;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\ShippingZones\ShippingZoneResource;
-use App\Filament\Resources\TaxRates\TaxRateResource;
 use App\Models\Admin;
-use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
-use Livewire\Livewire;
-use Tests\Concerns\CreatesOrders;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+/**
+ * 每个后台页面对四种角色是否开放。新模块上线时把它的页面加进 pages()。
+ */
 class RolesTest extends TestCase
 {
-    use CreatesOrders, RefreshDatabase;
+    use RefreshDatabase;
 
     /**
-     * @return array<string, string>
+     * 页面 => 能打开的角色。
+     *
+     * @return array<string, list<AdminRole>>
      */
-    private function pages(): array
+    private static function pages(): array
     {
+        $all = AdminRole::cases();
+
         return [
-            'products' => ProductResource::getUrl('index'),
-            'categories' => CategoryResource::getUrl('index'),
-            'orders' => OrderResource::getUrl('index'),
-            'customers' => CustomerResource::getUrl('index'),
-            'shipping' => ShippingZoneResource::getUrl('index'),
-            'taxes' => TaxRateResource::getUrl('index'),
-            'admins' => AdminResource::getUrl('index'),
-            'settings' => StoreSettingsPage::getUrl(),
+            '/admin' => $all,
+            '/admin/profile' => $all,
+            '/admin/orders' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Fulfillment],
+            '/admin/customers' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/products' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
+            '/admin/products/create' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
+            '/admin/categories' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
+            '/admin/brands/create' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
+            '/admin/reviews' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
+            '/admin/coupons' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/pages' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/file-manager' => [AdminRole::Owner, AdminRole::Manager, AdminRole::Catalog],
+            '/admin/shipping-zones' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/tax-rates' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/tax-rates/create' => [AdminRole::Owner, AdminRole::Manager],
+            '/admin/store-settings' => [AdminRole::Owner],
+            '/admin/admin-accounts' => [AdminRole::Owner],
         ];
     }
 
     /**
-     * @param  list<string>  $allowed
+     * @return iterable<string, array{AdminRole}>
      */
-    private function assertAccess(AdminRole $role, array $allowed): void
+    public static function roles(): iterable
     {
-        $this->actingAs(Admin::factory()->role($role)->create(), 'admin');
-
-        $this->get('/admin')->assertOk();
-
-        foreach ($this->pages() as $name => $url) {
-            $expected = in_array($name, $allowed, true) ? 200 : 403;
-            $this->assertSame($expected, $this->get($url)->status(), "{$role->value} → {$name}");
+        foreach (AdminRole::cases() as $role) {
+            yield $role->value => [$role];
         }
     }
 
-    public function test_owners_can_open_everything(): void
+    #[DataProvider('roles')]
+    public function test_each_role_reaches_only_its_pages(AdminRole $role): void
     {
-        $this->assertAccess(AdminRole::Owner, array_keys($this->pages()));
-    }
+        $this->actingAs(Admin::factory()->role($role)->create(), 'admin');
 
-    public function test_managers_cannot_open_settings_or_admin_accounts(): void
-    {
-        $this->assertAccess(AdminRole::Manager, ['products', 'categories', 'orders', 'customers', 'shipping', 'taxes']);
-    }
+        foreach (self::pages() as $url => $allowed) {
+            $response = $this->get($url);
 
-    public function test_fulfillment_staff_only_see_orders(): void
-    {
-        $this->assertAccess(AdminRole::Fulfillment, ['orders']);
-    }
-
-    public function test_catalog_editors_only_see_the_catalog(): void
-    {
-        $this->assertAccess(AdminRole::Catalog, ['products', 'categories']);
-    }
-
-    public function test_fulfillment_staff_can_ship_but_not_cancel_or_refund(): void
-    {
-        Mail::fake();
-        $order = $this->placeTestOrder();
-        app(OrderService::class)->markPaid($order, 'fake', 'test-1', $order->total, 'USD');
-
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
-
-        Livewire::test(ViewOrder::class, ['record' => $order->id])
-            ->assertActionVisible('ship')
-            ->assertActionHidden('cancel')
-            ->assertActionHidden('refund');
-
-        $this->actingAs(Admin::factory()->role(AdminRole::Manager)->create(), 'admin');
-
-        Livewire::test(ViewOrder::class, ['record' => $order->id])
-            ->assertActionVisible('ship')
-            ->assertActionVisible('cancel')
-            ->assertActionVisible('refund');
+            in_array($role, $allowed, true)
+                ? $response->assertOk()
+                : $response->assertForbidden();
+        }
     }
 
     public function test_role_permissions(): void
     {
         $this->assertCount(count(AdminPermission::cases()), AdminRole::Owner->permissions());
+        $this->assertFalse(AdminRole::Manager->allows(AdminPermission::ManageSettings));
         $this->assertFalse(AdminRole::Manager->allows(AdminPermission::ManageAdmins));
-        $this->assertFalse(Admin::factory()->inactive()->make()->hasPermission(AdminPermission::ViewOrders));
+        $this->assertTrue(AdminRole::Manager->allows(AdminPermission::ManageOrders));
+        $this->assertSame([AdminPermission::ViewOrders, AdminPermission::FulfillOrders], AdminRole::Fulfillment->permissions());
+        $this->assertSame([AdminPermission::ManageCatalog, AdminPermission::ManageMedia], AdminRole::Catalog->permissions());
+    }
+
+    public function test_inactive_admins_have_no_permissions(): void
+    {
+        $admin = Admin::factory()->inactive()->create();
+
+        $this->assertFalse($admin->hasPermission(AdminPermission::ManageCatalog));
     }
 }

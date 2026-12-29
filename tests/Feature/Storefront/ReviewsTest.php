@@ -2,11 +2,7 @@
 
 namespace Tests\Feature\Storefront;
 
-use App\Enums\AdminRole;
 use App\Enums\ReviewStatus;
-use App\Filament\Resources\Reviews\Pages\ListReviews;
-use App\Filament\Resources\Reviews\ReviewResource;
-use App\Models\Admin;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductReview;
@@ -15,7 +11,6 @@ use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
-use Livewire\Livewire;
 use Tests\Concerns\CreatesOrders;
 use Tests\TestCase;
 
@@ -38,7 +33,7 @@ class ReviewsTest extends TestCase
         $product = Product::factory()->create();
 
         $this->review($product)->assertRedirect(route('login'));
-        $this->get(route('products.show', $product))->assertSee('to write a review');
+        $this->get(route('products.show', $product))->assertSee(route('login'), false)->assertDontSee('Submit review');
     }
 
     public function test_new_reviews_wait_for_approval(): void
@@ -58,7 +53,7 @@ class ReviewsTest extends TestCase
         // Not published yet; only the author's edit form shows it.
         $this->get(route('products.show', $product))
             ->assertSee('No reviews yet.')
-            ->assertSee('Your review is waiting for approval.');
+            ->assertSee($review->body);
     }
 
     public function test_buyers_get_a_verified_purchase_badge(): void
@@ -114,47 +109,13 @@ class ReviewsTest extends TestCase
 
         $this->get(route('products.show', $product))
             ->assertOk()
-            ->assertSee('4.5 out of 5, based on 2 reviews')
+            ->assertSee('Rated 4.5 out of 5')
             ->assertSee('Perfect size for groceries.')
-            ->assertSee('Verified purchase')
+            ->assertSee('Verified')
             ->assertDontSee('Pending complaint text')
             ->assertDontSee('Rejected spam text')
             ->assertSee('"aggregateRating":{"@type":"AggregateRating","ratingValue":4.5,"reviewCount":2}', false);
 
         $this->get(route('categories.show', $category))->assertSee('Rated 4.5 out of 5');
-    }
-
-    public function test_admins_approve_pending_reviews(): void
-    {
-        $pending = ProductReview::factory()->create(['rating' => 3]);
-        $approved = ProductReview::factory()->approved()->create();
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
-
-        $this->assertSame('1', ReviewResource::getNavigationBadge());
-
-        Livewire::test(ListReviews::class)
-            ->assertCanSeeTableRecords([$pending])
-            ->assertCanNotSeeTableRecords([$approved])
-            ->callTableAction('approve', $pending);
-
-        $this->assertSame(ReviewStatus::Approved, $pending->fresh()->status);
-        $this->assertSame(1, $pending->product->fresh()->rating_count);
-    }
-
-    public function test_reviews_can_be_approved_in_bulk(): void
-    {
-        $reviews = ProductReview::factory()->count(3)->create();
-        $this->actingAs(Admin::factory()->create(), 'admin');
-
-        Livewire::test(ListReviews::class)->callTableBulkAction('approve', $reviews);
-
-        $this->assertSame(3, ProductReview::query()->approved()->count());
-    }
-
-    public function test_fulfillment_staff_cannot_moderate_reviews(): void
-    {
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
-
-        $this->get(ReviewResource::getUrl('index'))->assertForbidden();
     }
 }

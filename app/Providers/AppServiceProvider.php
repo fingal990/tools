@@ -2,27 +2,24 @@
 
 namespace App\Providers;
 
-use App\Filament\RichEditor\MediaLibraryPlugin;
-use App\Models\Admin;
 use App\Models\Category;
-use App\Models\MediaFile;
-use App\Models\MediaFolder;
 use App\Models\Page;
 use App\Models\User;
 use App\Services\CartService;
-use App\Services\Media\MediaLibrary;
 use App\Support\Analytics;
 use App\Support\Currencies;
 use App\Support\StoreSettings;
-use Filament\Forms\Components\RichEditor;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,6 +31,27 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(StoreSettings::class);
         $this->app->scoped(Currencies::class);
         $this->app->scoped(Analytics::class);
+
+        // Rich text (product descriptions, pages) is filtered before it is shown.
+        // Same rules the Filament panel used, so existing content renders the same.
+        $this->app->singleton(HtmlSanitizerInterface::class, fn (): HtmlSanitizer => new HtmlSanitizer(
+            (new HtmlSanitizerConfig)
+                ->allowSafeElements()
+                ->allowRelativeLinks()
+                ->allowRelativeMedias()
+                ->dropAttribute('id', '*')
+                ->allowAttribute('class', allowedElements: '*')
+                ->allowAttribute('data-color', allowedElements: '*')
+                ->allowAttribute('data-cols', allowedElements: '*')
+                ->allowAttribute('data-col-span', allowedElements: '*')
+                ->allowAttribute('data-from-breakpoint', allowedElements: '*')
+                ->allowAttribute('data-id', allowedElements: '*')
+                ->allowAttribute('data-type', allowedElements: '*')
+                ->allowAttribute('style', allowedElements: '*')
+                ->allowAttribute('width', allowedElements: 'img')
+                ->allowAttribute('height', allowedElements: 'img')
+                ->withMaxInputLength(500000),
+        ));
     }
 
     /**
@@ -46,26 +64,11 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->make(StoreSettings::class)->applyToConfig();
 
+        Str::macro('sanitizeHtml', fn (string $html): string => app(HtmlSanitizerInterface::class)->sanitize($html));
+
         Password::defaults(fn () => $this->app->isProduction()
             ? Password::min(8)->letters()->numbers()->uncompromised()
             : Password::min(8));
-
-        // Every rich editor (product descriptions, pages) stores uploaded images in
-        // the shared file manager and can insert images from it.
-        RichEditor::configureUsing(function (RichEditor $editor): void {
-            $editor
-                ->fileAttachmentsDisk(MediaFile::DISK)
-                ->fileAttachmentsVisibility('public')
-                ->fileAttachmentsAcceptedFileTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'])
-                ->fileAttachmentsMaxSize(MediaLibrary::MAX_KILOBYTES)
-                ->saveUploadedFileAttachmentUsing(function (TemporaryUploadedFile $file): string {
-                    $admin = auth('admin')->user();
-                    $folder = MediaFolder::query()->firstOrCreate(['parent_id' => null, 'name' => 'Editor uploads']);
-
-                    return app(MediaLibrary::class)->store($file, $folder, $admin instanceof Admin ? $admin : null)->path;
-                })
-                ->plugins([MediaLibraryPlugin::make()]);
-        });
 
         // Keep what a guest put in the cart when they sign in.
         Event::listen(function (Login $event): void {

@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AdminLoginRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+class LoginController extends Controller
+{
+    public function create(): View
+    {
+        return view('admin.auth.login');
+    }
+
+    public function store(AdminLoginRequest $request): RedirectResponse
+    {
+        $admin = $request->authenticate();
+
+        Auth::guard('admin')->login($admin, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        // 原来要打开的页面（url.intended）保留到通过两步验证之后。
+        if ($admin->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.two-factor.challenge');
+        }
+
+        if (config('shop.admin_require_mfa')) {
+            return redirect()->route('admin.two-factor.setup');
+        }
+
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::guard('admin')->logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('admin.login');
+    }
+}

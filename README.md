@@ -1,11 +1,12 @@
 # tools
 
-An OpenCart-style online store for English-speaking overseas markets, built with Laravel 13 and Filament 5.
+An OpenCart-style online store for English-speaking overseas markets, built with Laravel 13. The back office is a Blade + Tailwind + Alpine admin.
 
 - 项目规划:[docs/PLAN.md](docs/PLAN.md)
 - 部署说明:[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - 上线检查清单:[docs/LAUNCH-CHECKLIST.md](docs/LAUNCH-CHECKLIST.md)
 - 商品 CSV 导入导出:[docs/CSV-IMPORT.md](docs/CSV-IMPORT.md)
+- 后台开发说明:[docs/ADMIN.md](docs/ADMIN.md)
 
 ## 本地开发
 
@@ -16,7 +17,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
-php artisan make:filament-user   # 创建后台管理员
+php artisan admin:create         # 创建后台管理员(Owner)
 php artisan db:seed --class=DemoCatalogSeeder   # 可选:生成演示商品
 php artisan db:seed --class=ShippingZoneSeeder  # 默认运费区域
 php artisan db:seed --class=PageSeeder          # 隐私政策等页面模板
@@ -37,7 +38,7 @@ composer run dev                 # 同时启动 PHP 服务和 Vite
 | Fulfillment | 查看订单、标记发货/完成(不能取消或退款) |
 | Catalog editor | 商品、分类、品牌、评论、文件管理器 |
 
-`make:filament-user` 创建的账号是 Owner,其他账号在后台 Settings → Admin accounts 里添加。
+`admin:create` 创建的账号是 Owner,其他账号在后台 系统设置 → 管理员账号 里添加。
 
 本地开发时可以在 `.env` 里设 `ADMIN_REQUIRE_MFA=false`,跳过后台两步验证。
 

@@ -5,36 +5,35 @@ namespace App\Models;
 use App\Enums\AdminPermission;
 use App\Enums\AdminRole;
 use Database\Factories\AdminFactory;
-use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
-use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 /**
  * Back-office staff account. Kept separate from storefront customers (User).
+ *
+ * @property string|null $two_factor_secret
+ * @property list<string>|null $two_factor_recovery_codes SHA-256 hashes of the unused recovery codes
+ * @property Carbon|null $two_factor_confirmed_at
  */
 #[Fillable(['name', 'email', 'password', 'is_active', 'role'])]
-#[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
-class Admin extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
+class Admin extends Authenticatable
 {
     /** @use HasFactory<AdminFactory> */
-    use HasFactory, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, Notifiable;
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->is_active;
-    }
+    use HasFactory, Notifiable;
 
     public function hasPermission(AdminPermission $permission): bool
     {
         return $this->is_active && $this->role->allows($permission);
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return filled($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
     }
 
     /**
@@ -48,6 +47,9 @@ class Admin extends Authenticatable implements FilamentUser, HasAppAuthenticatio
             'is_active' => 'boolean',
             'role' => AdminRole::class,
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 }

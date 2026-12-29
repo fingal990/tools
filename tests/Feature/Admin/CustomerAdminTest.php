@@ -2,11 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Resources\Customers\Pages\ListCustomers;
-use App\Filament\Resources\Customers\Pages\ViewCustomer;
-use App\Filament\Resources\Customers\RelationManagers\OrdersRelationManager;
-use App\Filament\Resources\Orders\OrderResource;
+use App\Enums\AdminRole;
 use App\Models\Address;
 use App\Models\Admin;
 use App\Models\User;
@@ -15,7 +11,6 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Livewire\Livewire;
 use Tests\Concerns\CreatesOrders;
 use Tests\TestCase;
 
@@ -37,12 +32,17 @@ class CustomerAdminTest extends TestCase
         $paid = $this->placeTestOrder($customer);
         app(OrderService::class)->markPaid($paid, 'fake', 'test-1', $paid->total, 'USD');
         $this->placeTestOrder($customer);
+        User::factory()->unverified()->create(['name' => 'Nobody Yet']);
 
-        Livewire::test(ListCustomers::class)
-            ->assertCanSeeTableRecords([$customer])
+        $this->get('/admin/customers')
+            ->assertOk()
             ->assertSee('Jane Buyer')
             ->assertSee('$45.00')
             ->assertDontSee('$90.00');
+
+        $this->get('/admin/customers?sort=spent&dir=desc')->assertSeeInOrder(['Jane Buyer', 'Nobody Yet']);
+        $this->get('/admin/customers?verified=no')->assertSee('Nobody Yet')->assertDontSee('Jane Buyer');
+        $this->get('/admin/customers?q=buyer')->assertSee('Jane Buyer')->assertDontSee('Nobody Yet');
     }
 
     public function test_the_customer_page_shows_addresses_and_orders(): void
@@ -51,14 +51,13 @@ class CustomerAdminTest extends TestCase
         Address::factory()->for($customer)->create(['line1' => '42 Harbour Rd', 'is_default' => true]);
         $order = $this->placeTestOrder($customer);
 
-        $this->get(CustomerResource::getUrl('view', ['record' => $customer]))
+        $this->get("/admin/customers/{$customer->id}")
             ->assertOk()
             ->assertSee($customer->email)
             ->assertSee('42 Harbour Rd')
-            ->assertSee('Default address');
-
-        Livewire::test(OrdersRelationManager::class, ['ownerRecord' => $customer, 'pageClass' => ViewCustomer::class])
-            ->assertCanSeeTableRecords([$order]);
+            ->assertSee('默认地址')
+            ->assertSee('#'.$order->number)
+            ->assertSee(route('admin.orders.show', $order), false);
     }
 
     public function test_orders_link_to_their_customer(): void
@@ -66,9 +65,9 @@ class CustomerAdminTest extends TestCase
         $customer = User::factory()->create();
         $order = $this->placeTestOrder($customer);
 
-        $this->get(OrderResource::getUrl('view', ['record' => $order]))
+        $this->get("/admin/orders/{$order->id}")
             ->assertOk()
-            ->assertSee(CustomerResource::getUrl('view', ['record' => $customer]), false);
+            ->assertSee(route('admin.customers.show', $customer), false);
     }
 
     public function test_admins_can_send_a_password_reset_email(): void
@@ -76,10 +75,20 @@ class CustomerAdminTest extends TestCase
         Notification::fake();
         $customer = User::factory()->create();
 
-        Livewire::test(ViewCustomer::class, ['record' => $customer->id])
-            ->callAction('sendPasswordReset')
-            ->assertHasNoActionErrors();
+        $this->post("/admin/customers/{$customer->id}/password-reset")->assertSessionHas('success');
 
         Notification::assertSentTo($customer, ResetPassword::class);
+    }
+
+    public function test_fulfillment_staff_cannot_see_customers(): void
+    {
+        $customer = User::factory()->create();
+        $order = $this->placeTestOrder($customer);
+        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+
+        $this->get("/admin/customers/{$customer->id}")->assertForbidden();
+        $this->post("/admin/customers/{$customer->id}/password-reset")->assertForbidden();
+        // 订单页上的顾客名不是链接
+        $this->get("/admin/orders/{$order->id}")->assertOk()->assertDontSee(route('admin.customers.show', $customer), false);
     }
 }

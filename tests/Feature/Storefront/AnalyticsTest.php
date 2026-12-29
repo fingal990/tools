@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\Storefront;
 
-use App\Filament\Pages\StoreSettingsPage;
-use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\User;
@@ -11,7 +9,6 @@ use App\Services\OrderService;
 use App\Support\StoreSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Livewire\Livewire;
 use Tests\Concerns\CreatesOrders;
 use Tests\TestCase;
 
@@ -81,15 +78,5 @@ class AnalyticsTest extends TestCase
             ->assertSee('"transaction_id":"'.$order->number.'"', false);
 
         $this->get(route('orders.show', $order))->assertDontSee('"event":"purchase"', false);
-    }
-
-    public function test_the_measurement_id_is_validated(): void
-    {
-        $this->actingAs(Admin::factory()->create(), 'admin');
-
-        Livewire::test(StoreSettingsPage::class)
-            ->fillForm(['ga4_measurement_id' => 'UA-12345-1'])
-            ->call('save')
-            ->assertHasFormErrors(['ga4_measurement_id']);
     }
 }

@@ -22,7 +22,7 @@ class WishlistTest extends TestCase
             ->assertRedirect(route('products.show', $product))
             ->assertSessionHas('status', 'Saved “Rain Jacket” to your wishlist.');
 
-        $this->get(route('products.show', $product))->assertSee('♥ Saved to your wishlist');
+        $this->get(route('products.show', $product))->assertSee('♥ Saved in wishlist');
         $this->get('/account/wishlist')->assertOk()->assertSee('Rain Jacket');
 
         $this->post(route('wishlist.toggle', $product))->assertSessionHas('status', 'Removed “Rain Jacket” from your wishlist.');

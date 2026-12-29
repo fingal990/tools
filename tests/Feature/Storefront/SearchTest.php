@@ -62,13 +62,13 @@ class SearchTest extends TestCase
     {
         $this->get(route('search'))
             ->assertOk()
-            ->assertSee('Enter a product name or keyword');
+            ->assertSee('Enter a keyword to search products.');
     }
 
     public function test_no_results_message(): void
     {
         $this->get(route('search', ['q' => 'nothingmatches']))
             ->assertOk()
-            ->assertSee('No products match your search');
+            ->assertSee('No products found.');
     }
 }

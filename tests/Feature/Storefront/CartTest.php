@@ -44,7 +44,7 @@ class CartTest extends TestCase
             ->assertOk()
             ->assertSee('Canvas Tote')
             ->assertSee('$50.00')
-            ->assertSee('Cart (2)');
+            ->assertSeeInOrder(['<span>Cart</span>', '>2</span>'], false);
     }
 
     public function test_adding_the_same_product_again_increases_the_quantity(): void

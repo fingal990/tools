@@ -2,11 +2,7 @@
 
 namespace App\Enums;
 
-use Filament\Support\Contracts\HasColor;
-use Filament\Support\Contracts\HasDescription;
-use Filament\Support\Contracts\HasLabel;
-
-enum AdminRole: string implements HasColor, HasDescription, HasLabel
+enum AdminRole: string
 {
     case Owner = 'owner';
     case Manager = 'manager';

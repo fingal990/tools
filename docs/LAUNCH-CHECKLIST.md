@@ -27,19 +27,19 @@
 - [ ] Stripe 后台开启 Apple Pay、Google Pay,并验证域名
 - [ ] PayPal 改为 `PAYPAL_MODE=live`,换成 Live 凭据
 - [ ] 用真实银行卡下一单小额订单,确认:订单变为 Paid、收到确认邮件、店主收到新订单提醒
-- [ ] 在 Stripe 或 PayPal 后台退款这笔测试订单,并在后台点"Record refund"
+- [ ] 在 Stripe 或 PayPal 后台退款这笔测试订单,并在后台订单页点"记录退款"
 
 ## 4. 店铺内容
 
 - [ ] 删除演示商品(如果运行过 `DemoCatalogSeeder`)
-- [ ] 后台 Settings → Store settings 填写店名、联系邮箱、电话、地址、新订单提醒邮箱
+- [ ] 后台 系统设置 → 店铺设置 填写店名、联系邮箱、电话、地址、新订单提醒邮箱
 - [ ] Shipping zones 换成实际物流价格,确认每个目标国家都能结算
 - [ ] Tax rates 按税务顾问意见设置(英国 VAT、欧盟 IOSS、美国各州销售税)
-- [ ] 运行 `php artisan db:seed --class=PageSeeder --force`,然后在 Content → Pages 把模板里的 [方括号] 内容全部替换
+- [ ] 运行 `php artisan db:seed --class=PageSeeder --force`,然后在 内容管理 → 页面管理 把模板里的 [方括号] 内容全部替换
 - [ ] Privacy Policy 和 Terms of Service 已经过专业人士审阅
 - [ ] 商品都有图片、价格、库存和重量(重量用于计算运费)。数量多时可用 CSV 批量导入,见 [CSV-IMPORT.md](CSV-IMPORT.md)
 - [ ] 运行 `php artisan currency:update-rates`,在 Store settings 选好要显示的参考币种
-- [ ] 如需优惠活动,在 Marketing → Coupons & promotions 创建,并用测试订单试一次
+- [ ] 如需优惠活动,在 营销推广 → 优惠券与促销 创建,并用测试订单试一次
 - [ ] 如启用 Google Analytics:在 Store settings 填写 G- 开头的 ID,并在隐私政策里加上 Google Analytics 的说明
 
 ## 5. 账号与权限

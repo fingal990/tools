@@ -57,7 +57,7 @@ class CatalogPagesTest extends TestCase
             ->assertSee('Zip Hoodie')
             ->assertDontSee('Draft Hoodie')
             ->assertDontSee('Chef Knife')
-            ->assertSee('2 products');
+            ->assertSee('2 Products');
     }
 
     public function test_category_page_sorts_by_price(): void
