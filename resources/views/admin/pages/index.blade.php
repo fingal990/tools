@@ -14,6 +14,30 @@
             </x-slot:actions>
         </x-admin.page-header>
 
+        @if ($missingPresets && $listAdmin->can('create', App\Models\Page::class))
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3.5 text-[13px] text-sky-900" role="status">
+                <div class="flex min-w-0 items-start gap-3">
+                    <x-admin.icon name="sparkles" class="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                    <span>
+                        <strong>缺少 {{ count($missingPresets) }} 个常用页面：</strong>{{ implode('、', $missingPresets) }}。
+                        <span class="text-sky-700">一键生成中英文模板（存为草稿），把方括号里的内容改成你店铺的信息后再发布。</span>
+                    </span>
+                </div>
+                <form method="POST" action="{{ route('admin.pages.presets') }}">
+                    @csrf
+                    <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm"><x-admin.icon name="plus" class="h-3.5 w-3.5" /> 一键生成</button>
+                </form>
+            </div>
+        @endif
+
+        @if ($legacyShippingReturns && $legacyShippingReturns->is_published)
+            <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-[13px] text-amber-900" role="status">
+                <x-admin.icon name="info" class="h-4 w-4 shrink-0 text-amber-600" />
+                <span>旧的「{{ $legacyShippingReturns->title_zh ?: $legacyShippingReturns->title }}」页面和新的「配送说明」「退货退款」内容重复，确认新页面写好后，可以关闭旧页面的「发布」。</span>
+                <a href="{{ route('admin.pages.edit', $legacyShippingReturns) }}" class="font-bold text-amber-800 underline">编辑旧页面</a>
+            </div>
+        @endif
+
         <x-admin.filter-bar placeholder="搜索页面标题…" />
 
         <x-admin.table :paginator="$pages" empty="还没有页面" empty-hint="可以运行 php artisan db:seed --class=PageSeeder 生成隐私政策等模板。">

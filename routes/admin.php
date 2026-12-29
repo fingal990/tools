@@ -110,6 +110,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
             Route::patch('/files/{file}', 'rename')->whereNumber('file')->name('files.rename');
         });
 
+        Route::post('/pages/presets', [PageController::class, 'createPresets'])->name('pages.presets');
         Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
         Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
 

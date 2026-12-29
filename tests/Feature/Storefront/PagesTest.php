@@ -51,7 +51,7 @@ class PagesTest extends TestCase
     {
         $this->seed(PageSeeder::class);
 
-        $this->assertSame(4, Page::query()->count());
+        $this->assertSame(7, Page::query()->count());
         $privacy = Page::query()->where('slug', Page::PRIVACY)->sole();
         $this->assertStringContainsString('Your rights', $privacy->content);
 
@@ -59,7 +59,7 @@ class PagesTest extends TestCase
         $this->seed(PageSeeder::class);
 
         $this->assertSame('<p>Our own policy</p>', $privacy->fresh()->content);
-        $this->assertSame(4, Page::query()->count());
+        $this->assertSame(7, Page::query()->count());
     }
 
     public function test_checkout_links_to_the_terms_and_privacy_policy(): void
