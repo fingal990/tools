@@ -36,6 +36,22 @@
             </div>
         </div>
 
+        @if ($can['statistics'])
+            {{-- 访问统计：今天 --}}
+            <div class="grid grid-cols-2 gap-4 sm:gap-5 xl:grid-cols-4">
+                @foreach ($visits as $card)
+                    <a href="{{ route('admin.statistics.index', $card['tab'] === 'overview' ? ['period' => 'today'] : ['tab' => $card['tab'], 'period' => 'today']) }}" class="adm-card group flex items-start justify-between p-5 transition hover:ring-sky-200">
+                        <div class="min-w-0">
+                            <span class="mb-1.5 block truncate text-[11px] font-bold tracking-wider text-slate-400 uppercase">{{ $card['label'] }}</span>
+                            <span class="text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">{{ number_format($card['value']) }}</span>
+                            <span class="mt-1.5 block truncate text-[11px] font-medium text-slate-500">{{ $card['hint'] }}</span>
+                        </div>
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 {{ $card['tint'] }}"><x-admin.icon :name="$card['icon']" class="h-5 w-5" /></div>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
         @if ($can['reports'])
             {{-- 销售概况 --}}
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">

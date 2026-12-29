@@ -72,6 +72,16 @@
 - [ ] 内容管理 →「导航菜单」核对前台顶部菜单：鼠标移到 Products 上，大菜单里的分类和子分类正确；手机上打开左上角菜单按钮看一次
 - [ ] 分类管理里的分类排序号已调整好（大菜单左边的顺序就是分类的排序）
 
+## 4b. 访问统计
+
+- [ ] Cron 已添加（第 1 节）：每天的汇总、90 天前明细的清理和国家数据库更新都靠它
+- [ ] 在 https://www.maxmind.com/en/geolite2/signup 免费注册 GeoLite2 账号 → 登录后 Account → Manage License Keys → Generate new license key，复制账号 ID（Account ID）和许可证密钥（只显示一次）
+- [ ] 后台 报表 → 访问统计 → 设置：填写账号 ID 和许可证密钥，点「保存并下载数据库」，状态显示「正常使用」；防火墙要允许访问 `download.maxmind.com` 和 `mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com`（HTTPS 443）
+- [ ] 用手机或无痕窗口（不登录后台）打开几页前台，几分钟内 访问统计 → 访客与来源 →「现在在线」能看到，国家/地区正确
+- [ ] 隐私政策里写明：网站使用不含 Cookie 的匿名访问统计，只记录浏览的页面、来源网站、国家、设备类型和浏览器，不保存 IP 地址；国家数据库来自 MaxMind GeoLite2（This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com）
+- [ ] 如果网站在 Cloudflare 等 CDN 后面，确认 Laravel 拿到的是访客真实 IP（`TrustProxies`），否则所有访客会被当成同一个人、国家都显示为 CDN 节点所在地
+- [ ] `.env` 的 `SHOP_STATS_TIMEZONE`（默认北京时间）符合你查看报表的习惯；上线后不要再改，否则前后的「天」对不上
+
 ## 5. 账号与权限
 
 - [ ] 每位员工使用自己的账号,角色按需分配(Owner 尽量少)

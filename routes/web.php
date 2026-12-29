@@ -31,6 +31,7 @@ use App\Http\Controllers\Storefront\QuoteController;
 use App\Http\Controllers\Storefront\ReviewController;
 use App\Http\Controllers\Storefront\SearchController;
 use App\Http\Controllers\Storefront\SeoController;
+use App\Http\Controllers\Storefront\StatsPingController;
 use App\Http\Controllers\Storefront\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +69,9 @@ Route::post('/quotes/{quote:token}/inquiry', [QuoteController::class, 'inquiry']
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 Route::post('/compare/{product}', [CompareController::class, 'toggle'])->middleware('throttle:60,1')->name('compare.toggle');
 Route::delete('/compare', [CompareController::class, 'clear'])->name('compare.clear');
+
+// 访问统计：打开的页面每分钟报一次「还在线」（不算浏览量）
+Route::post('/stats/ping', StatsPingController::class)->middleware('throttle:stats-ping')->name('stats.ping');
 
 // Search engines
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');

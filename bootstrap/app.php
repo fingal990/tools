@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureCustomerIsActive;
+use App\Http\Middleware\RecordVisit;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetStorefrontLocale;
@@ -32,11 +33,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestForgery(except: ['webhooks/*']);
 
         $middleware->append(SecurityHeaders::class);
-        $middleware->web(append: [SetStorefrontLocale::class, EnsureCustomerIsActive::class]);
+        // RecordVisit writes 报表 → 访问统计 after the response has been sent.
+        $middleware->web(append: [SetStorefrontLocale::class, EnsureCustomerIsActive::class, RecordVisit::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Payment keys typed in 系统设置 → 支付方式 are never kept in the session after a validation error.
-        $exceptions->dontFlash(['stripe.secret_key', 'stripe.webhook_secret', 'stripe.current_password', 'paypal.client_id', 'paypal.client_secret', 'paypal.current_password']);
+        $exceptions->dontFlash(['stripe.secret_key', 'stripe.webhook_secret', 'stripe.current_password', 'paypal.client_id', 'paypal.client_secret', 'paypal.current_password', 'maxmind_license_key']);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

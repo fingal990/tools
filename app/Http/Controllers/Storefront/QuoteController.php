@@ -12,6 +12,7 @@ use App\Models\Quote;
 use App\Services\CartService;
 use App\Services\Quote\QuoteCalculator;
 use App\Services\Quote\QuotePdf;
+use App\Support\Stats\StatsRecorder;
 use App\Support\StoreSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -32,6 +33,8 @@ class QuoteController extends Controller
     {
         $cabinets = $this->cabinets();
         $selected = $cabinets->firstWhere('slug', (string) $request->query('product')) ?? $cabinets->first();
+        // 报表 → 访问统计：打开报价页时选中的箱体
+        $request->attributes->set('stats.product_id', $selected?->id);
 
         return view('storefront.quote.create', [
             'cabinets' => $cabinets,
@@ -42,9 +45,12 @@ class QuoteController extends Controller
     /**
      * Live preview while the customer types. Returns the rendered result table.
      */
-    public function calculate(QuoteCalculationRequest $request, QuoteCalculator $calculator): JsonResponse
+    public function calculate(QuoteCalculationRequest $request, QuoteCalculator $calculator, StatsRecorder $stats): JsonResponse
     {
         $screen = $request->calculate($calculator);
+
+        // 每位访客每天只算一次「算过报价」，改尺寸重新计算不重复计数
+        $stats->record($request, 'quote_calculate', ['product_id' => $request->cabinet()->id], once: true);
 
         return response()->json([
             'html' => view('storefront.quote.partials.result', ['screen' => $screen, 'preview' => true])->render(),
@@ -55,9 +61,11 @@ class QuoteController extends Controller
     /**
      * Saves the quotation and opens its private page.
      */
-    public function store(QuoteCalculationRequest $request, QuoteCalculator $calculator): RedirectResponse
+    public function store(QuoteCalculationRequest $request, QuoteCalculator $calculator, StatsRecorder $stats): RedirectResponse
     {
         $quote = Quote::fromScreenQuote($request->calculate($calculator), $request->user('web'), $request->ip(), $request->userAgent());
+
+        $stats->record($request, 'quote_create', ['subject_type' => 'quote', 'subject_id' => $quote->id, 'product_id' => $quote->product_id]);
 
         return redirect()->route('quotes.show', $quote)->with('status', 'Your quotation is ready. Bookmark this page or download the PDF.');
     }
@@ -71,15 +79,19 @@ class QuoteController extends Controller
         ]);
     }
 
-    public function pdf(Quote $quote, QuotePdf $pdf): Response
+    public function pdf(Request $request, Quote $quote, QuotePdf $pdf, StatsRecorder $stats): Response
     {
-        return $pdf->response($quote);
+        $response = $pdf->response($quote);
+
+        $stats->record($request, 'quote_pdf', ['subject_type' => 'quote', 'subject_id' => $quote->id, 'product_id' => $quote->product_id]);
+
+        return $response;
     }
 
     /**
      * Puts the cabinets and every charged accessory in the cart at today's prices.
      */
-    public function addToCart(Quote $quote, CartService $cart): RedirectResponse
+    public function addToCart(Request $request, Quote $quote, CartService $cart, StatsRecorder $stats): RedirectResponse
     {
         $lines = $quote->screen()->cartLines();
         $products = Product::query()->whereKey(array_column($lines, 'product_id'))->get()->keyBy('id');
@@ -105,6 +117,8 @@ class QuoteController extends Controller
             return back()->withErrors(['cart' => $problems[0] ?? 'Nothing from this quotation can be added to the cart.']);
         }
 
+        $stats->record($request, 'quote_cart', ['subject_type' => 'quote', 'subject_id' => $quote->id, 'product_id' => $quote->product_id]);
+
         $redirect = redirect()->route('cart.index')
             ->with('status', 'Added the quotation to your cart. The cart shows today’s prices.');
 
@@ -114,7 +128,7 @@ class QuoteController extends Controller
     /**
      * The customer sends the quotation with their contact details to the sales team.
      */
-    public function inquiry(QuoteInquiryRequest $request, Quote $quote, StoreSettings $store): RedirectResponse
+    public function inquiry(QuoteInquiryRequest $request, Quote $quote, StoreSettings $store, StatsRecorder $stats): RedirectResponse
     {
         $back = redirect()->to(route('quotes.show', $quote).'#quote-inquiry')
             ->with('inquiry_sent', __('Thank you! Our sales team has received your quotation and will contact you soon.'));
@@ -144,6 +158,8 @@ class QuoteController extends Controller
         if (filled($to)) {
             Mail::to($to)->queue(new QuoteInquiryReceived($quote));
         }
+
+        $stats->record($request, 'quote_inquiry', ['subject_type' => 'quote', 'subject_id' => $quote->id, 'product_id' => $quote->product_id]);
 
         return $back;
     }

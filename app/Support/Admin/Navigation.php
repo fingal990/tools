@@ -119,6 +119,9 @@ class Navigation
                 ['label' => '博客文章', 'icon' => 'pencil', 'route' => 'admin.blog-posts.index', 'active' => 'admin.blog-posts.*', 'can' => $can('viewAny', BlogPost::class)],
                 ['label' => '博客分类', 'icon' => 'folder-open', 'route' => 'admin.blog-categories.index', 'active' => 'admin.blog-categories.*', 'can' => $can('viewAny', BlogCategory::class)],
             ],
+            '报表' => [
+                ['label' => '访问统计', 'icon' => 'chart', 'route' => 'admin.statistics.index', 'active' => 'admin.statistics.*', 'can' => $has(AdminPermission::StatisticsView)],
+            ],
             '系统设置' => [
                 ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::SettingsView)],
                 ['label' => '支付方式', 'icon' => 'money', 'route' => 'admin.payments.index', 'active' => 'admin.payments.*', 'can' => $can('viewAny', PaymentMethod::class)],

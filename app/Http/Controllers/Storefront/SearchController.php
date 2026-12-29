@@ -28,6 +28,8 @@ class SearchController extends Controller
             $filters = $this->applySpecFilters($query, $request);
             $sort = $this->applySort($query, $request);
             $products = $query->paginate(config('shop.products_per_page'))->withQueryString();
+            // 报表 → 访问统计：搜索词和结果数（RecordVisit 写入）
+            $request->attributes->set('stats.results', $products->total());
         }
 
         return view('storefront.search', [

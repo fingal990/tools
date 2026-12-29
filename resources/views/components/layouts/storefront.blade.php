@@ -51,7 +51,8 @@
 
         {{ $head ?? '' }}
     </head>
-    <body class="flex min-h-screen flex-col bg-slate-50/70 text-slate-900 antialiased selection:bg-sky-500 selection:text-white">
+    <body class="flex min-h-screen flex-col bg-slate-50/70 text-slate-900 antialiased selection:bg-sky-500 selection:text-white"
+          data-stats-ping="{{ route('stats.ping') }}" data-stats-token="{{ csrf_token() }}">
         <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/95 text-slate-100 backdrop-blur-md" x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false">
             <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3.5">
                 @if ($mainMenu !== [])

@@ -94,6 +94,8 @@ enum AdminPermission: string
 
     // 报表
     case ReportsView = 'reports.view';
+    case StatisticsView = 'statistics.view';
+    case StatisticsExport = 'statistics.export';
 
     // 系统设置
     case SettingsView = 'settings.view';
@@ -124,7 +126,7 @@ enum AdminPermission: string
         '营销推广' => ['coupons' => '优惠券与促销'],
         '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
         '内容管理' => ['media' => '文件管理器', 'banners' => '首页轮播图', 'project_cases' => '工程案例', 'menus' => '导航菜单', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类'],
-        '报表' => ['reports' => '销售报表'],
+        '报表' => ['reports' => '销售报表', 'statistics' => '访问统计'],
         '系统设置' => ['settings' => '店铺设置', 'payments' => '支付方式', 'admins' => '管理员账号', 'roles' => '角色与权限'],
     ];
 

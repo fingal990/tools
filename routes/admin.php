@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ShippingZoneController;
+use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Middleware\EnsureAdminIsActive;
@@ -148,6 +149,16 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::resource('blog-posts', BlogPostController::class)->except('show')->scoped(['blog_post' => 'id']);
         Route::patch('/blog-categories/{blog_category:id}/toggle', [BlogCategoryController::class, 'toggle'])->name('blog-categories.toggle');
         Route::resource('blog-categories', BlogCategoryController::class)->except('show')->scoped(['blog_category' => 'id']);
+
+        // 报表：访问统计
+        Route::prefix('statistics')->name('statistics.')->controller(StatisticsController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            // Polled every 30 seconds: no shared throttle counter, or exports would be blocked.
+            Route::get('/online', 'online')->name('online');
+            Route::get('/export', 'export')->middleware('throttle:10,1')->name('export');
+            Route::put('/settings', 'updateSettings')->middleware('throttle:stats-geoip')->name('settings.update');
+            Route::post('/geoip-update', 'updateGeoIp')->middleware('throttle:stats-geoip')->name('geoip.update');
+        });
 
         // 系统设置
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');

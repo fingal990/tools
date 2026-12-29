@@ -47,6 +47,8 @@ class RolesTest extends TestCase
             '/admin/shipping-zones' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/tax-rates' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/tax-rates/create' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/statistics' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/statistics?tab=quotes' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/store-settings' => [RolePreset::Owner],
             '/admin/payments' => [RolePreset::Owner],
             '/admin/admin-accounts' => [RolePreset::Owner],

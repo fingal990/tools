@@ -154,6 +154,18 @@
 - 停用：`LoginRequest::authenticate()` 用 `attemptWhen` 检查 `isActive()`（密码正确才提示「已停用」）；中间件 `EnsureCustomerIsActive`（web 组，后台路由跳过）退出已登录的停用账号；停用时轮换 `remember_token`。
 - 迁移 `2027_01_11_000002` 给已有站点的运营经理补上 `orders.confirm_payment`、`customers.create`、`customers.update`。
 
+## 访问统计（报表 → 访问统计）
+
+- 表：`stat_events`（每次浏览/操作一行，`day` 是统计时区的日期，保留 90 天）、`stat_online_visitors`（访客最后动作，判断在线和新的一次访问）、`stat_daily`（按天汇总，一直保留；`metric` / `dimension` / `key` → `count`、`visitors`，`key` 在 MySQL 上是 `utf8mb4_bin`）。只用 COUNT / COUNT(DISTINCT) 和存好的 `day` 列，MySQL 和 SQLite 都能跑。
+- 访客编号 `App\Support\Stats\VisitorId`：`sha256(HMAC(日期, APP_KEY) | IP | User-Agent)` 前 32 位，每天更换，不存 IP、不设 Cookie。统计时区 `config('shop.stats_timezone')`（`SHOP_STATS_TIMEZONE`，默认 Asia/Shanghai），`app.timezone` 不变。
+- 记录：中间件 `RecordVisit`（web 组）在 `terminate()` 里调用 `StatsRecorder::flush()`，响应发出以后才写数据库，出错只 `report()`。自动记录成功的 GET HTML 页面（不含后台、AJAX、sitemap、robots、webhooks、payments），按路由分类型：product_view、category_view、post_view、project_view、search（`stats.results` 由 SearchController 设置）、quote_open，其余 page_view。控制器用 `StatsRecorder::record($request, 'quote_pdf', [...])` 记录操作（排进原始请求的 attributes，表单请求也一样），`once: true` 表示每人每天一次（quote_calculate）。带 token 的路由（报价单、订单、重置密码）只记 `/quotes/{quote}` 这种模板路径。
+- 不计：`BotDetector`（和 `PostViewCounter` 共用）、预加载请求头（Purpose / Sec-Purpose / X-Moz / X-Purpose）、已登录的后台管理员。
+- 访问：30 分钟没有动作，或从另一个外部来源进入（`TrafficSource`：utm → campaign，搜索引擎、社交媒体、其他网站，没有 Referer → direct），算新的一次；第一条记录 `is_entry = true`，来源记在这次访问的每一条上。前台 `stats-ping.js` 在页面可见时每分钟 POST `stats.ping`（最多 30 分钟，只更新在线时间）。限流用命名限流器 `stats-ping`、`stats-geoip`（普通 `throttle:x,y` 按 IP 共用一个计数）。
+- 汇总：`StatsAggregator::forDay()` 生成一天的汇总行，`stats:rollup {--days=3}`（每天 00:20 统计时区）写入并加 `rollup` 标记行，会补上漏掉的日子；`stats:prune`（每小时）删除 90 天前且已汇总的明细和 1 小时前的在线记录。`StatsReport` 合并已汇总的天和还没汇总的天（实时计算，缓存 60 秒）；`StatsPeriod` 负责日期范围、分组（天/周一开始的周/月）和上一期；`StatisticsPage` 组装各标签和 CSV。
+- 国家：`GeoIp` 接口，`MaxMindGeoIp` 用自带的 `MaxMindReader`（MaxMind DB 格式 2.x 的精简读取器，按需读文件，限制嵌套深度和数据量）读 `storage/app/geoip/GeoLite2-Country.mmdb`；数据库生成超过 35 天提醒，超过 45 天停用（GeoLite2 许可要求新版本发布 30 天内更新）。`GeoIpUpdater` 先 HEAD 看 Last-Modified（不占 MaxMind 每天 30 次的下载额度），有新版本才下载 tar.gz、解包、校验后替换；`stats:update-geoip {--force}` 每天 03:30。账号在 `StatisticsSettings`（settings 表，许可证密钥 `Crypt` 加密，不缓存）。测试用 `tests/Support/MmdbWriter` 生成 .mmdb。
+- 权限：`statistics.view`、`statistics.export`（运营经理有，迁移 `2027_01_12_000001` 给已有站点补上）；「设置」标签查看要 `settings.view`，修改要 `settings.update`。
+- 演示数据：`php artisan db:seed --class=Database\\Seeders\\DemoStatsSeeder`（最近 60 天，已有统计时会先询问，生产环境不运行）。
+
 ## 查阅迁移前的 Filament 代码
 
 最后一个含 Filament 后台的提交是 `3710725`：

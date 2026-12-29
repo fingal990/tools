@@ -98,4 +98,16 @@ return [
 
     'order_notification_email' => env('SHOP_ORDER_NOTIFICATION_EMAIL'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Statistics Time Zone
+    |--------------------------------------------------------------------------
+    |
+    | Days, weeks and months of 报表 → 访问统计 are counted in this time zone.
+    | The rest of the site keeps APP_TIMEZONE.
+    |
+    */
+
+    'stats_timezone' => env('SHOP_STATS_TIMEZONE', 'Asia/Shanghai'),
+
 ];
