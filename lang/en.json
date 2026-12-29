@@ -132,5 +132,10 @@
   "Send message": "Send message",
   "Thanks, we've received your message and will reply soon.": "Thanks, we've received your message and will reply soon.",
   "Leave this field empty": "Leave this field empty",
-  "Please wait a few seconds and try again.": "Please wait a few seconds and try again."
+  "Please wait a few seconds and try again.": "Please wait a few seconds and try again.",
+  "Please fill in :attribute.": "Please fill in :attribute.",
+  "Please enter a valid email address.": "Please enter a valid email address.",
+  ":attribute must be at least :min characters.": ":attribute must be at least :min characters.",
+  ":attribute may not be longer than :max characters.": ":attribute may not be longer than :max characters.",
+  "Address": "Address"
 }

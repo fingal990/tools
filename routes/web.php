@@ -15,6 +15,7 @@ use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CategoryController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\CurrencyController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\LocaleController;
@@ -35,6 +36,7 @@ Route::post('/locale', LocaleController::class)->name('locale');
 Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/pages/{page}', [PageController::class, 'show'])->name('pages.show');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
 
 // Blog. The category route must come before /blog/{post}.
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');

@@ -138,5 +138,10 @@
   "Send message": "发送留言",
   "Thanks, we've received your message and will reply soon.": "已收到你的留言，我们会尽快回复。",
   "Leave this field empty": "请不要填写这一栏",
-  "Please wait a few seconds and try again.": "请稍等几秒后再提交。"
+  "Please wait a few seconds and try again.": "请稍等几秒后再提交。",
+  "Please fill in :attribute.": "请填写:attribute。",
+  "Please enter a valid email address.": "请输入有效的邮箱地址。",
+  ":attribute must be at least :min characters.": ":attribute至少需要 :min 个字。",
+  ":attribute may not be longer than :max characters.": ":attribute不能超过 :max 个字。",
+  "Address": "地址"
 }
