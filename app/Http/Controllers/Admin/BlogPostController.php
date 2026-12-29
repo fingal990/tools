@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Requests\Admin\BlogPostRequest;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
+use App\Models\Product;
 use App\Support\Admin\ListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -54,12 +56,17 @@ class BlogPostController extends AdminController
     {
         $this->authorize('create', BlogPost::class);
 
-        return view('admin.blog-posts.form', ['post' => new BlogPost(['is_published' => false]), 'categories' => BlogCategory::query()->ordered()->get()]);
+        return $this->form(new BlogPost(['is_published' => false]));
     }
 
     public function store(BlogPostRequest $request): RedirectResponse
     {
-        $post = BlogPost::query()->create($request->postData());
+        $post = DB::transaction(function () use ($request): BlogPost {
+            $post = BlogPost::query()->create($request->postData());
+            $post->products()->sync($request->productSync());
+
+            return $post;
+        });
 
         return redirect()->route('admin.blog-posts.edit', $post)->with('success', $this->savedMessage($post, '文章已创建'));
     }
@@ -68,12 +75,15 @@ class BlogPostController extends AdminController
     {
         $this->authorize('view', $blogPost);
 
-        return view('admin.blog-posts.form', ['post' => $blogPost, 'categories' => BlogCategory::query()->ordered()->get()]);
+        return $this->form($blogPost->load('products'));
     }
 
     public function update(BlogPostRequest $request, BlogPost $blogPost): RedirectResponse
     {
-        $blogPost->update($request->postData());
+        DB::transaction(function () use ($request, $blogPost): void {
+            $blogPost->update($request->postData());
+            $blogPost->products()->sync($request->productSync());
+        });
 
         return redirect()->route('admin.blog-posts.edit', $blogPost)->with('success', $this->savedMessage($blogPost, '文章已保存'));
     }
@@ -99,6 +109,28 @@ class BlogPostController extends AdminController
         });
 
         return redirect()->route('admin.blog-posts.index')->with('success', "已删除 {$count} 篇文章。");
+    }
+
+    /**
+     * 关联商品的选项：上架中的商品，加上文章已经关联、但现在下架的商品（不然保存时会被悄悄去掉）。
+     */
+    private function form(BlogPost $post): View
+    {
+        $linked = $post->exists ? $post->products->pluck('id')->all() : [];
+
+        $products = Product::query()
+            ->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', $linked))
+            ->orderBy('name')
+            ->get(['id', 'name', 'name_zh', 'sku', 'is_active']);
+
+        return view('admin.blog-posts.form', [
+            'post' => $post,
+            'categories' => BlogCategory::query()->ordered()->get(),
+            'productOptions' => $products->mapWithKeys(fn (Product $p) => [
+                $p->id => ($p->name_zh ?: $p->name).($p->sku ? "（{$p->sku}）" : '').($p->is_active ? '' : ' · 已下架'),
+            ])->all(),
+            'linkedProducts' => $linked,
+        ]);
     }
 
     private function savedMessage(BlogPost $post, string $prefix): string

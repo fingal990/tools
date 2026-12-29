@@ -74,6 +74,11 @@
                         </div>
                     </x-admin.card>
 
+                    <x-admin.card title="相关商品" description="显示在文章底部，引导读者购买。前台只显示上架中的商品。">
+                        <x-admin.combobox name="product_ids" :options="$productOptions" :value="$linkedProducts" multiple :max="App\Models\BlogPost::MAX_PRODUCTS"
+                                          placeholder="搜索并选择商品" :hint="'最多 '.App\Models\BlogPost::MAX_PRODUCTS.' 个，按选择的顺序显示。'" />
+                    </x-admin.card>
+
                     <x-admin.card title="封面图">
                         <x-admin.media-picker name="cover_image" :value="$post->cover_image" hint="显示在文章列表和文章顶部，建议横图 1200×630。" />
                     </x-admin.card>

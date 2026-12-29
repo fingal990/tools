@@ -48,6 +48,7 @@ class BlogController extends Controller
 
         return view('storefront.blog.show', [
             'post' => $post,
+            'products' => $post->products()->active()->with('variants')->get(),
             'content' => Str::sanitizeHtml((string) ($post->localized('content') ?? '')),
         ]);
     }

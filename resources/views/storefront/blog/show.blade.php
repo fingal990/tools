@@ -47,4 +47,11 @@
             <a href="{{ route('blog.index') }}" class="text-sm font-bold text-sky-600 transition hover:text-sky-500">← {{ __('Back to blog') }}</a>
         </div>
     </article>
+
+    @if ($products->isNotEmpty())
+        <section class="mx-auto max-w-7xl px-4 pb-4" aria-labelledby="related-products">
+            <h2 id="related-products" class="mb-6 text-2xl font-extrabold tracking-tight text-slate-900">{{ __('Related products') }}</h2>
+            <x-product-grid :products="$products" />
+        </section>
+    @endif
 </x-layouts.storefront>

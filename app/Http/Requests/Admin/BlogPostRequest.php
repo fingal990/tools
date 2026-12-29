@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
+use App\Models\Product;
 use App\Rules\MediaPath;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -44,7 +45,32 @@ class BlogPostRequest extends FormRequest
             'cover_image' => ['nullable', 'string', new MediaPath],
             'is_published' => ['boolean'],
             'published_at' => ['nullable', 'date'],
+            'product_ids' => ['nullable', 'array', 'max:'.BlogPost::MAX_PRODUCTS],
+            'product_ids.*' => ['integer', 'distinct', Rule::exists(Product::class, 'id')],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'product_ids.max' => '最多关联 '.BlogPost::MAX_PRODUCTS.' 个商品。',
+            'product_ids.*.exists' => '选择的商品不存在，可能已被删除。',
+        ];
+    }
+
+    /**
+     * 关联商品：商品 ID => 排序（按提交顺序）。没有提交时表示清空。
+     *
+     * @return array<int, array{sort_order: int}>
+     */
+    public function productSync(): array
+    {
+        $ids = array_values(array_unique(array_map('intval', (array) $this->input('product_ids', []))));
+
+        return collect($ids)->mapWithKeys(fn (int $id, int $index) => [$id => ['sort_order' => $index]])->all();
     }
 
     /**
@@ -64,6 +90,7 @@ class BlogPostRequest extends FormRequest
             'slug' => 'URL 别名',
             'blog_category_id' => '分类',
             'cover_image' => '封面图',
+            'product_ids' => '关联商品',
             'published_at' => '发布时间',
         ];
     }
