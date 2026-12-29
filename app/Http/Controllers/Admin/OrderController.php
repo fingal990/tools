@@ -6,15 +6,17 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Services\OrderService;
 use App\Support\Admin\ListQuery;
+use App\Support\Csv;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * 订单只由结算流程创建，后台只能查看和变更状态（发货、完成、退款、取消）。
+ * 订单只由结算流程创建，后台只能查看、变更状态（发货、完成、退款、取消）和导出。
  */
 class OrderController extends AdminController
 {
@@ -33,7 +35,6 @@ class OrderController extends AdminController
     {
         $this->authorize('viewAny', Order::class);
 
-        $tab = array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'all';
         $counts = Order::query()->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
 
         $tabs = [];
@@ -41,24 +42,7 @@ class OrderController extends AdminController
             $tabs[$key] = [$label, $status ? (int) ($counts[$status->value] ?? 0) : (int) $counts->sum()];
         }
 
-        $query = Order::query();
-
-        if ($status = self::TABS[$tab][1]) {
-            $query->where('status', $status);
-        }
-
-        $list = ListQuery::for($query, $request)
-            ->search(function (Builder $query, string $term): void {
-                $number = ltrim($term, '#');
-                $query->where(fn (Builder $q) => $q->where('number', $number)
-                    ->orWhere('number', 'like', addcslashes($number, '%_\\').'%')
-                    ->orWhere('email', 'like', '%'.addcslashes($term, '%_\\').'%'));
-            })
-            ->filter('status', function (Builder $query, mixed $value): void {
-                $statuses = array_filter((array) $value, fn ($s) => OrderStatus::tryFrom((string) $s) !== null);
-                $statuses !== [] && $query->whereIn('status', $statuses);
-            })
-            ->sorts(['created' => 'id', 'total' => 'total'], default: 'created', defaultDirection: 'desc');
+        $list = $this->filtered($request);
 
         return view('admin.orders.index', [
             'orders' => $list->paginate(),
@@ -66,6 +50,61 @@ class OrderController extends AdminController
             'tabs' => $tabs,
             'countries' => config('countries'),
         ]);
+    }
+
+    /**
+     * 按当前列表的筛选导出 CSV（金额按元输出，带 UTF-8 BOM 方便 Excel 打开）。
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorize('export', Order::class);
+
+        $query = $this->filtered($request)->query()->with('items');
+        $countries = config('countries');
+        $money = fn (?int $cents): string => number_format(($cents ?? 0) / 100, 2, '.', '');
+        $numeric = ['subtotal', 'discount', 'shipping', 'tax', 'total'];
+
+        return response()->streamDownload(function () use ($query, $countries, $money, $numeric): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['订单号', '下单时间', '付款时间', '状态', '邮箱', '收货人', '国家/地区', '州/省', '城市', '邮编', '地址', '电话', '商品明细', '商品小计', '优惠', '优惠码', '运费', '税费', '合计', '币种', '支付方式', '配送方式', '物流单号'], escape: '');
+
+            // 订单多时分批读取，不把全部订单一次载入内存
+            $query->chunk(500, function ($orders) use ($out, $countries, $money, $numeric): void {
+                foreach ($orders as $order) {
+                    $address = $order->shipping_address ?? [];
+                    $country = $address['country_code'] ?? null;
+
+                    Csv::write($out, [
+                        'number' => $order->number,
+                        'created' => $order->created_at?->format('Y-m-d H:i'),
+                        'paid' => $order->paid_at?->format('Y-m-d H:i'),
+                        'status' => $order->status->getLabel(),
+                        'email' => $order->email,
+                        'name' => trim(($address['first_name'] ?? '').' '.($address['last_name'] ?? '')),
+                        'country' => $country ? ($countries[$country] ?? $country) : '',
+                        'state' => $address['state'] ?? '',
+                        'city' => $address['city'] ?? '',
+                        'postal_code' => $address['postal_code'] ?? '',
+                        'address' => implode(' ', array_filter([$address['company'] ?? null, $address['line1'] ?? null, $address['line2'] ?? null])),
+                        'phone' => $address['phone'] ?? '',
+                        'items' => $order->items->map(fn ($item) => $item->name.($item->variant_name ? " ({$item->variant_name})" : '')." × {$item->quantity}")->implode(' | '),
+                        'subtotal' => $money($order->subtotal),
+                        'discount' => $money($order->discount_total),
+                        'coupon' => $order->coupon_code,
+                        'shipping' => $money($order->shipping_total),
+                        'tax' => $money($order->tax_total),
+                        'total' => $money($order->total),
+                        'currency' => $order->currency,
+                        'payment' => $order->payment_method ? OrderService::gatewayName($order->payment_method) : '',
+                        'shipping_method' => $order->shipping_method_name,
+                        'tracking' => $order->tracking_number,
+                    ], $numeric);
+                }
+            });
+
+            fclose($out);
+        }, 'orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function show(Order $order): View
@@ -79,7 +118,7 @@ class OrderController extends AdminController
 
     public function ship(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('fulfill', $order);
+        $this->authorize('ship', $order);
 
         $data = $request->validateWithBag('ship', [
             'tracking_number' => ['nullable', 'string', 'max:255'],
@@ -96,14 +135,14 @@ class OrderController extends AdminController
 
     public function complete(Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('fulfill', $order);
+        $this->authorize('complete', $order);
 
         return $this->change($order, OrderStatus::Completed, fn () => $orders->complete($order, $this->admin()), '订单已完成。');
     }
 
     public function refund(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('manage', $order);
+        $this->authorize('refund', $order);
 
         $data = $request->validateWithBag('refund', ['note' => ['nullable', 'string', 'max:1000']], [], ['note' => '备注']);
 
@@ -112,11 +151,39 @@ class OrderController extends AdminController
 
     public function cancel(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
-        $this->authorize('manage', $order);
+        $this->authorize('cancel', $order);
 
         $data = $request->validateWithBag('cancel', ['note' => ['nullable', 'string', 'max:1000']], [], ['note' => '备注']);
 
         return $this->change($order, OrderStatus::Canceled, fn () => $orders->cancel($order, $data['note'] ?? null, $this->admin()), '订单已取消，商品已退回库存。');
+    }
+
+    /**
+     * 列表和导出共用的筛选：标签页、搜索、状态多选、排序。
+     *
+     * @return ListQuery<Order>
+     */
+    private function filtered(Request $request): ListQuery
+    {
+        $tab = array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'all';
+        $query = Order::query();
+
+        if ($status = self::TABS[$tab][1]) {
+            $query->where('status', $status);
+        }
+
+        return ListQuery::for($query, $request)
+            ->search(function (Builder $query, string $term): void {
+                $number = ltrim($term, '#');
+                $query->where(fn (Builder $q) => $q->where('number', $number)
+                    ->orWhere('number', 'like', addcslashes($number, '%_\\').'%')
+                    ->orWhere('email', 'like', '%'.addcslashes($term, '%_\\').'%'));
+            })
+            ->filter('status', function (Builder $query, mixed $value): void {
+                $statuses = array_filter((array) $value, fn ($s) => OrderStatus::tryFrom((string) $s) !== null);
+                $statuses !== [] && $query->whereIn('status', $statuses);
+            })
+            ->sorts(['created' => 'id', 'total' => 'total'], default: 'created', defaultDirection: 'desc');
     }
 
     /**

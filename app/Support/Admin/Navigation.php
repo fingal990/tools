@@ -6,13 +6,17 @@ use App\Enums\AdminPermission;
 use App\Enums\OrderStatus;
 use App\Enums\ReviewStatus;
 use App\Models\Admin;
+use App\Models\BlogCategory;
+use App\Models\BlogPost;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\MediaFile;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\Role;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
 use App\Models\User;
@@ -93,12 +97,15 @@ class Navigation
                 ['label' => '税率', 'icon' => 'receipt', 'route' => 'admin.tax-rates.index', 'active' => 'admin.tax-rates.*', 'can' => $can('viewAny', TaxRate::class)],
             ],
             '内容管理' => [
-                ['label' => '文件管理器', 'icon' => 'photo', 'route' => 'admin.media.index', 'active' => 'admin.media.*', 'can' => $has(AdminPermission::ManageMedia)],
+                ['label' => '文件管理器', 'icon' => 'photo', 'route' => 'admin.media.index', 'active' => 'admin.media.*', 'can' => $can('viewAny', MediaFile::class)],
                 ['label' => '页面管理', 'icon' => 'doc', 'route' => 'admin.pages.index', 'active' => 'admin.pages.*', 'can' => $can('viewAny', Page::class)],
+                ['label' => '博客文章', 'icon' => 'pencil', 'route' => 'admin.blog-posts.index', 'active' => 'admin.blog-posts.*', 'can' => $can('viewAny', BlogPost::class)],
+                ['label' => '博客分类', 'icon' => 'folder-open', 'route' => 'admin.blog-categories.index', 'active' => 'admin.blog-categories.*', 'can' => $can('viewAny', BlogCategory::class)],
             ],
             '系统设置' => [
-                ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::ManageSettings)],
-                ['label' => '管理员账号', 'icon' => 'shield', 'route' => 'admin.admins.index', 'active' => 'admin.admins.*', 'can' => $can('viewAny', Admin::class)],
+                ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::SettingsView)],
+                ['label' => '管理员账号', 'icon' => 'users', 'route' => 'admin.admins.index', 'active' => 'admin.admins.*', 'can' => $can('viewAny', Admin::class)],
+                ['label' => '角色与权限', 'icon' => 'shield', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'can' => $can('viewAny', Role::class)],
             ],
         ];
     }

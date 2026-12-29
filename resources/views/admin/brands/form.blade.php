@@ -1,4 +1,7 @@
-@php($editing = $brand->exists)
+@php
+    $editing = $brand->exists;
+    $readonly = $brand->exists && ! auth('admin')->user()->can('update', $brand);
+@endphp
 <x-layouts.admin :title="$editing ? '编辑品牌' : '新增品牌'">
     <form method="POST" action="{{ $editing ? route('admin.brands.update', $brand) : route('admin.brands.store') }}" class="mx-auto w-full max-w-3xl space-y-6">
         @csrf
@@ -6,11 +9,20 @@
             @method('PUT')
         @endif
 
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
+
         <x-admin.page-header :title="$editing ? '编辑品牌：'.$brand->name : '新增品牌'" :back="route('admin.brands.index')">
             <x-slot:actions>
-                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加品牌' }}</button>
+                @unless ($readonly)
+                    <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加品牌' }}</button>
+                @endunless
             </x-slot:actions>
         </x-admin.page-header>
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <x-admin.card title="品牌信息">
             <div class="grid gap-5 sm:grid-cols-2">
@@ -26,7 +38,10 @@
 
         <div class="flex justify-end gap-2">
             <a href="{{ route('admin.brands.index') }}" class="adm-btn adm-btn-secondary">取消</a>
-            <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加品牌' }}</button>
+            @unless ($readonly)
+                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加品牌' }}</button>
+            @endunless
         </div>
+        </fieldset>
     </form>
 </x-layouts.admin>

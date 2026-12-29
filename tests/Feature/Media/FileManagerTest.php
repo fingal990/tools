@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Media;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
@@ -22,7 +22,7 @@ class FileManagerTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
     }
 
     private function upload(string $name, ?MediaFolder $folder = null): MediaFile
@@ -145,7 +145,7 @@ class FileManagerTest extends TestCase
 
     public function test_fulfillment_staff_cannot_use_the_file_manager(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get('/admin/file-manager')->assertForbidden();
         $this->getJson('/admin/media/files')->assertForbidden();

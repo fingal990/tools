@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\AdminPermission;
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
 use App\Services\Media\MediaLibrary;
@@ -17,7 +16,8 @@ use Illuminate\View\View;
 
 /**
  * 文件管理器页面和它的 JSON 接口。图片选择器（商品、分类、品牌、富文本）也用这些接口。
- * 所有操作都需要 ManageMedia 权限，实际的存储和校验在 MediaLibrary 里。
+ * 权限：media.view 浏览，media.upload 上传，media.update 重命名、移动和文件夹，media.delete 删除。
+ * 实际的存储和校验在 MediaLibrary 里。
  */
 class MediaController extends AdminController
 {
@@ -120,7 +120,7 @@ class MediaController extends AdminController
      */
     public function upload(Request $request, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('upload');
 
         $request->validate([
             'files' => ['required', 'array', 'min:1', 'max:'.self::MAX_UPLOADS],
@@ -161,7 +161,7 @@ class MediaController extends AdminController
      */
     public function editorUpload(Request $request, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('upload');
         $request->validate(['file' => ['required', MediaLibrary::uploadRule(true)]], [], ['file' => '图片']);
 
         $folder = MediaFolder::query()->firstOrCreate(['parent_id' => null, 'name' => 'Editor uploads']);
@@ -174,7 +174,7 @@ class MediaController extends AdminController
      */
     public function rename(Request $request, MediaFile $file, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('update');
         $request->validate(['name' => ['required', 'string', 'max:100']], [], ['name' => '文件名']);
 
         $library->renameFile($file, (string) $request->input('name'));
@@ -184,7 +184,7 @@ class MediaController extends AdminController
 
     public function move(Request $request, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('update');
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
@@ -205,7 +205,7 @@ class MediaController extends AdminController
      */
     public function destroy(Request $request, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('delete');
         $data = $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['integer']]);
 
         $result = $library->deleteFiles(array_map('intval', $data['ids']));
@@ -222,7 +222,7 @@ class MediaController extends AdminController
 
     public function storeFolder(Request $request, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('update');
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'parent_id' => ['nullable', 'integer', Rule::exists(MediaFolder::class, 'id')],
@@ -236,7 +236,7 @@ class MediaController extends AdminController
 
     public function renameFolder(Request $request, MediaFolder $folder, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('update');
         $request->validate(['name' => ['required', 'string', 'max:100']], [], ['name' => '文件夹名称']);
 
         $library->renameFolder($folder, (string) $request->input('name'));
@@ -246,7 +246,7 @@ class MediaController extends AdminController
 
     public function destroyFolder(MediaFolder $folder, MediaLibrary $library): JsonResponse
     {
-        $this->authorizeMedia();
+        $this->authorizeMedia('delete');
 
         $library->deleteFolder($folder);
 
@@ -275,8 +275,11 @@ class MediaController extends AdminController
         ];
     }
 
-    private function authorizeMedia(): void
+    /**
+     * view：浏览；upload：上传；update：重命名、移动、管理文件夹；delete：删除。
+     */
+    private function authorizeMedia(string $ability = 'viewAny'): void
     {
-        abort_unless($this->admin()->hasPermission(AdminPermission::ManageMedia), 403);
+        $this->authorize($ability, MediaFile::class);
     }
 }

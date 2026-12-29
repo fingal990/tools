@@ -47,7 +47,7 @@ class BrandController extends AdminController
 
     public function edit(Brand $brand): View
     {
-        $this->authorize('update', $brand);
+        $this->authorize('view', $brand);
 
         return view('admin.brands.form', ['brand' => $brand]);
     }

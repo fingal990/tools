@@ -26,6 +26,11 @@ class TwoFactorAuthentication
      */
     public const SESSION_PASSED = 'admin_two_factor_passed';
 
+    /**
+     * 密码已通过、还差两步验证（输入验证码或首次绑定）的登录。完成后才记录「上次登录」。
+     */
+    public const SESSION_LOGIN_PENDING = 'admin_login_pending';
+
     public function __construct(private readonly Google2FA $google2fa) {}
 
     public function generateSecret(): string

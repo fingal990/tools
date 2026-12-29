@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
 use App\Enums\ReviewStatus;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\ProductReview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +17,7 @@ class ReviewAdminTest extends TestCase
     {
         $pending = ProductReview::factory()->create(['rating' => 3, 'body' => 'Pending review text']);
         ProductReview::factory()->approved()->create(['body' => 'Already approved text']);
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
         // 侧栏角标：待审核数
         $this->get('/admin')->assertSeeInOrder(['商品评价', '1']);
@@ -55,7 +55,7 @@ class ReviewAdminTest extends TestCase
     public function test_fulfillment_staff_cannot_moderate_reviews(): void
     {
         $review = ProductReview::factory()->create();
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get('/admin/reviews')->assertForbidden();
         $this->post("/admin/reviews/{$review->id}/approve")->assertForbidden();

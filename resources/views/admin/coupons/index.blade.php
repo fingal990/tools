@@ -1,3 +1,9 @@
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\Coupon::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\Coupon::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="优惠券与促销">
     <div class="w-full space-y-6">
         <x-admin.page-header title="优惠券与促销" description="优惠码由顾客在结算页输入；自动满减无需输入，达到条件自动生效。">
@@ -52,8 +58,10 @@
                     </td>
                     <td>
                         <div class="flex items-center justify-end gap-1">
-                            <a href="{{ route('admin.coupons.edit', $coupon) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                            <x-admin.delete-button :action="route('admin.coupons.destroy', $coupon)" title="删除优惠活动" :message="'删除「'.$coupon->name.'」。已下单的订单不受影响。'" />
+                            <x-admin.edit-link :href="route('admin.coupons.edit', $coupon)" :editable="$canUpdate" />
+                            @if ($canDelete)
+                                <x-admin.delete-button :action="route('admin.coupons.destroy', $coupon)" title="删除优惠活动" :message="'删除「'.$coupon->name.'」。已下单的订单不受影响。'" />
+                            @endif
                         </div>
                     </td>
                 </tr>

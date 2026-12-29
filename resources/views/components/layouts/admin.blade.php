@@ -102,7 +102,7 @@
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-indigo-500 text-xs font-extrabold text-white shadow-sm">{{ $initials }}</span>
                     <span class="min-w-0 text-left lg:collapsed:hidden">
                         <span class="block truncate text-[12px] font-bold text-slate-200 transition group-hover:text-sky-300">{{ $currentAdmin->name }}</span>
-                        <span class="block truncate text-[10px] text-slate-400">{{ $currentAdmin->role->getLabel() }}</span>
+                        <span class="block truncate text-[10px] text-slate-400">{{ $currentAdmin->role->name }}</span>
                     </span>
                 </a>
                 <form method="POST" action="{{ route('admin.logout') }}" class="shrink-0 lg:collapsed:hidden">
@@ -153,7 +153,7 @@
                         <div x-show="open" x-cloak x-transition.origin.top.right role="menu" class="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl">
                             <div class="mb-1.5 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
                                 <div class="truncate text-xs font-black text-slate-900">{{ $currentAdmin->name }}</div>
-                                <div class="truncate text-[10px] text-slate-400">{{ $currentAdmin->email }} · {{ $currentAdmin->role->getLabel() }}</div>
+                                <div class="truncate text-[10px] text-slate-400">{{ $currentAdmin->email }} · {{ $currentAdmin->role->name }}</div>
                             </div>
                             @if (Route::has('admin.profile.edit'))
                                 <a href="{{ route('admin.profile.edit') }}" role="menuitem" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">

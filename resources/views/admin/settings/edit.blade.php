@@ -3,11 +3,19 @@
         @csrf
         @method('PUT')
 
-        <x-admin.page-header title="店铺设置" description="店铺名称、联系方式、统计代码和订单相关设置。只有 Owner 可以修改。">
+        <x-admin.page-header title="店铺设置" description="店铺名称、联系方式、统计代码和订单相关设置。">
             <x-slot:actions>
-                <button type="submit" class="adm-btn adm-btn-primary">保存全部设置</button>
+                @unless ($readonly)
+                    <button type="submit" class="adm-btn adm-btn-primary">保存全部设置</button>
+                @endunless
             </x-slot:actions>
         </x-admin.page-header>
+
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <x-admin.card title="店铺基础资料">
             <div class="grid gap-5 sm:grid-cols-2">
@@ -43,8 +51,11 @@
             </div>
         </x-admin.card>
 
-        <div class="flex justify-end">
-            <button type="submit" class="adm-btn adm-btn-primary">保存全部设置</button>
-        </div>
+        @unless ($readonly)
+            <div class="flex justify-end">
+                <button type="submit" class="adm-btn adm-btn-primary">保存全部设置</button>
+            </div>
+        @endunless
+        </fieldset>
     </form>
 </x-layouts.admin>

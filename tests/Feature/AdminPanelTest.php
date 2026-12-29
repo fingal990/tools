@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -96,7 +96,7 @@ class AdminPanelTest extends TestCase
 
     public function test_the_sidebar_only_lists_pages_the_admin_may_open(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin')
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin')
             ->get('/admin')
             ->assertOk()
             ->assertSee('工作台')
@@ -110,7 +110,7 @@ class AdminPanelTest extends TestCase
             ->assertSuccessful();
 
         $admin = Admin::query()->where('email', 'owner@example.com')->sole();
-        $this->assertSame(AdminRole::Owner, $admin->role);
+        $this->assertSame(RolePreset::Owner->value, $admin->role->key);
         $this->assertTrue($admin->is_active);
 
         $this->artisan('admin:create', ['--name' => 'Again', '--email' => 'owner@example.com', '--password' => 'secret-pass-1'])

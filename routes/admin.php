@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
+use App\Http\Controllers\Admin\BlogCategoryController;
+use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\StoreSettingsController;
@@ -61,6 +64,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
 
         // 销售管理
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/export', [OrderController::class, 'export'])->middleware('throttle:10,1')->name('orders.export');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
         Route::post('/orders/{order}/ship', [OrderController::class, 'ship'])->whereNumber('order')->name('orders.ship');
         Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->whereNumber('order')->name('orders.complete');
@@ -109,10 +113,17 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
         Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
 
+        Route::post('/blog-posts/bulk-destroy', [BlogPostController::class, 'bulkDestroy'])->name('blog-posts.bulk-destroy');
+        Route::resource('blog-posts', BlogPostController::class)->except('show')->scoped(['blog_post' => 'id']);
+        Route::patch('/blog-categories/{blog_category:id}/toggle', [BlogCategoryController::class, 'toggle'])->name('blog-categories.toggle');
+        Route::resource('blog-categories', BlogCategoryController::class)->except('show')->scoped(['blog_category' => 'id']);
+
         // 系统设置
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+        Route::post('/admin-accounts/{account}/reset-two-factor', [AdminAccountController::class, 'resetTwoFactor'])->middleware('throttle:10,1')->name('admins.reset-two-factor');
         Route::resource('admin-accounts', AdminAccountController::class)->except('show')->names('admins')->parameters(['admin-accounts' => 'account']);
+        Route::resource('roles', RoleController::class)->except('show');
 
         // 营销推广
         Route::resource('coupons', CouponController::class)->except('show');

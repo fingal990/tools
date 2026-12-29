@@ -1,6 +1,7 @@
 @use('App\Enums\CouponType')
 @php
     $editing = $coupon->exists;
+    $readonly = $coupon->exists && ! auth('admin')->user()->can('update', $coupon);
     $type = old('type', $coupon->type?->value ?? CouponType::Percent->value);
     $datetime = fn ($value) => $value?->format('Y-m-d\TH:i');
 @endphp
@@ -12,11 +13,20 @@
             @method('PUT')
         @endif
 
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
+
         <x-admin.page-header :title="$editing ? '编辑优惠活动：'.$coupon->name : '新建优惠活动'" :back="route('admin.coupons.index')">
             <x-slot:actions>
-                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建活动' }}</button>
+                @unless ($readonly)
+                    <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建活动' }}</button>
+                @endunless
             </x-slot:actions>
         </x-admin.page-header>
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <x-admin.card title="活动信息">
             <div class="grid gap-5 sm:grid-cols-2">
@@ -83,7 +93,10 @@
 
         <div class="flex justify-end gap-2">
             <a href="{{ route('admin.coupons.index') }}" class="adm-btn adm-btn-secondary">取消</a>
-            <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建活动' }}</button>
+            @unless ($readonly)
+                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '创建活动' }}</button>
+            @endunless
         </div>
+        </fieldset>
     </form>
 </x-layouts.admin>

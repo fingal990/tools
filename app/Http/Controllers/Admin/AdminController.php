@@ -7,7 +7,7 @@ use App\Models\Admin;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 /**
- * 后台控制器基类。每个动作都要先 authorize()，权限来自 app/Policies 和 AdminRole。
+ * 后台控制器基类。每个动作都要先 authorize()，权限来自 app/Policies 和数据库里的角色（admin_roles）。
  */
 abstract class AdminController extends Controller
 {

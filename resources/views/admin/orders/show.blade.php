@@ -3,10 +3,10 @@
 @use('App\Support\Money')
 @php
     $admin = auth('admin')->user();
-    $canShip = $order->status->canChangeTo(OrderStatus::Shipped) && $admin->can('fulfill', $order);
-    $canComplete = $order->status->canChangeTo(OrderStatus::Completed) && $admin->can('fulfill', $order);
-    $canRefund = $order->status->canChangeTo(OrderStatus::Refunded) && $admin->can('manage', $order);
-    $canCancel = $order->status->canChangeTo(OrderStatus::Canceled) && $admin->can('manage', $order);
+    $canShip = $order->status->canChangeTo(OrderStatus::Shipped) && $admin->can('ship', $order);
+    $canComplete = $order->status->canChangeTo(OrderStatus::Completed) && $admin->can('complete', $order);
+    $canRefund = $order->status->canChangeTo(OrderStatus::Refunded) && $admin->can('refund', $order);
+    $canCancel = $order->status->canChangeTo(OrderStatus::Canceled) && $admin->can('cancel', $order);
     $gateway = OrderService::gatewayName($order->payment_method);
     $customerUrl = $order->user && Route::has('admin.customers.show') && $admin->can('view', $order->user)
         ? route('admin.customers.show', $order->user)

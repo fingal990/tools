@@ -1,3 +1,9 @@
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\Category::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\Category::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="分类管理">
     <div class="w-full space-y-6">
         <x-admin.page-header title="分类管理" description="分类组成店铺的导航菜单。可以有多级子分类，排序数字小的排在前面。">
@@ -26,10 +32,14 @@
         <div x-data="adminBulk(@js($categories->pluck('id')))">
             <x-admin.table :paginator="$categories" empty="没有符合条件的分类">
                 <x-slot:toolbar>
-                    <x-admin.bulk-bar :delete="route('admin.categories.bulk-destroy')" label="个分类" confirm="子分类会变成顶级分类，商品不会被删除。" />
+                    @if ($canBulk)
+                    <x-admin.bulk-bar :delete="$canDelete ? route('admin.categories.bulk-destroy') : null" label="个分类" confirm="子分类会变成顶级分类，商品不会被删除。" />
+                    @endif
                 </x-slot:toolbar>
                 <x-slot:head>
-                    <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @if ($canBulk)
+                        <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
+                    @endif
                     <th><x-admin.sort-link column="name" label="分类" :current="$sort" /></th>
                     <th>上级分类</th>
                     <th class="text-right"><x-admin.sort-link column="products" label="商品数" :current="$sort" /></th>
@@ -39,7 +49,9 @@
                 </x-slot:head>
                 @foreach ($categories as $category)
                     <tr>
-                        <td><input type="checkbox" x-model.number="selected" value="{{ $category->id }}" aria-label="选择 {{ $category->name }}"></td>
+                        @if ($canBulk)
+                            <td><input type="checkbox" x-model.number="selected" value="{{ $category->id }}" aria-label="选择 {{ $category->name }}"></td>
+                        @endif
                         <td>
                             <a href="{{ route('admin.categories.edit', $category) }}" class="flex items-center gap-3">
                                 <span class="adm-checker flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
@@ -58,11 +70,13 @@
                         <td class="text-slate-500">{{ $category->parent ? ($category->parent->name_zh ?: $category->parent->name) : '—' }}</td>
                         <td class="text-right font-mono">{{ $category->products_count }}</td>
                         <td class="text-right font-mono">{{ $category->sort_order }}</td>
-                        <td><x-admin.toggle :url="route('admin.categories.toggle', $category)" field="is_active" :checked="$category->is_active" :label="'在前台显示 '.$category->name" /></td>
+                        <td><x-admin.toggle :url="route('admin.categories.toggle', $category)" field="is_active" :checked="$category->is_active" :label="'在前台显示 '.$category->name" :disabled="! $canUpdate" /></td>
                         <td>
                             <div class="flex items-center justify-end gap-1">
-                                <a href="{{ route('admin.categories.edit', $category) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                                <x-admin.delete-button :action="route('admin.categories.destroy', $category)" title="删除分类" :message="'删除「'.$category->name.'」。子分类会变成顶级分类，商品不会被删除。'" />
+                                <x-admin.edit-link :href="route('admin.categories.edit', $category)" :editable="$canUpdate" />
+                                @if ($canDelete)
+                                    <x-admin.delete-button :action="route('admin.categories.destroy', $category)" title="删除分类" :message="'删除「'.$category->name.'」。子分类会变成顶级分类，商品不会被删除。'" />
+                                @endif
                             </div>
                         </td>
                     </tr>

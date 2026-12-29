@@ -1,3 +1,9 @@
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\TaxRate::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\TaxRate::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="税率">
     <div class="w-full space-y-6">
         <x-admin.page-header title="税率" description="按国家/地区（可细到州/省）设置税率。价格不含税，结算时按收货地址加税。">
@@ -38,12 +44,10 @@
                     </td>
                     <td>
                         <div class="flex items-center justify-end gap-1">
-                            @can('update', $rate)
-                                <a href="{{ route('admin.tax-rates.edit', $rate) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                            @endcan
-                            @can('delete', $rate)
+                            <x-admin.edit-link :href="route('admin.tax-rates.edit', $rate)" :editable="$canUpdate" />
+                            @if ($canDelete)
                                 <x-admin.delete-button :action="route('admin.tax-rates.destroy', $rate)" title="删除税率" :message="'删除「'.$rate->name.'」后，该地区结算时不再加这项税。'" />
-                            @endcan
+                            @endif
                         </div>
                     </td>
                 </tr>

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Mail\NewOrderAlert;
 use App\Models\Admin;
 use App\Services\OrderService;
@@ -68,7 +68,7 @@ class StoreSettingsTest extends TestCase
 
     public function test_only_owners_can_open_settings(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Manager)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
 
         $this->get('/admin/store-settings')->assertForbidden();
         $this->put('/admin/store-settings', ['low_stock_threshold' => 1])->assertForbidden();

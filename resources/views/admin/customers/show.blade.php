@@ -3,11 +3,13 @@
     <div class="w-full space-y-6">
         <x-admin.page-header :title="$customer->name" :description="$customer->email" :back="route('admin.customers.index')">
             <x-slot:actions>
+                @can('sendPasswordReset', $customer)
                 <form method="POST" action="{{ route('admin.customers.password-reset', $customer) }}" x-data
                       x-confirm="{ title: '发送重置密码邮件', message: @js($customer->email.' 会收到一个设置新密码的链接。管理员看不到、也不能设置顾客密码。'), confirmText: '发送' }">
                     @csrf
                     <button type="submit" class="adm-btn adm-btn-secondary"><x-admin.icon name="key" class="h-4 w-4" /> 发送重置密码邮件</button>
                 </form>
+                @endcan
             </x-slot:actions>
         </x-admin.page-header>
 

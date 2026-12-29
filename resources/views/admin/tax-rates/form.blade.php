@@ -1,4 +1,7 @@
-@php($editing = $rate->exists)
+@php
+    $editing = $rate->exists;
+    $readonly = $rate->exists && ! auth('admin')->user()->can('update', $rate);
+@endphp
 <x-layouts.admin :title="$editing ? '编辑税率' : '新增税率'">
     <form method="POST" action="{{ $editing ? route('admin.tax-rates.update', $rate) : route('admin.tax-rates.store') }}" class="mx-auto w-full max-w-3xl space-y-6">
         @csrf
@@ -6,7 +9,13 @@
             @method('PUT')
         @endif
 
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
         <x-admin.page-header :title="$editing ? '编辑税率：'.$rate->name : '新增税率'" :back="route('admin.tax-rates.index')" />
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <x-admin.card>
             <div class="grid gap-5 sm:grid-cols-2">
@@ -20,7 +29,10 @@
 
         <div class="flex justify-end gap-2">
             <a href="{{ route('admin.tax-rates.index') }}" class="adm-btn adm-btn-secondary">取消</a>
-            <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加税率' }}</button>
+            @unless ($readonly)
+                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加税率' }}</button>
+            @endunless
         </div>
+        </fieldset>
     </form>
 </x-layouts.admin>

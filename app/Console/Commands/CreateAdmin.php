@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -40,7 +40,7 @@ class CreateAdmin extends Command
         $admin = Admin::query()->create([
             ...$data,
             'is_active' => true,
-            'role' => AdminRole::Owner,
+            'role_id' => RolePreset::Owner->role()->id,
         ]);
 
         $this->info("Owner account {$admin->email} created. Sign in at ".url(config('shop.admin_path')).'.');

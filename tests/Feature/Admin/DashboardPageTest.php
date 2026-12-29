@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -44,7 +44,7 @@ class DashboardPageTest extends TestCase
         $paid = $this->placeTestOrder();
         app(OrderService::class)->markPaid($paid, 'fake', 'a', $paid->total, 'USD');
         $pending = $this->placeTestOrder();
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get('/admin')
             ->assertSee('#'.$paid->number)
@@ -56,7 +56,7 @@ class DashboardPageTest extends TestCase
         Product::factory()->create(['name' => 'Nearly Gone', 'quantity' => 2]);
         Product::factory()->create(['name' => 'Plenty Left', 'quantity' => 50]);
         ProductVariant::factory()->create(['name' => 'Size XL', 'quantity' => 1]);
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
         $this->get('/admin')
             ->assertSee('低库存商品')
@@ -68,14 +68,14 @@ class DashboardPageTest extends TestCase
 
     public function test_sections_follow_the_admin_role(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
         $this->get('/admin')
             ->assertOk()
             ->assertDontSee('营业额')
             ->assertDontSee('待发货订单')
             ->assertSee('低库存商品');
 
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
         $this->get('/admin')
             ->assertOk()
             ->assertDontSee('营业额')

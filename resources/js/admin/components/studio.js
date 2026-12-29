@@ -5,11 +5,12 @@
 import { isTyping } from '../shell';
 
 export default function (Alpine) {
-    Alpine.data('adminStudio', ({ sections = [], checks = [], closeUrl, formId }) => ({
+    Alpine.data('adminStudio', ({ sections = [], checks = [], closeUrl, formId, readonly = false }) => ({
         sections,
         checks,
         closeUrl,
         formId,
+        readonly,
         active: sections[0]?.id ?? null,
         dirty: false,
         saving: false,
@@ -23,6 +24,10 @@ export default function (Alpine) {
             }
 
             const markDirty = () => {
+                if (this.readonly) {
+                    return;
+                }
+
                 this.dirty = true;
                 this.$nextTick(() => this.evaluate());
             };
@@ -131,7 +136,7 @@ export default function (Alpine) {
         save() {
             const form = this.form();
 
-            if (form && !this.saving) {
+            if (form && !this.saving && !this.readonly) {
                 form.requestSubmit();
             }
         },

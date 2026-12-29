@@ -14,17 +14,20 @@ class StoreSettingsController extends AdminController
 {
     public function edit(StoreSettings $settings): View
     {
-        $this->authorizeSettings();
+        $this->authorizeSettings(AdminPermission::SettingsView);
 
         $values = $settings->all();
         $values['display_currencies'] = array_values(array_filter(explode(',', (string) $values['display_currencies'])));
 
-        return view('admin.settings.edit', ['settings' => $values]);
+        return view('admin.settings.edit', [
+            'settings' => $values,
+            'readonly' => ! $this->admin()->hasPermission(AdminPermission::SettingsUpdate),
+        ]);
     }
 
     public function update(Request $request, StoreSettings $settings): RedirectResponse
     {
-        $this->authorizeSettings();
+        $this->authorizeSettings(AdminPermission::SettingsUpdate);
 
         $data = $request->validate([
             'store_name' => ['nullable', 'string', 'max:100'],
@@ -54,8 +57,8 @@ class StoreSettingsController extends AdminController
         return redirect()->route('admin.settings.edit')->with('success', '店铺设置已保存。');
     }
 
-    private function authorizeSettings(): void
+    private function authorizeSettings(AdminPermission $permission): void
     {
-        abort_unless($this->admin()->hasPermission(AdminPermission::ManageSettings), 403);
+        abort_unless($this->admin()->hasPermission($permission), 403);
     }
 }

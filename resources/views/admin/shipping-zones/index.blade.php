@@ -1,3 +1,9 @@
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\ShippingZone::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\ShippingZone::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="运费区域">
     <div class="w-full space-y-6">
         <x-admin.page-header title="运费区域" description="按收货国家分区域设置配送方式和运费。同一国家出现在多个区域时，优先匹配数字更小的区域。">
@@ -39,8 +45,10 @@
                     <td class="text-right font-mono">{{ $zone->sort_order }}</td>
                     <td>
                         <div class="flex items-center justify-end gap-1">
-                            <a href="{{ route('admin.shipping-zones.edit', $zone) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                            <x-admin.delete-button :action="route('admin.shipping-zones.destroy', $zone)" title="删除运费区域" :message="'删除「'.$zone->name.'」和它的全部配送方式。这些国家的顾客将无法结算，除非有其他区域覆盖。'" />
+                            <x-admin.edit-link :href="route('admin.shipping-zones.edit', $zone)" :editable="$canUpdate" />
+                            @if ($canDelete)
+                                <x-admin.delete-button :action="route('admin.shipping-zones.destroy', $zone)" title="删除运费区域" :message="'删除「'.$zone->name.'」和它的全部配送方式。这些国家的顾客将无法结算，除非有其他区域覆盖。'" />
+                            @endif
                         </div>
                     </td>
                 </tr>

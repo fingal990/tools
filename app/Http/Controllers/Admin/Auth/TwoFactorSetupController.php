@@ -64,6 +64,11 @@ class TwoFactorSetupController extends Controller
         $request->session()->put(TwoFactorAuthentication::SESSION_PASSED, $admin->getKey());
         $request->session()->flash(self::SESSION_CODES, $codes);
 
+        // 登录时被要求先绑定验证器：绑定成功才算完成登录
+        if ($request->session()->pull(TwoFactorAuthentication::SESSION_LOGIN_PENDING) === $admin->getKey()) {
+            $admin->recordLogin($request);
+        }
+
         return redirect()->route('admin.two-factor.recovery-codes');
     }
 

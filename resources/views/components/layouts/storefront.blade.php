@@ -92,6 +92,9 @@
                         </form>
                     @endif
 
+                    <a href="{{ route('blog.index') }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif
+                       @class(['font-medium transition hover:text-sky-400', 'text-sky-400' => request()->routeIs('blog.*'), 'text-slate-200' => ! request()->routeIs('blog.*')])>{{ __('Blog') }}</a>
+
                     @auth('web')
                         <a href="{{ route('account.index') }}" class="font-medium text-slate-200 transition hover:text-sky-400">{{ __('My Account') }}</a>
                     @else

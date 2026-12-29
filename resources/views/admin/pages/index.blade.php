@@ -1,3 +1,9 @@
+@php
+    $listAdmin = auth('admin')->user();
+    $canUpdate = $listAdmin->can('update', App\Models\Page::class);
+    $canDelete = $listAdmin->can('deleteAny', App\Models\Page::class);
+    $canBulk = $canDelete;
+@endphp
 <x-layouts.admin title="页面管理">
     <div class="w-full space-y-6">
         <x-admin.page-header title="页面管理" description="关于我们、隐私政策、配送与退换货说明等独立页面。打开“页脚显示”后会出现在店铺页脚。">
@@ -29,8 +35,8 @@
                         @endif
                     </td>
                     <td class="font-mono text-xs text-slate-500">/pages/{{ $page->slug }}</td>
-                    <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="is_published" :checked="$page->is_published" :label="'发布 '.$page->title" /></td>
-                    <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="show_in_footer" :checked="$page->show_in_footer" :label="'页脚显示 '.$page->title" /></td>
+                    <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="is_published" :checked="$page->is_published" :label="'发布 '.$page->title" :disabled="! $canUpdate" /></td>
+                    <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="show_in_footer" :checked="$page->show_in_footer" :label="'页脚显示 '.$page->title" :disabled="! $canUpdate" /></td>
                     <td class="text-right font-mono">{{ $page->sort_order }}</td>
                     <td class="text-slate-500">{{ $page->updated_at?->format('Y-m-d H:i') }}</td>
                     <td>
@@ -38,8 +44,10 @@
                             @if ($page->is_published)
                                 <a href="{{ route('pages.show', $page) }}" target="_blank" rel="noopener" class="adm-icon-btn" title="在前台查看" aria-label="在前台查看"><x-admin.icon name="external" class="h-4 w-4" /></a>
                             @endif
-                            <a href="{{ route('admin.pages.edit', $page) }}" class="adm-icon-btn" title="编辑" aria-label="编辑"><x-admin.icon name="pencil" class="h-4 w-4" /></a>
-                            <x-admin.delete-button :action="route('admin.pages.destroy', $page)" title="删除页面" :message="'删除「'.$page->title.'」。指向它的链接会打不开。'" />
+                            <x-admin.edit-link :href="route('admin.pages.edit', $page)" :editable="$canUpdate" />
+                            @if ($canDelete)
+                                <x-admin.delete-button :action="route('admin.pages.destroy', $page)" title="删除页面" :message="'删除「'.$page->title.'」。指向它的链接会打不开。'" />
+                            @endif
                         </div>
                     </td>
                 </tr>

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
 use App\Enums\OrderStatus;
+use App\Enums\RolePreset;
 use App\Mail\OrderShipped;
 use App\Models\Admin;
 use App\Models\Order;
@@ -145,7 +145,7 @@ class OrderAdminTest extends TestCase
     public function test_fulfillment_staff_can_ship_but_not_cancel_or_refund(): void
     {
         $order = $this->paidOrder();
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get("/admin/orders/{$order->id}")
             ->assertOk()
@@ -162,7 +162,7 @@ class OrderAdminTest extends TestCase
     public function test_catalog_editors_cannot_see_orders(): void
     {
         $order = $this->placeTestOrder();
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
         $this->get('/admin/orders')->assertForbidden();
         $this->get("/admin/orders/{$order->id}")->assertForbidden();

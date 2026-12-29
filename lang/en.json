@@ -107,5 +107,15 @@
   "Save changes": "Save changes",
   "Cancel": "Cancel",
   "Edit": "Edit",
-  "Delete": "Delete"
+  "Delete": "Delete",
+  "Blog": "Blog",
+  "Blog categories": "Blog categories",
+  "All posts": "All posts",
+  "Read more": "Read more",
+  "Back to blog": "Back to blog",
+  "No posts yet. Check back soon.": "No posts yet. Check back soon.",
+  "Guides, tips and news from :name.": "Guides, tips and news from :name.",
+  ":count view|:count views": ":count view|:count views",
+  "From the blog": "From the blog",
+  "View all": "View all"
 }

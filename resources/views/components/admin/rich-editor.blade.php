@@ -6,7 +6,8 @@
 @php
     $errorKey = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $pickerId = 'editor-'.\Illuminate\Support\Str::slug($errorKey).'-'.\Illuminate\Support\Str::random(4);
-    $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::ManageMedia);
+    $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::MediaView);
+    $canUpload = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::MediaUpload);
     $invalid = $errors->has($errorKey);
     $buttons = [
         ['bold', 'toggleBold', 'B', '加粗', 'font-black'],
@@ -23,10 +24,10 @@
     ];
 @endphp
 <x-admin.field :name="$name" :label="$label" :hint="$hint" :required="$required" {{ $attributes->only('class') }}>
-    <div x-data="adminRichEditor({ uploadUrl: @js(route('admin.media.editor-upload')), pickerId: @js($pickerId), placeholder: @js($placeholder) })"
+    <div x-data="adminRichEditor({ uploadUrl: @js(route('admin.media.editor-upload')), pickerId: @js($pickerId), placeholder: @js($placeholder), canUpload: @js((bool) $canUpload) })"
          @media-picked.window="receive($event)" @media-picker-close="open = false"
          @class(['overflow-hidden rounded-xl border bg-white focus-within:border-sky-400 focus-within:ring-3 focus-within:ring-sky-100', 'border-rose-300' => $invalid, 'border-slate-200' => ! $invalid])>
-        <div class="flex flex-wrap items-center gap-0.5 border-b border-slate-100 bg-slate-50 px-2 py-1.5" role="toolbar" aria-label="编辑工具栏">
+        <div class="flex flex-wrap items-center gap-0.5 border-b border-slate-100 bg-slate-50 px-2 py-1.5" role="toolbar" aria-label="编辑工具栏" x-show="!readonly">
             <template x-if="!source">
                 <div class="flex flex-wrap items-center gap-0.5">
                     @foreach ($buttons as [$key, $command, $text, $title, $style])
@@ -40,10 +41,12 @@
                     @endforeach
                     <span class="mx-1 h-5 w-px bg-slate-200"></span>
                     <button type="button" class="adm-icon-btn h-8 w-8" :class="state.link && 'bg-white text-sky-700 ring-1 ring-slate-200'" @click="setLink()" title="链接" aria-label="链接"><x-admin.icon name="link" class="h-4 w-4" /></button>
+                    @if ($canUpload)
                     <label class="adm-icon-btn h-8 w-8 cursor-pointer" title="上传图片" aria-label="上传图片">
                         <x-admin.icon name="upload" class="h-4 w-4" />
                         <input type="file" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" multiple @change="handleFiles($event.target.files); $event.target.value = ''">
                     </label>
+                    @endif
                     @if ($canBrowse)
                         <button type="button" class="adm-icon-btn h-8 w-8" @click="openLibrary()" title="从文件管理器插入图片" aria-label="从文件管理器插入图片"><x-admin.icon name="photo" class="h-4 w-4" /></button>
                     @endif

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Brand;
 use App\Models\Category;
@@ -23,7 +23,7 @@ class ProductAdminTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
     }
 
     /**
@@ -167,7 +167,7 @@ class ProductAdminTest extends TestCase
     public function test_fulfillment_staff_cannot_edit_products(): void
     {
         $product = Product::factory()->create();
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
 
         $this->get('/admin/products')->assertForbidden();
         $this->put("/admin/products/{$product->id}", $this->form())->assertForbidden();

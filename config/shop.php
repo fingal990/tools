@@ -28,6 +28,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Admin Login Prefill (local only)
+    |--------------------------------------------------------------------------
+    |
+    | Pre-fills the admin login form for local development. Ignored unless
+    | APP_ENV=local, so credentials never appear on a live login page.
+    |
+    */
+
+    'admin_login_prefill' => [
+        'email' => env('ADMIN_LOGIN_EMAIL'),
+        'password' => env('ADMIN_LOGIN_PASSWORD'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Store Currency
     |--------------------------------------------------------------------------
     |

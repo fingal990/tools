@@ -49,7 +49,7 @@ class CategoryController extends AdminController
 
     public function edit(Category $category): View
     {
-        $this->authorize('update', $category);
+        $this->authorize('view', $category);
 
         return $this->form($category);
     }

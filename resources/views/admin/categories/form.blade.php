@@ -1,4 +1,7 @@
-@php($editing = $category->exists)
+@php
+    $editing = $category->exists;
+    $readonly = $category->exists && ! auth('admin')->user()->can('update', $category);
+@endphp
 <x-layouts.admin :title="$editing ? '编辑分类' : '新增分类'">
     <form method="POST" action="{{ $editing ? route('admin.categories.update', $category) : route('admin.categories.store') }}" class="mx-auto w-full max-w-5xl space-y-6">
         @csrf
@@ -6,14 +9,23 @@
             @method('PUT')
         @endif
 
+        @if ($readonly)
+            <x-admin.readonly-notice />
+        @endif
+
+
         <x-admin.page-header :title="$editing ? '编辑分类：'.($category->name_zh ?: $category->name) : '新增分类'" :back="route('admin.categories.index')">
             <x-slot:actions>
                 @if ($editing && $category->is_active)
                     <a href="{{ route('categories.show', $category) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="external" class="h-4 w-4" /> 在前台查看</a>
                 @endif
-                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加分类' }}</button>
+                @unless ($readonly)
+                    <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加分类' }}</button>
+                @endunless
             </x-slot:actions>
         </x-admin.page-header>
+
+        <fieldset @disabled($readonly) class="min-w-0 space-y-6">
 
         <div class="grid gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
@@ -50,5 +62,6 @@
                 </x-admin.card>
             </div>
         </div>
+        </fieldset>
     </form>
 </x-layouts.admin>

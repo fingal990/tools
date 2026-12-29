@@ -2,57 +2,40 @@
 
 namespace App\Policies;
 
-use App\Enums\AdminPermission;
 use App\Models\Admin;
 
 /**
- * Orders are created by the checkout only, and never deleted.
+ * 订单只由结算流程创建，永不删除；后台只能查看、变更状态和导出。
  */
-class OrderPolicy
+class OrderPolicy extends PermissionPolicy
 {
-    public function viewAny(Admin $admin): bool
+    protected function module(): string
     {
-        return $admin->hasPermission(AdminPermission::ViewOrders);
+        return 'orders';
     }
 
-    public function view(Admin $admin): bool
+    public function ship(Admin $admin): bool
     {
-        return $admin->hasPermission(AdminPermission::ViewOrders);
+        return $this->allowed($admin, 'ship');
     }
 
-    public function create(Admin $admin): bool
+    public function complete(Admin $admin): bool
     {
-        return false;
+        return $this->allowed($admin, 'complete');
     }
 
-    public function update(Admin $admin): bool
+    public function cancel(Admin $admin): bool
     {
-        return false;
+        return $this->allowed($admin, 'cancel');
     }
 
-    public function delete(Admin $admin): bool
+    public function refund(Admin $admin): bool
     {
-        return false;
+        return $this->allowed($admin, 'refund');
     }
 
-    public function deleteAny(Admin $admin): bool
+    public function export(Admin $admin): bool
     {
-        return false;
-    }
-
-    /**
-     * Mark shipped or completed.
-     */
-    public function fulfill(Admin $admin): bool
-    {
-        return $admin->hasPermission(AdminPermission::FulfillOrders);
-    }
-
-    /**
-     * Cancel or record a refund.
-     */
-    public function manage(Admin $admin): bool
-    {
-        return $admin->hasPermission(AdminPermission::ManageOrders);
+        return $this->allowed($admin, 'export');
     }
 }

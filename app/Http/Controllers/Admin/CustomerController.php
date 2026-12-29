@@ -59,7 +59,7 @@ class CustomerController extends AdminController
      */
     public function sendPasswordReset(User $user): RedirectResponse
     {
-        $this->authorize('view', $user);
+        $this->authorize('sendPasswordReset', $user);
 
         $status = Password::broker('users')->sendResetLink(['email' => $user->email]);
 

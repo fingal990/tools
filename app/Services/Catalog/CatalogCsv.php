@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\Csv;
 use App\Support\Money;
 use Generator;
 use Illuminate\Support\Facades\DB;
@@ -284,20 +285,8 @@ class CatalogCsv
      */
     private function writeRow($out, array $row): void
     {
-        $cells = [];
-
-        foreach ($row as $column => $value) {
-            $value = (string) ($value ?? '');
-
-            // Spreadsheet apps run cells that start with these characters as formulas.
-            if (! in_array($column, self::NUMERIC_COLUMNS, true) && preg_match('/^[=+\-@\t\r]/', $value)) {
-                $value = "'".$value;
-            }
-
-            $cells[] = $value;
-        }
-
-        fputcsv($out, $cells, escape: '');
+        // Spreadsheet apps run cells that start with = + - @ as formulas.
+        Csv::write($out, $row, self::NUMERIC_COLUMNS);
     }
 
     private function decimal(?int $cents): string

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\AdminRole;
+use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\MediaFile;
 use App\Models\Page;
@@ -18,7 +18,7 @@ class PageAdminTest extends TestCase
 
     public function test_managers_can_create_pages_but_catalog_editors_cannot(): void
     {
-        $this->actingAs(Admin::factory()->role(AdminRole::Manager)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
 
         $this->get('/admin/pages/create')->assertOk()->assertSee('adminRichEditor');
 
@@ -30,7 +30,7 @@ class PageAdminTest extends TestCase
         $this->get('/admin/pages')->assertSee('Size Guide')->assertSee('/pages/size-guide');
         $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('Measure your chest.')->assertSee(route('pages.show', $page), false);
 
-        $this->actingAs(Admin::factory()->role(AdminRole::Catalog)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
         $this->get('/admin/pages')->assertForbidden();
         $this->post('/admin/pages', ['title' => 'X', 'content' => 'Y'])->assertForbidden();
     }
@@ -62,7 +62,7 @@ class PageAdminTest extends TestCase
     public function test_editor_uploads_go_into_the_file_manager(): void
     {
         Storage::fake('public');
-        $admin = Admin::factory()->role(AdminRole::Catalog)->create();
+        $admin = Admin::factory()->role(RolePreset::Catalog)->create();
         $this->actingAs($admin, 'admin');
 
         $this->post('/admin/media/editor-upload', ['file' => UploadedFile::fake()->image('photo.jpg')], ['Accept' => 'application/json'])
@@ -76,7 +76,7 @@ class PageAdminTest extends TestCase
         $this->post('/admin/media/editor-upload', ['file' => UploadedFile::fake()->create('doc.pdf', 5, 'application/pdf')], ['Accept' => 'application/json'])
             ->assertUnprocessable();
 
-        $this->actingAs(Admin::factory()->role(AdminRole::Fulfillment)->create(), 'admin');
+        $this->actingAs(Admin::factory()->role(RolePreset::Fulfillment)->create(), 'admin');
         $this->post('/admin/media/editor-upload', ['file' => UploadedFile::fake()->image('x.jpg')], ['Accept' => 'application/json'])->assertForbidden();
     }
 }
