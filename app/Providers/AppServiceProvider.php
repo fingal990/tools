@@ -83,11 +83,9 @@ class AppServiceProvider extends ServiceProvider
             $view->with('currencies', app(Currencies::class));
             $view->with('analytics', app(Analytics::class));
 
-            $view->with('footerPages', Cache::remember(
-                Page::FOOTER_CACHE_KEY,
-                now()->addHour(),
-                fn () => Page::query()->published()->where('show_in_footer', true)->orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'title_zh', 'slug']),
-            ));
+            $pageMenus = Page::menus();
+            $view->with('footerColumns', $pageMenus['footer']);
+            $view->with('headerPages', $pageMenus['header']);
 
             $view->with('navCategories', Cache::remember(
                 Category::NAV_CACHE_KEY,

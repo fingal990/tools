@@ -7,6 +7,7 @@ use App\Models\Concerns\HasSlug;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -24,7 +25,10 @@ class Page extends Model
     /** @use HasFactory<PageFactory> */
     use HasFactory, HasLocalizedFields, HasSlug;
 
-    public const FOOTER_CACHE_KEY = 'storefront.footer-pages';
+    /**
+     * 前台页脚、顶部导航和政策链接共用的缓存（所有已发布页面的标题和别名）。
+     */
+    public const MENU_CACHE_KEY = 'storefront.page-menus';
 
     public const ABOUT = 'about-us';
 
@@ -70,8 +74,44 @@ class Page extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::FOOTER_CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::FOOTER_CACHE_KEY));
+        static::saved(fn () => Cache::forget(self::MENU_CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::MENU_CACHE_KEY));
+    }
+
+    /**
+     * 前台用的页面菜单，一次查询、缓存一小时：
+     * - footer：分栏 => 页面（只含打开「页脚显示」的，按 FOOTER_GROUPS 的顺序，空栏不出现）
+     * - header：打开「顶部导航」的页面
+     * - published：别名 => 页面（全部已发布页面，政策链接用）
+     *
+     * @return array{footer: array<string, Collection<int, Page>>, header: Collection<int, Page>, published: Collection<string, Page>}
+     */
+    public static function menus(): array
+    {
+        $rows = Cache::remember(self::MENU_CACHE_KEY, now()->addHour(), fn () => static::query()
+            ->published()
+            ->orderBy('sort_order')
+            ->orderBy('title')
+            ->get(['id', 'title', 'title_zh', 'slug', 'show_in_footer', 'footer_group', 'show_in_header', 'template'])
+            ->map(fn (self $page) => $page->getAttributes())
+            ->all());
+
+        $pages = static::hydrate($rows);
+        $footer = [];
+
+        foreach (array_keys(self::FOOTER_GROUPS) as $group) {
+            $items = $pages->filter(fn (self $p) => $p->show_in_footer && $p->footer_group === $group)->values();
+
+            if ($items->isNotEmpty()) {
+                $footer[$group] = $items;
+            }
+        }
+
+        return [
+            'footer' => $footer,
+            'header' => $pages->filter(fn (self $p) => $p->show_in_header)->values(),
+            'published' => $pages->keyBy('slug'),
+        ];
     }
 
     protected function slugSource(): string

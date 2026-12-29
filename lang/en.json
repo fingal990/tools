@@ -117,5 +117,20 @@
   "Guides, tips and news from :name.": "Guides, tips and news from :name.",
   ":count view|:count views": ":count view|:count views",
   "From the blog": "From the blog",
-  "View all": "View all"
+  "View all": "View all",
+  "Store information": "Store information",
+  "Customer service": "Customer service",
+  "Company": "Company",
+  "Legal": "Legal",
+  "Send us a message": "Send us a message",
+  "We usually reply within one business day.": "We usually reply within one business day.",
+  "Get in touch": "Get in touch",
+  "Your name": "Your name",
+  "Email address": "Email address",
+  "Order number (optional)": "Order number (optional)",
+  "Message": "Message",
+  "Send message": "Send message",
+  "Thanks, we've received your message and will reply soon.": "Thanks, we've received your message and will reply soon.",
+  "Leave this field empty": "Leave this field empty",
+  "Please wait a few seconds and try again.": "Please wait a few seconds and try again."
 }
