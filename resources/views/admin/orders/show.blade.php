@@ -7,6 +7,7 @@
     $canComplete = $order->status->canChangeTo(OrderStatus::Completed) && $admin->can('complete', $order);
     $canRefund = $order->status->canChangeTo(OrderStatus::Refunded) && $admin->can('refund', $order);
     $canCancel = $order->status->canChangeTo(OrderStatus::Canceled) && $admin->can('cancel', $order);
+    $canConfirmPayment = $order->awaitsManualPayment() && $admin->can('confirmPayment', $order);
     $gateway = OrderService::gatewayName($order->payment_method);
     $customerUrl = $order->user && Route::has('admin.customers.show') && $admin->can('view', $order->user)
         ? route('admin.customers.show', $order->user)
@@ -18,6 +19,9 @@
         <x-admin.page-header :title="'订单 #'.$order->number" :description="'下单时间 '.$order->created_at->format('Y-m-d H:i')" :back="route('admin.orders.index')">
             <x-slot:actions>
                 <x-admin.badge :color="$order->status->getColor()" class="px-3 py-1 text-xs">{{ $order->status->getLabel() }}</x-admin.badge>
+                @if ($canConfirmPayment)
+                    <button type="button" class="adm-btn adm-btn-success" @click="$dispatch('open-modal', 'confirm-payment')"><x-admin.icon name="money" class="h-4 w-4" /> 确认收款</button>
+                @endif
                 @if ($canShip)
                     <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'ship')"><x-admin.icon name="truck" class="h-4 w-4" /> 标记为已发货</button>
                 @endif
@@ -160,6 +164,24 @@
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'ship')">取消</button>
                         <button type="submit" class="adm-btn adm-btn-primary">确认发货</button>
+                    </div>
+                </form>
+            </x-admin.modal>
+        @endif
+
+        @if ($canConfirmPayment)
+            <x-admin.modal name="confirm-payment" title="确认收到银行转账"
+                           :description="'确认已收到 '.Money::format($order->total).'（'.$order->currency.'）后再操作。订单会变成已付款，顾客收到付款确认邮件，之后可以发货。'"
+                           :show="$errors->confirmPayment->any()">
+                <form method="POST" action="{{ route('admin.orders.confirm-payment', $order) }}" class="space-y-4">
+                    @csrf
+                    <x-admin.input name="reference" label="银行水单号 / 交易流水号" bag="confirmPayment" maxlength="255" hint="可选，方便以后对账。" />
+                    <x-admin.field name="note" label="备注" bag="confirmPayment">
+                        <textarea name="note" rows="2" maxlength="1000" class="adm-input" placeholder="例如：到账 4,500.00 USD，扣手续费 25 USD">{{ old('note') }}</textarea>
+                    </x-admin.field>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'confirm-payment')">返回</button>
+                        <button type="submit" class="adm-btn adm-btn-success">确认收款</button>
                     </div>
                 </form>
             </x-admin.modal>

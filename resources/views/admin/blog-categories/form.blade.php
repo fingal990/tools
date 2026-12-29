@@ -32,9 +32,9 @@
         <fieldset @disabled($readonly) class="min-w-0 space-y-6">
             <x-admin.card title="分类信息">
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <x-admin.input name="name_zh" label="中文名称" :value="$category->name_zh" maxlength="255" hint="中文访客看到的名称；留空时显示英文名称。" />
+                    <x-admin.zh><x-admin.input name="name_zh" label="中文名称" :value="$category->name_zh" maxlength="255" hint="中文访客看到的名称；留空时显示英文名称。" /></x-admin.zh>
                     <x-admin.input name="name" label="英文名称" :value="$category->name" required maxlength="255" />
-                    <x-admin.textarea name="description_zh" label="中文说明" :value="$category->description_zh" rows="2" maxlength="1000" />
+                    <x-admin.zh><x-admin.textarea name="description_zh" label="中文说明" :value="$category->description_zh" rows="2" maxlength="1000" /></x-admin.zh>
                     <x-admin.textarea name="description" label="英文说明" :value="$category->description" rows="2" maxlength="1000" />
                 </div>
             </x-admin.card>

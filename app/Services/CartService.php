@@ -23,9 +23,15 @@ class CartService
 {
     public const COOKIE = 'cart';
 
-    public const MAX_LINE_QUANTITY = 99;
-
     private ?Cart $cart = null;
+
+    /**
+     * Most units of one product (or variant) in a cart line: config('shop.max_line_quantity').
+     */
+    public static function maxLineQuantity(): int
+    {
+        return max(1, (int) config('shop.max_line_quantity', 9999));
+    }
 
     /**
      * The current cart, or null when the shopper has not added anything yet.
@@ -44,7 +50,7 @@ class CartService
             ? Cart::query()->where('user_id', $user->id)->first()
             : $this->guestCart();
 
-        return $this->cart = $cart?->load(['items.product', 'items.variant.product']);
+        return $this->cart = $cart?->load(['items.product.priceTiers', 'items.variant.product']);
     }
 
     public function currentOrCreate(): Cart
@@ -83,7 +89,7 @@ class CartService
         ]);
 
         $newQuantity = ($item->exists ? $item->quantity : 0) + $quantity;
-        $this->assertQuantityAvailable($newQuantity, $variant ? $variant->quantity : $product->quantity);
+        $this->assertQuantityAvailable($newQuantity, $product->tracksStock() ? ($variant ? $variant->quantity : $product->quantity) : null);
 
         $item->quantity = $newQuantity;
         $item->save();
@@ -99,7 +105,7 @@ class CartService
     public function update(CartItem $item, int $quantity): void
     {
         $this->assertOwned($item);
-        $this->assertQuantityAvailable($quantity, $item->availableStock());
+        $this->assertQuantityAvailable($quantity, $item->product->tracksStock() ? $item->availableStock() : null);
 
         $item->update(['quantity' => $quantity]);
         $this->forgetLoadedCart();
@@ -145,8 +151,8 @@ class CartService
                     $existing->update([
                         'quantity' => max(1, min(
                             $existing->quantity + $guestItem->quantity,
-                            $guestItem->availableStock(),
-                            self::MAX_LINE_QUANTITY,
+                            $guestItem->product->tracksStock() ? $guestItem->availableStock() : PHP_INT_MAX,
+                            self::maxLineQuantity(),
                         )),
                     ]);
                 } else {
@@ -176,18 +182,21 @@ class CartService
         }
     }
 
-    private function assertQuantityAvailable(int $quantity, int $stock): void
+    /**
+     * @param  int|null  $stock  units left, or null for made-to-order products
+     */
+    private function assertQuantityAvailable(int $quantity, ?int $stock): void
     {
-        if ($stock <= 0) {
+        if ($stock !== null && $stock <= 0) {
             throw ValidationException::withMessages(['quantity' => 'This item is out of stock.']);
         }
 
-        if ($quantity > $stock) {
+        if ($stock !== null && $quantity > $stock) {
             throw ValidationException::withMessages(['quantity' => "Only {$stock} left in stock."]);
         }
 
-        if ($quantity > self::MAX_LINE_QUANTITY) {
-            throw ValidationException::withMessages(['quantity' => 'You can buy up to '.self::MAX_LINE_QUANTITY.' of an item.']);
+        if ($quantity > self::maxLineQuantity()) {
+            throw ValidationException::withMessages(['quantity' => 'You can buy up to '.number_format(self::maxLineQuantity()).' of an item.']);
         }
     }
 

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
+use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BrandController;
@@ -13,11 +14,15 @@ use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\ProjectCaseController;
+use App\Http\Controllers\Admin\QuoteController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SearchController;
@@ -26,6 +31,7 @@ use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Http\Middleware\EnsureAdminTwoFactor;
+use App\Payments\PaymentSettings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
@@ -70,19 +76,32 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/orders/{order}/ship', [OrderController::class, 'ship'])->whereNumber('order')->name('orders.ship');
         Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->whereNumber('order')->name('orders.complete');
         Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->whereNumber('order')->name('orders.refund');
+        Route::post('/orders/{order}/confirm-payment', [OrderController::class, 'confirmPayment'])->whereNumber('order')->name('orders.confirm-payment');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
 
+        Route::get('/quotes/export', [QuoteController::class, 'export'])->middleware('throttle:10,1')->name('quotes.export');
+        Route::post('/quotes/bulk-destroy', [QuoteController::class, 'bulkDestroy'])->name('quotes.bulk-destroy');
+        Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->whereNumber('quote')->middleware('throttle:30,1')->name('quotes.pdf');
+        Route::resource('quotes', QuoteController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('quote');
+
+        Route::get('/contact-messages/export', [ContactMessageController::class, 'export'])->middleware('throttle:10,1')->name('contact-messages.export');
         Route::post('/contact-messages/bulk-destroy', [ContactMessageController::class, 'bulkDestroy'])->name('contact-messages.bulk-destroy');
         Route::resource('contact-messages', ContactMessageController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('contact_message');
 
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
+        Route::get('/customers/{user}/edit', [CustomerController::class, 'edit'])->whereNumber('user')->name('customers.edit');
+        Route::put('/customers/{user}', [CustomerController::class, 'update'])->whereNumber('user')->name('customers.update');
+        Route::post('/customers/{user}/invite', [CustomerController::class, 'invite'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.invite');
         Route::post('/customers/{user}/password-reset', [CustomerController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.password-reset');
 
         // 商品目录
         Route::get('/products/export/{type}', [ProductCsvController::class, 'export'])->name('products.export');
         Route::post('/products/import', [ProductCsvController::class, 'import'])->middleware('throttle:10,1')->name('products.import');
         Route::post('/products/bulk-destroy', [ProductController::class, 'bulkDestroy'])->name('products.bulk-destroy');
+        Route::post('/products/bulk-update', [ProductController::class, 'bulkUpdate'])->name('products.bulk-update');
         Route::patch('/products/{product:id}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
         Route::resource('products', ProductController::class)->except('show')->scoped(['product' => 'id']);
         Route::post('/categories/bulk-destroy', [CategoryController::class, 'bulkDestroy'])->name('categories.bulk-destroy');
@@ -114,6 +133,13 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
             Route::patch('/files/{file}', 'rename')->whereNumber('file')->name('files.rename');
         });
 
+        Route::patch('/banners/{banner:id}/toggle', [BannerController::class, 'toggle'])->name('banners.toggle');
+        Route::resource('banners', BannerController::class)->except('show')->scoped(['banner' => 'id']);
+
+        Route::post('/project-cases/bulk-destroy', [ProjectCaseController::class, 'bulkDestroy'])->name('project-cases.bulk-destroy');
+        Route::patch('/project-cases/{project_case:id}/toggle', [ProjectCaseController::class, 'toggle'])->name('project-cases.toggle');
+        Route::resource('project-cases', ProjectCaseController::class)->except('show')->scoped(['project_case' => 'id']);
+
         Route::post('/pages/presets', [PageController::class, 'createPresets'])->name('pages.presets');
         Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
         Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
@@ -126,6 +152,18 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         // 系统设置
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
+        Route::post('/store-settings/test-mail', [StoreSettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
+        // 系统设置：支付方式
+        Route::get('/payments', [PaymentMethodController::class, 'index'])->name('payments.index');
+        Route::put('/payments/{code}', [PaymentMethodController::class, 'update'])->whereIn('code', PaymentSettings::CODES)->name('payments.update');
+        Route::post('/payments/{code}/test-connection', [PaymentMethodController::class, 'testConnection'])->whereIn('code', PaymentSettings::CODES)->middleware('throttle:10,1')->name('payments.test-connection');
+        Route::post('/payments/{code}/test-payment', [PaymentMethodController::class, 'testPayment'])->whereIn('code', ['stripe', 'paypal'])->middleware('throttle:5,1')->name('payments.test-payment');
+        Route::get('/payments/{code}/test-return', [PaymentMethodController::class, 'testReturn'])->whereIn('code', ['stripe', 'paypal'])->name('payments.test-return');
+
+        // 内容管理：导航菜单
+        Route::get('/menu', [MenuController::class, 'edit'])->name('menu.edit');
+        Route::put('/menu', [MenuController::class, 'update'])->name('menu.update');
+        Route::post('/menu/reset', [MenuController::class, 'reset'])->name('menu.reset');
         Route::post('/admin-accounts/{account}/reset-two-factor', [AdminAccountController::class, 'resetTwoFactor'])->middleware('throttle:10,1')->name('admins.reset-two-factor');
         Route::resource('admin-accounts', AdminAccountController::class)->except('show')->names('admins')->parameters(['admin-accounts' => 'account']);
         Route::resource('roles', RoleController::class)->except('show');

@@ -34,6 +34,14 @@ class OrderPolicy extends PermissionPolicy
         return $this->allowed($admin, 'refund');
     }
 
+    /**
+     * 银行转账订单：确认收款。
+     */
+    public function confirmPayment(Admin $admin): bool
+    {
+        return $this->allowed($admin, 'confirm_payment');
+    }
+
     public function export(Admin $admin): bool
     {
         return $this->allowed($admin, 'export');

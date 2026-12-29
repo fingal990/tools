@@ -1,7 +1,8 @@
 @php
     $editing = $page->exists;
     $readonly = $page->exists && ! auth('admin')->user()->can('update', $page);
-    $englishErrors = $errors->hasAny(['title', 'content', 'meta_description']) && ! $errors->hasAny(['title_zh', 'content_zh', 'meta_description_zh']);
+    $zh = \App\Support\Locales::chineseEnabled();
+    $englishErrors = ! $zh || ($errors->hasAny(['title', 'content', 'meta_description']) && ! $errors->hasAny(['title_zh', 'content_zh', 'meta_description_zh']));
 @endphp
 <x-layouts.admin :title="$editing ? '编辑页面' : '新建页面'">
     <form method="POST" action="{{ $editing ? route('admin.pages.update', $page) : route('admin.pages.store') }}" class="w-full space-y-6"
@@ -34,21 +35,25 @@
 
         <div class="grid gap-6 xl:grid-cols-[1fr_320px]">
             <x-admin.card :padding="false">
-                <div class="flex gap-1 border-b border-slate-100 px-4 pt-3" role="tablist">
+                <div @class(['flex gap-1 border-b border-slate-100 px-4 pt-3', 'hidden' => ! $zh]) role="tablist">
                     @foreach (['zh' => '中文', 'en' => 'English'] as $key => $tabLabel)
                         <button type="button" role="tab" :aria-selected="lang === '{{ $key }}'" @click="lang = '{{ $key }}'"
                                 class="-mb-px rounded-t-lg border-b-2 px-4 py-2 text-[13px] font-bold transition"
                                 :class="lang === '{{ $key }}' ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-500 hover:text-slate-800'">{{ $tabLabel }}</button>
                     @endforeach
                 </div>
-                <div class="space-y-5 p-6" x-show="lang === 'zh'">
+                <div class="space-y-5 p-6" x-show="lang === 'zh'" @if (! $zh) x-cloak @endif>
                     <x-admin.input name="title_zh" label="中文标题" :value="$page->title_zh" maxlength="255" />
                     <x-admin.rich-editor name="content_zh" label="中文内容" :value="$page->content_zh" hint="中文访客看到的内容；留空时显示英文内容。" />
+                    <x-admin.input name="meta_title_zh" label="SEO 标题（中文）" :value="$page->meta_title_zh" maxlength="255" />
+                    <x-admin.input name="meta_keywords_zh" label="关键词（中文）" :value="$page->meta_keywords_zh" maxlength="500" />
                     <x-admin.textarea name="meta_description_zh" label="SEO 描述（中文）" :value="$page->meta_description_zh" rows="2" maxlength="500" />
                 </div>
-                <div class="space-y-5 p-6" x-show="lang === 'en'" x-cloak>
+                <div class="space-y-5 p-6" x-show="lang === 'en'" @if ($zh) x-cloak @endif>
                     <x-admin.input name="title" label="英文标题" :value="$page->title" required maxlength="255" />
                     <x-admin.rich-editor name="content" label="英文内容" :value="$page->content" required />
+                    <x-admin.input name="meta_title" label="SEO 标题（英文）" :value="$page->meta_title" maxlength="255" hint="留空时用页面标题。" />
+                    <x-admin.input name="meta_keywords" label="关键词（英文）" :value="$page->meta_keywords" maxlength="500" hint="多个用英文逗号分隔。" />
                     <x-admin.textarea name="meta_description" label="SEO 描述（英文）" :value="$page->meta_description" rows="2" maxlength="500" />
                 </div>
             </x-admin.card>

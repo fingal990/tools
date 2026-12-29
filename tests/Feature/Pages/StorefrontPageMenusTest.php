@@ -27,7 +27,7 @@ class StorefrontPageMenusTest extends TestCase
             ->assertDontSee('Hidden From Footer')
             ->assertDontSee('Draft Page');
 
-        $this->withSession(['locale' => 'zh_CN'])->get('/')->assertSee('客户服务')->assertSee('政策条款');
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN'])->get('/')->assertSee('客户服务')->assertSee('政策条款');
     }
 
     public function test_header_links(): void
@@ -41,7 +41,7 @@ class StorefrontPageMenusTest extends TestCase
         $this->assertSame(1, substr_count($response->getContent(), 'Footer Only Page'));
 
         $this->get(route('pages.show', $about))->assertSee('aria-current="page"', false);
-        $this->withSession(['locale' => 'zh_CN'])->get('/')->assertSee('关于我们');
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN'])->get('/')->assertSee('关于我们');
     }
 
     public function test_saving_a_page_refreshes_the_menus(): void

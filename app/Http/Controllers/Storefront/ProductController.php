@@ -17,7 +17,7 @@ class ProductController extends Controller
     {
         abort_unless($product->is_active, 404);
 
-        $product->load(['brand', 'variants', 'categories' => fn ($q) => $q->active()]);
+        $product->load(['brand', 'variants', 'spec', 'priceTiers', 'quoteComponents', 'categories' => fn ($q) => $q->active()]);
 
         $category = $product->categories->first();
 
@@ -63,6 +63,11 @@ class ProductController extends Controller
             'description' => $product->short_description,
             'image' => $product->imageUrls(),
             'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
+            'additionalProperty' => collect($product->spec?->rows() ?? [])->map(fn (array $row) => [
+                '@type' => 'PropertyValue',
+                'name' => $row['label'],
+                'value' => $row['value'],
+            ])->all(),
             'aggregateRating' => $product->rating_count > 0 ? [
                 '@type' => 'AggregateRating',
                 'ratingValue' => round($product->rating_avg, 1),
@@ -82,7 +87,11 @@ class ProductController extends Controller
                 'priceCurrency' => config('shop.currency'),
                 'price' => number_format($product->currentPrice() / 100, 2, '.', ''),
                 'priceValidUntil' => $product->saleIsActive() ? $product->sale_ends_at?->toDateString() : null,
-                'availability' => $product->inStock() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                'availability' => match (true) {
+                    ! $product->tracksStock() => 'https://schema.org/MadeToOrder',
+                    $product->inStock() => 'https://schema.org/InStock',
+                    default => 'https://schema.org/OutOfStock',
+                },
             ]),
         ], fn ($value) => $value !== null && $value !== []);
     }

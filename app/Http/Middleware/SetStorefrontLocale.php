@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Locales;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -21,7 +22,8 @@ class SetStorefrontLocale
 
         $locale = $request->session()->get('locale');
 
-        if (is_string($locale) && in_array($locale, self::SUPPORTED_LOCALES, true)) {
+        // Only languages switched on in config('shop.storefront_locales').
+        if (is_string($locale) && Locales::isEnabled($locale)) {
             App::setLocale($locale);
         }
 

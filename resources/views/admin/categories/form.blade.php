@@ -29,20 +29,22 @@
 
         <div class="grid gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
-                <x-admin.card title="分类信息（中英双语）">
+                <x-admin.card :title="\App\Support\Locales::chineseEnabled() ? '分类信息（中英双语）' : '分类信息'">
                     <div class="grid gap-5 sm:grid-cols-2">
-                        <x-admin.input name="name_zh" label="中文名称" :value="$category->name_zh" maxlength="255" />
+                        <x-admin.zh><x-admin.input name="name_zh" label="中文名称" :value="$category->name_zh" maxlength="255" /></x-admin.zh>
                         <x-admin.input name="name" label="英文名称" :value="$category->name" required maxlength="255" />
-                        <x-admin.textarea name="description_zh" label="中文描述" :value="$category->description_zh" rows="3" />
+                        <x-admin.zh><x-admin.textarea name="description_zh" label="中文描述" :value="$category->description_zh" rows="3" /></x-admin.zh>
                         <x-admin.textarea name="description" label="英文描述" :value="$category->description" rows="3" />
                     </div>
                 </x-admin.card>
 
                 <x-admin.card title="SEO 设置" description="留空时使用分类名称和描述。">
                     <div class="grid gap-5 sm:grid-cols-2">
-                        <x-admin.input name="meta_title_zh" label="SEO 标题（中文）" :value="$category->meta_title_zh" maxlength="255" />
+                        <x-admin.zh><x-admin.input name="meta_title_zh" label="SEO 标题（中文）" :value="$category->meta_title_zh" maxlength="255" /></x-admin.zh>
                         <x-admin.input name="meta_title" label="SEO 标题（英文）" :value="$category->meta_title" maxlength="255" />
-                        <x-admin.textarea name="meta_description_zh" label="SEO 描述（中文）" :value="$category->meta_description_zh" rows="2" maxlength="500" />
+                        <x-admin.zh><x-admin.input name="meta_keywords_zh" label="关键词（中文）" :value="$category->meta_keywords_zh" maxlength="500" /></x-admin.zh>
+                        <x-admin.input name="meta_keywords" label="关键词（英文）" :value="$category->meta_keywords" maxlength="500" hint="多个用英文逗号分隔。" />
+                        <x-admin.zh><x-admin.textarea name="meta_description_zh" label="SEO 描述（中文）" :value="$category->meta_description_zh" rows="2" maxlength="500" /></x-admin.zh>
                         <x-admin.textarea name="meta_description" label="SEO 描述（英文）" :value="$category->meta_description" rows="2" maxlength="500" />
                     </div>
                 </x-admin.card>

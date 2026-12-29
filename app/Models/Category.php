@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
-#[Fillable(['parent_id', 'name', 'name_zh', 'slug', 'description', 'description_zh', 'image', 'sort_order', 'is_active', 'meta_title', 'meta_title_zh', 'meta_description', 'meta_description_zh'])]
+#[Fillable(['parent_id', 'name', 'name_zh', 'slug', 'description', 'description_zh', 'image', 'sort_order', 'is_active', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */

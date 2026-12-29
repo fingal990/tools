@@ -39,6 +39,8 @@ class CategoryRequest extends FormRequest
             'image' => ['nullable', 'string', new MediaPath],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_title_zh' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
+            'meta_keywords_zh' => ['nullable', 'string', 'max:500'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_description_zh' => ['nullable', 'string', 'max:500'],
         ];
@@ -67,7 +69,7 @@ class CategoryRequest extends FormRequest
     {
         $data = $this->safe()->only([
             'name', 'name_zh', 'slug', 'parent_id', 'description', 'description_zh', 'image',
-            'meta_title', 'meta_title_zh', 'meta_description', 'meta_description_zh',
+            'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
         ]);
 
         return [

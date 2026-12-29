@@ -3,18 +3,22 @@
     <x-admin.media-picker name="images" label="商品图片" :value="$product->images" multiple :max="10" />
     后端用 App\Rules\MediaPath 校验路径。
 --}}
-@props(['name', 'label' => null, 'value' => null, 'multiple' => false, 'max' => null, 'imagesOnly' => true, 'hint' => null])
+@props(['name', 'label' => null, 'value' => null, 'multiple' => false, 'max' => null, 'imagesOnly' => true, 'hint' => null, 'altName' => null, 'alts' => []])
+{{-- altName（仅 multiple）：每张图下面加一个 Alt 输入框，按图片顺序提交 altName[]，例如 image_alts[]。 --}}
 @php
     $errorKey = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
-    $paths = collect($multiple ? (array) old($errorKey, $value ?? []) : [old($errorKey, $value)])
+    $rawPaths = $multiple ? (array) old($errorKey, $value ?? []) : [old($errorKey, $value)];
+    $altValues = $multiple && $altName ? array_values((array) old($altName, $alts ?? [])) : [];
+    $paths = collect($rawPaths)
         ->filter(fn ($path) => is_string($path) && $path !== '')
         ->values();
     $known = \App\Models\MediaFile::query()->whereIn('path', $paths)->get()->keyBy('path');
-    $items = $paths->map(fn (string $path) => [
+    $items = $paths->map(fn (string $path, int $index) => [
         'path' => $path,
         'url' => \Illuminate\Support\Facades\Storage::disk(\App\Models\MediaFile::DISK)->url($path),
         'name' => $known->get($path)?->name ?? basename($path),
         'is_image' => in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), \App\Services\Media\MediaLibrary::IMAGE_EXTENSIONS, true),
+        'alt' => (string) ($altValues[$index] ?? ''),
     ])->all();
     $pickerId = 'picker-'.\Illuminate\Support\Str::slug($errorKey).'-'.\Illuminate\Support\Str::random(4);
     $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::MediaView);
@@ -61,6 +65,21 @@
         </div>
         @if ($multiple)
             <p class="adm-hint">拖动图片调整顺序，第一张为主图。{{ $max ? '最多 '.$max.' 张。' : '' }}</p>
+        @endif
+
+        @if ($multiple && $altName)
+            <div class="mt-3 space-y-2" x-show="items.length > 0">
+                <div class="adm-label">图片 Alt 文字 <span class="font-normal text-slate-400">— 搜索引擎和读屏软件读取的图片说明（英文）；留空时用名称</span></div>
+                <template x-for="(item, index) in items" :key="'alt-' + item.path">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200">
+                            <img x-show="item.is_image" :src="item.url" alt="" class="h-full w-full object-cover">
+                        </span>
+                        <input type="text" name="{{ $altName }}[]" x-model="item.alt" maxlength="255" class="adm-input" :aria-label="`第 ${index + 1} 张图片的 Alt 文字`"
+                               placeholder="例如 P3.91 outdoor rental LED screen on a concert stage">
+                    </div>
+                </template>
+            </div>
         @endif
 
         @if ($canBrowse)

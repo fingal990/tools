@@ -45,7 +45,8 @@ class CartItem extends Model
      */
     public function unitPrice(): int
     {
-        return $this->variant?->effectivePrice() ?? $this->product->currentPrice();
+        // Volume prices depend on the line quantity.
+        return $this->product->unitPriceFor($this->quantity, $this->variant);
     }
 
     public function lineTotal(): int
@@ -69,6 +70,10 @@ class CartItem extends Model
 
         if ($this->product_variant_id === null && $this->product->variants()->exists()) {
             return 'Options have changed. Please remove this item and add it again.';
+        }
+
+        if (! $this->product->tracksStock()) {
+            return null;
         }
 
         $stock = $this->availableStock();

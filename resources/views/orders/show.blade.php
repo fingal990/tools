@@ -42,11 +42,63 @@
             @endif
         </dl>
 
-        @if ($order->isAwaitingPayment())
+        @if ($order->isAwaitingPayment() && $order->payment_method === 'bank_transfer')
+            @php($bankTransfer = app(\App\Payments\BankTransferGateway::class))
+            {{-- Bank transfer (T/T): details to wire the money; an admin confirms it when it arrives. --}}
+            <section class="mt-6 rounded-lg border border-sky-200 bg-sky-50/60 p-5" aria-labelledby="bank-transfer-title">
+                <h2 id="bank-transfer-title" class="font-semibold text-sky-900">Please pay by bank transfer</h2>
+                <p class="mt-1 text-sm text-sky-900/80">
+                    Transfer the amount below by {{ $order->expires_at->format('M j, Y') }} ({{ $order->expires_at->timezoneName }}). We are holding your items until then; after that the order is canceled.
+                    We will email you as soon as the payment arrives.
+                </p>
+
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    <div class="rounded-md bg-white p-3 ring-1 ring-sky-100">
+                        <dt class="text-gray-500">Amount to pay</dt>
+                        <dd class="mt-0.5 text-lg font-bold">{{ \App\Support\Money::format($order->total) }} <span class="text-sm font-medium text-gray-500">{{ $order->currency }}</span></dd>
+                    </div>
+                    <div class="rounded-md bg-white p-3 ring-1 ring-sky-100">
+                        <dt class="text-gray-500">Payment reference</dt>
+                        <dd class="mt-0.5 text-lg font-bold">Order #{{ $order->number }}</dd>
+                    </div>
+                </dl>
+
+                @if (($bankDetails = $bankTransfer->bankDetails()) !== [])
+                    <h3 class="mt-5 text-sm font-semibold text-gray-900">Bank details</h3>
+                    <dl class="mt-2 divide-y divide-sky-100 rounded-md bg-white px-4 text-sm ring-1 ring-sky-100">
+                        @foreach ($bankDetails as $row)
+                            <div class="flex flex-wrap justify-between gap-x-6 gap-y-0.5 py-2">
+                                <dt class="text-gray-500">{{ $row['label'] }}</dt>
+                                <dd class="font-mono font-medium break-all">{{ $row['value'] }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+
+                @if ($instructions = $bankTransfer->instructions())
+                    <p class="mt-4 text-sm whitespace-pre-line text-gray-700">{{ $instructions }}</p>
+                @endif
+
+                @php($online = array_diff_key($gateways, ['bank_transfer' => true]))
+                @if ($online !== [])
+                    <form method="post" action="{{ route('orders.pay', $order) }}" class="mt-5 flex flex-wrap items-center gap-3 border-t border-sky-100 pt-4 text-sm">
+                        @csrf
+                        <span class="text-gray-600">Prefer to pay online?</span>
+                        <label for="payment_method" class="sr-only">Payment method</label>
+                        <select id="payment_method" name="payment_method" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
+                            @foreach ($online as $id => $gateway)
+                                <option value="{{ $id }}">{{ $gateway->label() }}</option>
+                            @endforeach
+                        </select>
+                        <x-form.button>Pay {{ \App\Support\Money::format($order->total) }}</x-form.button>
+                    </form>
+                @endif
+            </section>
+        @elseif ($order->isAwaitingPayment())
             <section class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-5">
                 <h2 class="font-semibold text-amber-900">This order is waiting for payment</h2>
                 <p class="mt-1 text-sm text-amber-800">
-                    We are holding your items until {{ $order->expires_at->format('g:i A') }} ({{ $order->expires_at->timezoneName }}). After that the order is canceled.
+                    We are holding your items until {{ $order->expires_at->isSameDay(now()) ? $order->expires_at->format('g:i A') : $order->expires_at->format('M j, Y g:i A') }} ({{ $order->expires_at->timezoneName }}). After that the order is canceled.
                 </p>
                 @if ($gateways !== [])
                     <form method="post" action="{{ route('orders.pay', $order) }}" class="mt-4 flex flex-wrap items-center gap-3">

@@ -4,6 +4,8 @@ use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Account\AddressController;
 use App\Http\Controllers\Account\OrderController as AccountOrderController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\QuoteController as AccountQuoteController;
+use App\Http\Controllers\Auth\AccountSetupController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -15,13 +17,17 @@ use App\Http\Controllers\Storefront\BlogController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CategoryController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\CompareController;
 use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\CurrencyController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\LocaleController;
 use App\Http\Controllers\Storefront\OrderController;
 use App\Http\Controllers\Storefront\PageController;
+use App\Http\Controllers\Storefront\ProductCatalogController;
 use App\Http\Controllers\Storefront\ProductController;
+use App\Http\Controllers\Storefront\ProjectController;
+use App\Http\Controllers\Storefront\QuoteController;
 use App\Http\Controllers\Storefront\ReviewController;
 use App\Http\Controllers\Storefront\SearchController;
 use App\Http\Controllers\Storefront\SeoController;
@@ -33,16 +39,35 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/search', SearchController::class)->name('search');
 Route::post('/currency', CurrencyController::class)->name('currency');
 Route::post('/locale', LocaleController::class)->name('locale');
+Route::get('/products', ProductCatalogController::class)->name('products.index');
 Route::get('/category/{category}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/product/{product}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/pages/{page}', [PageController::class, 'show'])->name('pages.show');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
+
+// Project cases
+Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+Route::get('/projects/{case:slug}', [ProjectController::class, 'show'])->name('projects.show');
 
 // Blog. The category route must come before /blog/{post}.
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/category/{category}', [BlogController::class, 'category'])->name('blog.category');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/wishlist/sign-in/{product}', [WishlistController::class, 'signIn'])->name('wishlist.sign-in');
+
+// Online quotation. Saved quotations are opened by their secret token, like guest orders.
+Route::get('/quote', [QuoteController::class, 'create'])->name('quote.create');
+Route::post('/quote/calculate', [QuoteController::class, 'calculate'])->middleware('throttle:120,1')->name('quote.calculate');
+Route::post('/quote', [QuoteController::class, 'store'])->middleware('throttle:10,1')->name('quote.store');
+Route::get('/quotes/{quote:token}', [QuoteController::class, 'show'])->name('quotes.show');
+Route::get('/quotes/{quote:token}/pdf', [QuoteController::class, 'pdf'])->middleware('throttle:20,1')->name('quotes.pdf');
+Route::post('/quotes/{quote:token}/cart', [QuoteController::class, 'addToCart'])->middleware('throttle:10,1')->name('quotes.cart');
+Route::post('/quotes/{quote:token}/inquiry', [QuoteController::class, 'inquiry'])->middleware('throttle:5,10')->name('quotes.inquiry');
+
+// Compare (session list, guests too)
+Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
+Route::post('/compare/{product}', [CompareController::class, 'toggle'])->middleware('throttle:60,1')->name('compare.toggle');
+Route::delete('/compare', [CompareController::class, 'clear'])->name('compare.clear');
 
 // Search engines
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -87,6 +112,9 @@ Route::middleware('guest:web')->group(function () {
     Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:6,1')->name('password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+    // Invitation link for accounts created in the admin: set a password (also confirms the e-mail).
+    Route::get('/account/setup/{token}', [AccountSetupController::class, 'create'])->name('account.setup');
+    Route::post('/account/setup', [AccountSetupController::class, 'store'])->middleware('throttle:10,1')->name('account.setup.store');
 });
 
 Route::middleware('auth:web')->group(function () {
@@ -114,6 +142,7 @@ Route::middleware('auth:web')->group(function () {
 
         Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders.index');
         Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
+        Route::get('/quotes', [AccountQuoteController::class, 'index'])->name('quotes');
 
         Route::get('/addresses', [AddressController::class, 'index'])->name('addresses.index');
         Route::get('/addresses/create', [AddressController::class, 'create'])->name('addresses.create');

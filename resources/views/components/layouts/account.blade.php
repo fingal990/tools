@@ -8,6 +8,7 @@
                     @foreach ([
                         'account.index' => 'Overview',
                         'account.orders.index' => 'Orders',
+                        'account.quotes' => 'Quotations',
                         'account.wishlist' => 'Wishlist',
                         'account.profile.edit' => 'Profile & password',
                         'account.addresses.index' => 'Addresses',

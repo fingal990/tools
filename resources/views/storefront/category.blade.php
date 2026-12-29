@@ -1,6 +1,7 @@
 <x-layouts.storefront
     :title="$category->localized('meta_title') ?: $category->localized('name')"
     :description="$category->localized('meta_description') ?: $category->localized('description')"
+    :keywords="$category->localized('meta_keywords')"
 >
     <div class="mx-auto max-w-7xl px-4 py-8">
         <x-breadcrumbs :items="$breadcrumbs" :current="$category->localized('name')" />
@@ -25,8 +26,12 @@
             @endif
         </div>
 
+        <x-spec-filters :options="$filterOptions" :filters="$filters" class="mt-6" />
+
         @if ($products->isEmpty())
-            <p class="mt-12 text-center text-slate-500">{{ __('No products in this category yet.') }}</p>
+            <p class="mt-12 text-center text-slate-500">
+                {{ collect($filters)->flatten()->isNotEmpty() ? __('No products match these filters.') : __('No products in this category yet.') }}
+            </p>
         @else
             <div class="mt-8 flex items-center justify-between">
                 <p class="text-xs font-medium text-slate-500">{{ $products->total() }} {{ __('Products') }}</p>

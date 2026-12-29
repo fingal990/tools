@@ -19,7 +19,7 @@ export default function (Alpine) {
                 return;
             }
 
-            const files = event.detail.files.map((f) => ({ path: f.path, url: f.url, name: f.name, is_image: f.is_image }));
+            const files = event.detail.files.map((f) => ({ path: f.path, url: f.url, name: f.name, is_image: f.is_image, alt: '' }));
 
             if (!this.multiple) {
                 this.items = files.slice(0, 1);

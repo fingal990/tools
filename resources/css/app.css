@@ -3,6 +3,20 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+[x-cloak] {
+    display: none !important;
+}
+
+/* Floating customer service buttons move up while a cookie banner is shown. */
+.service-widget {
+    bottom: 1.25rem;
+}
+
+body:has(#cookie-notice:not([hidden])) .service-widget,
+body:has(#cookie-consent:not([hidden])) .service-widget {
+    bottom: 6rem;
+}
+
 @layer base {
     html,
     body {

@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\QuoteStatus;
+use App\Services\Quote\ScreenQuote;
+use App\Support\StoreSettings;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * A saved screen quotation. The customer opens it by its secret token.
+ */
+#[Fillable([
+    'token', 'number', 'product_id', 'user_id', 'status', 'summary', 'items', 'total', 'currency',
+    'name', 'email', 'company', 'phone', 'country', 'message', 'admin_note', 'ip', 'user_agent', 'submitted_at',
+])]
+class Quote extends Model
+{
+    /**
+     * Saves a calculated quotation and gives it a token and a number such as Q-20261229-0012.
+     */
+    public static function fromScreenQuote(ScreenQuote $screen, ?User $user, ?string $ip, ?string $userAgent): self
+    {
+        $quote = self::query()->create([
+            'token' => Str::random(40),
+            'product_id' => $screen->summary['product_id'],
+            'user_id' => $user?->id,
+            'status' => QuoteStatus::Generated,
+            'summary' => $screen->summary,
+            'items' => $screen->items,
+            'total' => $screen->total,
+            'currency' => $screen->currency,
+            'ip' => $ip,
+            'user_agent' => $userAgent ? Str::limit($userAgent, 250, '') : null,
+        ]);
+
+        $quote->update(['number' => 'Q-'.$quote->created_at->format('Ymd').'-'.str_pad((string) $quote->id, 4, '0', STR_PAD_LEFT)]);
+
+        return $quote;
+    }
+
+    /**
+     * @return BelongsTo<Product, $this>
+     */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function screen(): ScreenQuote
+    {
+        return ScreenQuote::fromSnapshot($this->summary, $this->items, $this->total, $this->currency);
+    }
+
+    public function isSubmitted(): bool
+    {
+        return $this->submitted_at !== null;
+    }
+
+    /**
+     * The date the quotation stops being valid, from the quote_validity_days setting.
+     */
+    public function validUntil(): ?Carbon
+    {
+        $days = (int) app(StoreSettings::class)->get('quote_validity_days');
+
+        return $days > 0 ? $this->created_at?->copy()->addDays($days) : null;
+    }
+
+    /**
+     * Customer inquiries still waiting for a reply.
+     *
+     * @param  Builder<Quote>  $query
+     */
+    public function scopeAwaitingReply(Builder $query): void
+    {
+        $query->where('status', QuoteStatus::Submitted);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => QuoteStatus::class,
+            'summary' => 'array',
+            'items' => 'array',
+            'total' => 'integer',
+            'submitted_at' => 'datetime',
+        ];
+    }
+}

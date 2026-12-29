@@ -29,7 +29,7 @@ class CartController extends Controller
         $validated = $request->validate([
             'product_id' => ['required', 'integer'],
             'variant_id' => ['nullable', 'integer'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:'.CartService::MAX_LINE_QUANTITY],
+            'quantity' => ['required', 'integer', 'min:1', 'max:'.CartService::maxLineQuantity()],
         ]);
 
         $product = Product::query()->findOrFail($validated['product_id']);
@@ -46,7 +46,7 @@ class CartController extends Controller
     public function update(Request $request, CartItem $item, CartService $cart): RedirectResponse
     {
         $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1', 'max:'.CartService::MAX_LINE_QUANTITY],
+            'quantity' => ['required', 'integer', 'min:1', 'max:'.CartService::maxLineQuantity()],
         ]);
 
         $cart->update($item, (int) $validated['quantity']);

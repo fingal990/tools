@@ -28,8 +28,8 @@ enum RolePreset: string
     public function description(): string
     {
         return match ($this) {
-            self::Owner => '拥有全部权限，包括店铺设置、管理员账号和角色管理。内置角色，不能修改或删除。',
-            self::Manager => '可管理商品、订单、顾客、促销、运费、内容页面和报表；不能修改店铺设置、管理员账号和角色。',
+            self::Owner => '拥有全部权限，包括店铺设置、支付方式、管理员账号和角色管理。内置角色，不能修改或删除。',
+            self::Manager => '可管理商品、订单（含确认银行转账收款）、报价单与询盘、顾客（含添加和停用）、促销、运费、轮播图、工程案例、导航菜单、内容页面和报表；不能修改店铺设置、支付方式、管理员账号和角色。',
             self::Fulfillment => '可查看订单并标记发货或完成；不能取消或退款。',
             self::Catalog => '可管理商品、分类、品牌、评价和文件管理器。',
         };
@@ -56,7 +56,7 @@ enum RolePreset: string
             self::Owner => array_map(fn (AdminPermission $p) => $p->value, AdminPermission::cases()),
             self::Manager => array_values(array_diff(
                 array_map(fn (AdminPermission $p) => $p->value, AdminPermission::cases()),
-                AdminPermission::valuesOfModules(['settings', 'admins', 'roles']),
+                AdminPermission::valuesOfModules(['settings', 'payments', 'admins', 'roles']),
             )),
             self::Fulfillment => [AdminPermission::OrdersView->value, AdminPermission::OrdersShip->value, AdminPermission::OrdersComplete->value],
             self::Catalog => AdminPermission::valuesOfModules(['products', 'categories', 'brands', 'reviews', 'media']),

@@ -12,4 +12,14 @@ abstract class TestCase extends BaseTestCase
 
         $this->withoutVite();
     }
+
+    /**
+     * Switches the Chinese storefront on (it is off by default: STOREFRONT_LOCALES=en).
+     */
+    protected function enableChineseStorefront(): static
+    {
+        config(['shop.storefront_locales' => ['en', 'zh_CN']]);
+
+        return $this;
+    }
 }

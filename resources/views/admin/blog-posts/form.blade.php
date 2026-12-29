@@ -3,7 +3,8 @@
     $readonly = $editing && ! auth('admin')->user()->can('update', $post);
     $canDelete = $editing && auth('admin')->user()->can('delete', $post);
     $englishFields = ['title', 'excerpt', 'content', 'meta_description'];
-    $englishErrors = $errors->hasAny($englishFields) && ! $errors->hasAny(array_map(fn ($f) => $f.'_zh', $englishFields));
+    $zh = \App\Support\Locales::chineseEnabled();
+    $englishErrors = ! $zh || ($errors->hasAny($englishFields) && ! $errors->hasAny(array_map(fn ($f) => $f.'_zh', $englishFields)));
     $datetime = fn ($value) => $value?->format('Y-m-d\TH:i');
     $categoryOptions = $categories->mapWithKeys(fn ($c) => [$c->id => ($c->name_zh ?: $c->name).($c->is_active ? '' : '（已停用）')])->all();
     $title = $editing ? ($readonly ? '查看文章：' : '编辑文章：').($post->title_zh ?: $post->title) : '写文章';
@@ -37,23 +38,27 @@
         <fieldset @disabled($readonly) class="min-w-0 space-y-6">
             <div class="grid gap-6 xl:grid-cols-[1fr_340px]">
                 <x-admin.card :padding="false">
-                    <div class="flex gap-1 border-b border-slate-100 px-4 pt-3" role="tablist">
+                    <div @class(['flex gap-1 border-b border-slate-100 px-4 pt-3', 'hidden' => ! $zh]) role="tablist">
                         @foreach (['zh' => '中文', 'en' => 'English'] as $key => $tabLabel)
                             <button type="button" role="tab" :aria-selected="lang === '{{ $key }}'" @click="lang = '{{ $key }}'"
                                     class="-mb-px rounded-t-lg border-b-2 px-4 py-2 text-[13px] font-bold transition"
                                     :class="lang === '{{ $key }}' ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-500 hover:text-slate-800'">{{ $tabLabel }}</button>
                         @endforeach
                     </div>
-                    <div class="space-y-5 p-6" x-show="lang === 'zh'">
+                    <div class="space-y-5 p-6" x-show="lang === 'zh'" @if (! $zh) x-cloak @endif>
                         <x-admin.input name="title_zh" label="中文标题" :value="$post->title_zh" maxlength="255" />
                         <x-admin.textarea name="excerpt_zh" label="中文摘要" :value="$post->excerpt_zh" rows="2" maxlength="500" hint="显示在文章列表卡片上；留空时自动截取正文开头。" />
                         <x-admin.rich-editor name="content_zh" label="中文正文" :value="$post->content_zh" hint="中文访客看到的正文；留空时显示英文正文。" />
+                        <x-admin.input name="meta_title_zh" label="SEO 标题（中文）" :value="$post->meta_title_zh" maxlength="255" />
+                        <x-admin.input name="meta_keywords_zh" label="关键词（中文）" :value="$post->meta_keywords_zh" maxlength="500" />
                         <x-admin.textarea name="meta_description_zh" label="SEO 描述（中文）" :value="$post->meta_description_zh" rows="2" maxlength="500" />
                     </div>
-                    <div class="space-y-5 p-6" x-show="lang === 'en'" x-cloak>
+                    <div class="space-y-5 p-6" x-show="lang === 'en'" @if ($zh) x-cloak @endif>
                         <x-admin.input name="title" label="英文标题" :value="$post->title" required maxlength="255" />
                         <x-admin.textarea name="excerpt" label="英文摘要" :value="$post->excerpt" rows="2" maxlength="500" />
                         <x-admin.rich-editor name="content" label="英文正文" :value="$post->content" required />
+                        <x-admin.input name="meta_title" label="SEO 标题（英文）" :value="$post->meta_title" maxlength="255" hint="留空时用文章标题。" />
+                        <x-admin.input name="meta_keywords" label="关键词（英文）" :value="$post->meta_keywords" maxlength="500" hint="多个用英文逗号分隔。" />
                         <x-admin.textarea name="meta_description" label="SEO 描述（英文）" :value="$post->meta_description" rows="2" maxlength="500" />
                     </div>
                 </x-admin.card>

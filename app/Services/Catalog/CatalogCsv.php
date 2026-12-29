@@ -2,10 +2,13 @@
 
 namespace App\Services\Catalog;
 
+use App\Enums\StockStatus;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Support\Admin\HasManySync;
 use App\Support\Csv;
 use App\Support\Money;
 use Generator;
@@ -24,9 +27,14 @@ use RuntimeException;
 class CatalogCsv
 {
     public const PRODUCT_COLUMNS = [
-        'sku', 'name', 'slug', 'price', 'compare_at_price', 'quantity', 'weight',
+        'sku', 'name', 'slug', 'price', 'compare_at_price', 'price_tiers', 'quantity', 'stock_status', 'lead_time', 'weight',
         'brand', 'categories', 'is_active', 'is_featured',
-        'short_description', 'description', 'meta_title', 'meta_description', 'images',
+        'short_description', 'description', 'meta_title', 'meta_keywords', 'meta_description', 'images',
+        // LED 参数（ProductSpec::FIELDS），附加参数和备注
+        'model', 'pixel_pitch', 'led_type', 'encapsulation', 'environment',
+        'module_width', 'module_height', 'cabinet_width', 'cabinet_height', 'cabinet_weight',
+        'max_power', 'avg_power', 'brightness', 'refresh_rate', 'ip_rating', 'service_access',
+        'spec_extra', 'spec_note',
     ];
 
     public const VARIANT_COLUMNS = ['product_sku', 'sku', 'name', 'options', 'price', 'quantity'];
@@ -41,7 +49,10 @@ class CatalogCsv
     /**
      * Columns written as numbers; every other cell is protected against formulas.
      */
-    private const NUMERIC_COLUMNS = ['price', 'compare_at_price', 'quantity', 'weight', 'is_active', 'is_featured'];
+    private const NUMERIC_COLUMNS = [
+        'price', 'compare_at_price', 'quantity', 'weight', 'is_active', 'is_featured',
+        'pixel_pitch', 'module_width', 'module_height', 'cabinet_width', 'cabinet_height', 'cabinet_weight', 'max_power', 'avg_power',
+    ];
 
     /**
      * @param  resource  $out
@@ -50,15 +61,20 @@ class CatalogCsv
     {
         $this->writeRow($out, self::PRODUCT_COLUMNS);
 
-        Product::query()->with(['brand', 'categories'])->orderBy('id')->chunk(500, function ($products) use ($out): void {
+        Product::query()->with(['brand', 'categories', 'spec', 'priceTiers'])->orderBy('id')->chunk(500, function ($products) use ($out): void {
             foreach ($products as $product) {
+                $spec = $product->spec;
+
                 $this->writeRow($out, [
                     'sku' => $product->sku,
                     'name' => $product->name,
                     'slug' => $product->slug,
                     'price' => $this->decimal($product->price),
                     'compare_at_price' => $this->decimal($product->compare_at_price),
+                    'price_tiers' => self::formatTiers($product->priceTiers->map(fn ($t) => ['min_quantity' => $t->min_quantity, 'price' => $t->price])->all()),
                     'quantity' => $product->quantity,
+                    'stock_status' => $product->stock_status?->value ?? 'in_stock',
+                    'lead_time' => $product->lead_time,
                     'weight' => $product->weight,
                     'brand' => $product->brand?->name,
                     'categories' => $product->categories->pluck('name')->implode(self::LIST_SEPARATOR),
@@ -67,8 +83,16 @@ class CatalogCsv
                     'short_description' => $product->short_description,
                     'description' => $product->description,
                     'meta_title' => $product->meta_title,
+                    'meta_keywords' => $product->meta_keywords,
                     'meta_description' => $product->meta_description,
                     'images' => implode(self::LIST_SEPARATOR, $product->images ?? []),
+                    ...array_map(fn (string $field) => match ($field) {
+                        'pixel_pitch' => $spec?->pitchLabel(),
+                        'cabinet_weight' => $spec?->weightLabel(),
+                        default => $spec?->{$field},
+                    }, array_combine(ProductSpec::FIELDS, ProductSpec::FIELDS)),
+                    'spec_extra' => collect($spec?->extra ?? [])->map(fn (array $row) => "{$row['label']}:{$row['value']}")->implode(self::LIST_SEPARATOR),
+                    'spec_note' => $spec?->note,
                 ]);
             }
         });
@@ -109,14 +133,24 @@ class CatalogCsv
                 'price' => [$product ? 'nullable' : 'required', 'numeric', 'min:0', 'max:9999999'],
                 'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
                 'quantity' => ['nullable', 'integer'],
+                'price_tiers' => ['nullable', 'string', 'regex:/^\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*(;\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*)*;?\s*$/'],
+                'stock_status' => ['nullable', Rule::enum(StockStatus::class)],
+                'lead_time' => ['nullable', 'string', 'max:150'],
                 'weight' => ['nullable', 'integer', 'min:0'],
                 'brand' => ['nullable', 'string', 'max:255'],
                 'is_active' => ['nullable', Rule::in(['0', '1', 'yes', 'no', 'true', 'false'])],
                 'is_featured' => ['nullable', Rule::in(['0', '1', 'yes', 'no', 'true', 'false'])],
                 'meta_title' => ['nullable', 'string', 'max:255'],
+                'meta_keywords' => ['nullable', 'string', 'max:500'],
                 'meta_description' => ['nullable', 'string', 'max:500'],
                 'images' => ['nullable', 'string', 'not_regex:/(^|\|)\s*(https?:|\/|.*\.\.)/i'],
-            ], ['images.not_regex' => 'Images must be paths of files already uploaded to the store, e.g. products/photo.jpg.']);
+                ...ProductSpec::rules(),
+                'spec_extra' => ['nullable', 'string', 'max:5000'],
+                'spec_note' => ['nullable', 'string', 'max:2000'],
+            ], [
+                'images.not_regex' => 'Images must be paths of files already uploaded to the store, e.g. products/photo.jpg.',
+                'price_tiers.regex' => 'Volume prices must look like 1:155;10:149 (from quantity:unit price).',
+            ]);
 
             if ($validator->fails()) {
                 $result->errors[] = "Row {$line}: ".$validator->errors()->first();
@@ -132,12 +166,15 @@ class CatalogCsv
                     'price' => Money::toCents($row['price'] ?? null),
                     'compare_at_price' => Money::toCents($row['compare_at_price'] ?? null),
                     'quantity' => isset($row['quantity']) ? (int) $row['quantity'] : null,
+                    'stock_status' => $row['stock_status'] ?? null,
+                    'lead_time' => $row['lead_time'] ?? null,
                     'weight' => isset($row['weight']) ? (int) $row['weight'] : null,
                     'is_active' => $this->boolean($row['is_active'] ?? null),
                     'is_featured' => $this->boolean($row['is_featured'] ?? null),
                     'short_description' => $row['short_description'] ?? null,
                     'description' => $row['description'] ?? null,
                     'meta_title' => $row['meta_title'] ?? null,
+                    'meta_keywords' => $row['meta_keywords'] ?? null,
                     'meta_description' => $row['meta_description'] ?? null,
                     'images' => isset($row['images']) ? $this->list($row['images']) : null,
                 ], fn ($value) => $value !== null);
@@ -155,6 +192,26 @@ class CatalogCsv
                         fn (string $name) => (Category::query()->where('name', $name)->first() ?? Category::query()->create(['name' => $name]))->id,
                         $this->list($row['categories']),
                     ));
+                }
+
+                if (isset($row['price_tiers'])) {
+                    HasManySync::sync($product->priceTiers(), self::parseTiers($row['price_tiers']));
+                }
+
+                $spec = ProductSpec::attributesFrom($row);
+
+                if (isset($row['spec_extra'])) {
+                    $spec['extra'] = collect($this->options($row['spec_extra']))
+                        ->map(fn (string $value, string $label) => ['label' => $label, 'value' => $value])
+                        ->values()->all();
+                }
+
+                if (isset($row['spec_note'])) {
+                    $spec['note'] = $row['spec_note'];
+                }
+
+                if ($spec !== []) {
+                    $product->spec()->updateOrCreate([], $spec);
                 }
 
                 $isNew ? $result->created++ : $result->updated++;
@@ -287,6 +344,38 @@ class CatalogCsv
     {
         // Spreadsheet apps run cells that start with = + - @ as formulas.
         Csv::write($out, $row, self::NUMERIC_COLUMNS);
+    }
+
+    /**
+     * [['min_quantity' => 10, 'price' => 14900]] → "10:149".
+     *
+     * @param  array<int, array{min_quantity: int, price: int}>  $tiers
+     */
+    public static function formatTiers(array $tiers): string
+    {
+        return collect($tiers)
+            ->sortBy('min_quantity')
+            ->map(fn (array $t) => $t['min_quantity'].':'.rtrim(rtrim(number_format($t['price'] / 100, 2, '.', ''), '0'), '.'))
+            ->implode(';');
+    }
+
+    /**
+     * "1:155;10:149" → tier rows in cents. A repeated quantity keeps the last price.
+     *
+     * @return list<array{min_quantity: int, price: int}>
+     */
+    public static function parseTiers(string $value): array
+    {
+        $tiers = [];
+
+        foreach (array_filter(array_map('trim', explode(';', $value))) as $pair) {
+            [$quantity, $price] = array_map('trim', explode(':', $pair, 2));
+            $tiers[(int) $quantity] = ['min_quantity' => max(1, (int) $quantity), 'price' => (int) Money::toCents($price)];
+        }
+
+        ksort($tiers);
+
+        return array_values($tiers);
     }
 
     private function decimal(?int $cents): string

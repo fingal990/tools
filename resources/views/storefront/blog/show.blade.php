@@ -3,7 +3,7 @@
     $cover = $post->cover_image ? Storage::disk(\App\Models\MediaFile::DISK)->url($post->cover_image) : null;
     $category = $post->category?->is_active ? $post->category : null;
 @endphp
-<x-layouts.storefront :title="$title" :description="$post->localized('meta_description') ?: $post->summary()" :image="$cover" type="article">
+<x-layouts.storefront :title="$post->localized('meta_title') ?: $title" :description="$post->localized('meta_description') ?: $post->summary()" :keywords="$post->localized('meta_keywords')" :image="$cover" type="article">
     <x-slot:head>
         <meta property="article:published_time" content="{{ $post->published_at->toAtomString() }}">
         <meta property="article:modified_time" content="{{ $post->updated_at?->toAtomString() }}">

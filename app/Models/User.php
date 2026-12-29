@@ -14,14 +14,36 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Storefront customer account.
+ * Storefront customer account. admin_note, is_active and invited_at are set only by the admin
+ * (客户管理), with forceFill, so storefront forms can never change them.
  */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable(['name', 'email', 'password', 'phone', 'company', 'country_code'])]
+#[Hidden(['password', 'remember_token', 'admin_note'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * Disabled accounts cannot sign in (客户管理 → 编辑 → 启用账号). Null (not loaded yet) counts as active.
+     */
+    public function isActive(): bool
+    {
+        return $this->is_active !== false;
+    }
+
+    /**
+     * Invited from the admin and has not set a password yet.
+     */
+    public function hasPendingInvitation(): bool
+    {
+        return $this->invited_at !== null;
+    }
+
+    public function countryName(): ?string
+    {
+        return $this->country_code ? (config('countries')[$this->country_code] ?? $this->country_code) : null;
+    }
 
     /**
      * @return HasMany<Address, $this>
@@ -67,6 +89,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'invited_at' => 'datetime',
         ];
     }
 }

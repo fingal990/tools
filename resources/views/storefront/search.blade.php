@@ -8,6 +8,10 @@
             @endif
         </h1>
 
+        @if ($products !== null)
+            <x-spec-filters :options="$filterOptions" :filters="$filters" class="mt-6" />
+        @endif
+
         @if ($products === null)
             <p class="mt-6 text-slate-500">{{ __('Enter a keyword to search products.') }}</p>
         @elseif ($products->isEmpty())

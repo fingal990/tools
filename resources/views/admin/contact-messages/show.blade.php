@@ -4,7 +4,7 @@
     $subject = 'Re: '.config('app.name').($contactMessage->order_number ? ' #'.$contactMessage->order_number : '');
     $mailto = 'mailto:'.$contactMessage->email.'?subject='.rawurlencode($subject);
 @endphp
-<x-layouts.admin title="客户留言">
+<x-layouts.admin title="客户留言与询盘">
     <div class="mx-auto w-full max-w-4xl space-y-6">
         <x-admin.page-header :title="'留言：'.$contactMessage->name" :back="route('admin.contact-messages.index')">
             <x-slot:actions>
@@ -47,6 +47,36 @@
                         <dt class="text-[11px] font-bold text-slate-400">邮箱</dt>
                         <dd class="mt-0.5 break-all"><a href="{{ $mailto }}" class="font-semibold text-sky-700 hover:underline">{{ $contactMessage->email }}</a></dd>
                     </div>
+                    <div>
+                        <dt class="text-[11px] font-bold text-slate-400">来源</dt>
+                        <dd class="mt-0.5 font-semibold text-slate-800">{{ $contactMessage->sourceLabel() }}</dd>
+                    </div>
+                    @if ($contactMessage->product)
+                        <div>
+                            <dt class="text-[11px] font-bold text-slate-400">询问商品</dt>
+                            <dd class="mt-0.5">
+                                @can('view', $contactMessage->product)
+                                    <a href="{{ route('admin.products.edit', $contactMessage->product) }}" class="font-semibold text-sky-700 hover:underline">{{ $contactMessage->product->name }}</a>
+                                @else
+                                    {{ $contactMessage->product->name }}
+                                @endcan
+                            </dd>
+                        </div>
+                    @endif
+                    @foreach (['company' => '公司', 'phone' => 'WhatsApp / 电话'] as $field => $fieldLabel)
+                        @if ($contactMessage->{$field})
+                            <div>
+                                <dt class="text-[11px] font-bold text-slate-400">{{ $fieldLabel }}</dt>
+                                <dd class="mt-0.5 text-slate-700">{{ $contactMessage->{$field} }}</dd>
+                            </div>
+                        @endif
+                    @endforeach
+                    @if ($contactMessage->country)
+                        <div>
+                            <dt class="text-[11px] font-bold text-slate-400">国家/地区</dt>
+                            <dd class="mt-0.5 text-slate-700">{{ config('countries.'.$contactMessage->country, $contactMessage->country) }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-[11px] font-bold text-slate-400">订单号</dt>
                         <dd class="mt-0.5 font-mono text-slate-700">

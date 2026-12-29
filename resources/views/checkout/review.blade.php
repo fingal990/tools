@@ -68,11 +68,18 @@
                                     @foreach ($gateways as $id => $gateway)
                                         <label class="flex items-center gap-3 rounded-md border border-gray-200 p-4 text-sm has-checked:border-indigo-500">
                                             <input type="radio" name="payment_method" value="{{ $id }}" required @checked(old('payment_method', array_key_first($gateways)) === $id)>
-                                            <span class="font-medium">{{ $gateway->label() }}</span>
+                                            <span>
+                                                <span class="block font-medium">{{ $gateway->label() }}</span>
+                                                @if ($description = $gateway->description())
+                                                    <span class="mt-0.5 block text-xs text-gray-500">{{ $description }}</span>
+                                                @endif
+                                            </span>
                                         </label>
                                     @endforeach
                                 </div>
-                                <p class="mt-2 text-xs text-gray-500">You will be redirected to complete the payment securely.</p>
+                                <p class="mt-2 text-xs text-gray-500">
+                                    {{ array_key_exists('bank_transfer', $gateways) ? 'Online payments are completed securely on the provider\'s page. Bank transfer details are shown after you place the order.' : 'You will be redirected to complete the payment securely.' }}
+                                </p>
                             @endif
                         </section>
 

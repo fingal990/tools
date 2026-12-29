@@ -3,7 +3,7 @@
     $listAdmin = auth('admin')->user();
     $canUpdate = $listAdmin->can('update', App\Models\Product::class);
     $canDelete = $listAdmin->can('deleteAny', App\Models\Product::class);
-    $canBulk = $canDelete;
+    $canBulk = $canDelete || $canUpdate;
 @endphp
 <x-layouts.admin title="商品管理">
     <div class="w-full space-y-6">
@@ -54,7 +54,11 @@
             <x-admin.table :paginator="$products" empty="没有符合条件的商品">
                 <x-slot:toolbar>
                     @if ($canBulk)
-                    <x-admin.bulk-bar :delete="$canDelete ? route('admin.products.bulk-destroy') : null" label="个商品" confirm="已下单的订单不受影响。" />
+                    <x-admin.bulk-bar :delete="$canDelete ? route('admin.products.bulk-destroy') : null" label="个商品" confirm="已下单的订单不受影响。">
+                        @if ($canUpdate)
+                            <button type="button" @click="$dispatch('open-modal', 'bulk-edit')" class="adm-btn adm-btn-secondary adm-btn-sm"><x-admin.icon name="pencil" class="h-3.5 w-3.5" /> 批量设置</button>
+                        @endif
+                    </x-admin.bulk-bar>
                     @endif
                 </x-slot:toolbar>
                 <x-slot:head>
@@ -102,7 +106,11 @@
                             @endif
                         </td>
                         <td class="text-right">
-                            <x-admin.badge :color="$stockTone" class="font-mono">{{ $stock }}</x-admin.badge>
+                            @if ($product->tracksStock())
+                                <x-admin.badge :color="$stockTone" class="font-mono">{{ $stock }}</x-admin.badge>
+                            @else
+                                <x-admin.badge color="info">按订单生产</x-admin.badge>
+                            @endif
                             @if ($product->variants->isNotEmpty())
                                 <span class="block text-[10px] text-slate-400">{{ $product->variants->count() }} 个规格</span>
                             @endif
@@ -121,6 +129,10 @@
                     </tr>
                 @endforeach
             </x-admin.table>
+
+            @if ($canUpdate)
+                @include('admin.products.partials.bulk-edit')
+            @endif
         </div>
     </div>
 </x-layouts.admin>

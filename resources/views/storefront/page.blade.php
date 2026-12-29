@@ -1,4 +1,4 @@
-<x-layouts.storefront :title="$page->localized('title')" :description="$page->localized('meta_description')">
+<x-layouts.storefront :title="$page->localized('meta_title') ?: $page->localized('title')" :description="$page->localized('meta_description')" :keywords="$page->localized('meta_keywords')">
     <article @class(['mx-auto px-4 py-10', 'max-w-3xl' => ! $page->isContact(), 'max-w-5xl' => $page->isContact()])>
         <div class="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm">
             <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $page->localized('title') }}</h1>

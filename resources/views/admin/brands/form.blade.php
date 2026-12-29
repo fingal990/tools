@@ -26,7 +26,7 @@
 
         <x-admin.card title="品牌信息">
             <div class="grid gap-5 sm:grid-cols-2">
-                <x-admin.input name="name_zh" label="中文名称" :value="$brand->name_zh" maxlength="255" />
+                <x-admin.zh><x-admin.input name="name_zh" label="中文名称" :value="$brand->name_zh" maxlength="255" /></x-admin.zh>
                 <x-admin.input name="name" label="英文名称" :value="$brand->name" required maxlength="255" />
                 <x-admin.input name="slug" label="URL 别名" :value="$brand->slug" maxlength="255" hint="留空时根据英文名称自动生成。" class="font-mono" />
                 <div class="pt-6">
