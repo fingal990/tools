@@ -90,5 +90,19 @@
         @else
             <p class="text-center text-slate-500">{{ __('Our catalog is coming soon.') }}</p>
         @endif
+
+        @if ($latestPosts->isNotEmpty())
+            <section id="latest-posts" aria-labelledby="latest-posts-title">
+                <div class="mb-6 flex items-center justify-between gap-4">
+                    <h2 id="latest-posts-title" class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('From the blog') }}</h2>
+                    <a href="{{ route('blog.index') }}" class="text-sm font-bold text-sky-600 transition hover:text-sky-500">{{ __('View all') }} →</a>
+                </div>
+                <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($latestPosts as $post)
+                        <x-blog-card :post="$post" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
 </x-layouts.storefront>
