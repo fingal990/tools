@@ -17,6 +17,9 @@ enum AdminPermission: string
     case OrdersExport = 'orders.export';
     case CustomersView = 'customers.view';
     case CustomersPasswordReset = 'customers.password_reset';
+    case ContactMessagesView = 'contact_messages.view';
+    case ContactMessagesUpdate = 'contact_messages.update';
+    case ContactMessagesDelete = 'contact_messages.delete';
 
     // 商品目录
     case ProductsView = 'products.view';
@@ -96,7 +99,7 @@ enum AdminPermission: string
      * 分组 => [模块 => 模块名]，权限表按这个顺序显示。
      */
     public const MODULES = [
-        '销售管理' => ['orders' => '订单', 'customers' => '顾客'],
+        '销售管理' => ['orders' => '订单', 'customers' => '顾客', 'contact_messages' => '客户留言'],
         '商品目录' => ['products' => '商品', 'categories' => '分类', 'brands' => '品牌', 'reviews' => '商品评价'],
         '营销推广' => ['coupons' => '优惠券与促销'],
         '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
@@ -128,7 +131,11 @@ enum AdminPermission: string
         return match ($this->action()) {
             'view' => '查看',
             'create' => '新增',
-            'update' => $this === self::MediaUpdate ? '编辑（重命名、移动、文件夹）' : '编辑',
+            'update' => match ($this) {
+                self::MediaUpdate => '编辑（重命名、移动、文件夹）',
+                self::ContactMessagesUpdate => '编辑（标记已处理）',
+                default => '编辑',
+            },
             'delete' => '删除',
             'ship' => '发货',
             'complete' => '完成',

@@ -145,8 +145,9 @@
                 @if ($quote->canShip())
                     <x-form.button form="place-order" class="mt-6 w-full" :disabled="$gateways === []">Place order and pay</x-form.button>
 
-                    @php($termsUrl = \App\Models\Page::urlFor(\App\Models\Page::TERMS))
-                    @php($privacyUrl = \App\Models\Page::urlFor(\App\Models\Page::PRIVACY))
+                    @php($legal = \App\Models\Page::policyLinks([\App\Models\Page::TERMS, \App\Models\Page::PRIVACY]))
+                    @php($termsUrl = $legal[\App\Models\Page::TERMS]['url'] ?? null)
+                    @php($privacyUrl = $legal[\App\Models\Page::PRIVACY]['url'] ?? null)
                     @if ($termsUrl || $privacyUrl)
                         <p class="mt-3 text-xs text-gray-500">
                             By placing your order you agree to our
@@ -155,6 +156,9 @@
                             @if ($privacyUrl)<a href="{{ $privacyUrl }}" target="_blank" class="underline">Privacy Policy</a>@endif.
                         </p>
                     @endif
+                    <x-policy-links class="mt-3" />
+                @else
+                    <x-policy-links class="mt-4" />
                 @endif
             </aside>
         </div>

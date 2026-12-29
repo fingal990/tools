@@ -51,7 +51,7 @@ class PageAdminTest extends TestCase
         $this->get('/')->assertSee('Shipping');
 
         $this->patchJson("/admin/pages/{$page->id}/toggle", ['field' => 'show_in_footer', 'value' => false])->assertOk();
-        $this->assertNull(Cache::get(Page::FOOTER_CACHE_KEY));
+        $this->assertNull(Cache::get(Page::MENU_CACHE_KEY));
         $this->get('/')->assertDontSee('>Shipping<', false);
 
         $this->put("/admin/pages/{$page->id}", ['title' => 'Delivery', 'content' => '<p>Fast</p><script>alert(1)</script>', 'is_published' => '1', 'show_in_footer' => '1', 'slug' => $page->slug])

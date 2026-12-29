@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -71,6 +72,9 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->whereNumber('order')->name('orders.refund');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
 
+        Route::post('/contact-messages/bulk-destroy', [ContactMessageController::class, 'bulkDestroy'])->name('contact-messages.bulk-destroy');
+        Route::resource('contact-messages', ContactMessageController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('contact_message');
+
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
         Route::post('/customers/{user}/password-reset', [CustomerController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1')->name('customers.password-reset');
@@ -110,6 +114,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
             Route::patch('/files/{file}', 'rename')->whereNumber('file')->name('files.rename');
         });
 
+        Route::post('/pages/presets', [PageController::class, 'createPresets'])->name('pages.presets');
         Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
         Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
 

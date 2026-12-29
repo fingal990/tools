@@ -37,6 +37,7 @@ class RolesTest extends TestCase
             '/admin/reviews' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/coupons' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/pages' => [RolePreset::Owner, RolePreset::Manager],
+            '/admin/contact-messages' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/blog-posts' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/blog-posts/create' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/blog-categories' => [RolePreset::Owner, RolePreset::Manager],

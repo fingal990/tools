@@ -57,7 +57,7 @@ php artisan key:generate --force
 php artisan migrate --force
 php artisan storage:link
 php artisan admin:create           # 创建第一个后台管理员(角色为 Owner)
-php artisan db:seed --class=PageSeeder --force   # 隐私政策、服务条款等页面模板
+php artisan db:seed --class=PageSeeder --force   # 关于我们、联系我们、配送、退货、支付、隐私、条款等页面模板(中英文)
 php artisan optimize
 ```
 
@@ -109,3 +109,5 @@ php artisan optimize
 第一次升级到「角色与权限」版本后:迁移会建立 `admin_roles` 表,写入四个预设角色(超级管理员、运营经理、物流专员、商品编辑),并把每个已有账号放进对应的角色(原来的 Owner / Manager / Fulfillment / Catalog editor),所以升级后每个人的权限不变。之后超级管理员可以在后台 系统设置 → 角色与权限 里修改预设角色或新建角色。超级管理员角色是内置的,固定拥有全部权限,不能修改或删除。
 
 第一次升级到带博客的版本后:运行 `php artisan migrate --force` 会建立博客的数据表,并给「运营经理」角色加上博客文章和博客分类的全部权限(其他自定义角色不变,需要的话由超级管理员在 角色与权限 里勾选)。定时发布不需要额外的 Cron,到了发布时间文章会自动出现在前台。
+
+第一次升级到带「页面分栏和客户留言」的版本后:运行 `php artisan migrate --force`,已有页面会按网址别名自动归入页脚分栏(隐私政策、服务条款归「政策条款」,配送与退货、联系我们归「客户服务」,其他归「关于我们」),`contact` 页面自动使用「联系我们」模板,显示留言表单;运营经理角色自动获得客户留言权限。然后到后台 页面管理 点「一键生成」补齐缺少的页面(关于我们、配送说明、退货退款、支付方式等),生成的是草稿,把方括号里的内容改成店铺实际信息后再发布。旧的「Shipping & Returns」页面可以在新页面写好后关闭发布。要收到留言邮件,需要在 店铺设置 里填写「联系邮箱」,并保证上面的 Cron 在运行(邮件通过队列发送)。

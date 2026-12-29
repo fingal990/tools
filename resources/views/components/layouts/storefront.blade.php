@@ -95,6 +95,12 @@
                     <a href="{{ route('blog.index') }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif
                        @class(['font-medium transition hover:text-sky-400', 'text-sky-400' => request()->routeIs('blog.*'), 'text-slate-200' => ! request()->routeIs('blog.*')])>{{ __('Blog') }}</a>
 
+                    @foreach ($headerPages as $headerPage)
+                        @php($onPage = request()->routeIs('pages.show') && request()->route('page')?->is($headerPage))
+                        <a href="{{ route('pages.show', $headerPage) }}" @if ($onPage) aria-current="page" @endif
+                           @class(['hidden font-medium transition hover:text-sky-400 md:inline', 'text-sky-400' => $onPage, 'text-slate-200' => ! $onPage])>{{ $headerPage->localized('title') }}</a>
+                    @endforeach
+
                     @auth('web')
                         <a href="{{ route('account.index') }}" class="font-medium text-slate-200 transition hover:text-sky-400">{{ __('My Account') }}</a>
                     @else
@@ -140,21 +146,27 @@
         </main>
 
         <footer class="mt-16 border-t border-slate-800 bg-slate-950 text-slate-400">
-            <div class="mx-auto flex max-w-7xl flex-wrap justify-between gap-8 px-4 py-10 text-sm">
+            <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 text-sm md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
                 <div>
                     <div class="mb-3 flex items-center gap-2">
                         <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-sky-500 to-indigo-600 text-xs font-black text-white">L</span>
                         <span class="font-bold text-white">{{ config('app.name') }}</span>
                     </div>
-                    @if ($footerPages->isNotEmpty())
-                        <nav aria-label="Store information" class="mb-3">
-                            <ul class="flex flex-wrap gap-x-5 gap-y-1.5">
-                                @foreach ($footerPages as $footerPage)
-                                    <li><a href="{{ route('pages.show', $footerPage) }}" class="transition hover:text-sky-400">{{ $footerPage->localized('title') }}</a></li>
-                                @endforeach
-                            </ul>
-                        </nav>
+
+                    @if ($store->get('contact_email') || $store->get('phone') || $store->get('address'))
+                        <address class="mb-4 not-italic text-xs leading-relaxed text-slate-400">
+                            @if ($store->get('address'))
+                                <span class="block whitespace-pre-line">{{ $store->get('address') }}</span>
+                            @endif
+                            @if ($store->get('contact_email'))
+                                <a href="mailto:{{ $store->get('contact_email') }}" class="mt-1 block text-sky-400 hover:underline">{{ $store->get('contact_email') }}</a>
+                            @endif
+                            @if ($store->get('phone'))
+                                <span class="mt-0.5 block">{{ $store->get('phone') }}</span>
+                            @endif
+                        </address>
                     @endif
+
                     <p class="text-xs text-slate-500">
                         &copy; {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
                         @if ($analytics->measurementId())
@@ -163,18 +175,19 @@
                     </p>
                 </div>
 
-                @if ($store->get('contact_email') || $store->get('phone') || $store->get('address'))
-                    <address class="not-italic text-xs leading-relaxed text-slate-400">
-                        @if ($store->get('address'))
-                            <span class="block whitespace-pre-line">{{ $store->get('address') }}</span>
-                        @endif
-                        @if ($store->get('contact_email'))
-                            <a href="mailto:{{ $store->get('contact_email') }}" class="mt-1 block text-sky-400 hover:underline">{{ $store->get('contact_email') }}</a>
-                        @endif
-                        @if ($store->get('phone'))
-                            <span class="mt-0.5 block">{{ $store->get('phone') }}</span>
-                        @endif
-                    </address>
+                @if ($footerColumns !== [])
+                    <nav aria-label="{{ __('Store information') }}" class="grid gap-8 sm:grid-cols-3">
+                        @foreach ($footerColumns as $group => $columnPages)
+                            <div>
+                                <h2 class="mb-3 text-xs font-bold tracking-wider text-slate-200 uppercase">{{ __(['service' => 'Customer service', 'company' => 'Company', 'legal' => 'Legal'][$group]) }}</h2>
+                                <ul class="space-y-2">
+                                    @foreach ($columnPages as $footerPage)
+                                        <li><a href="{{ route('pages.show', $footerPage) }}" class="transition hover:text-sky-400">{{ $footerPage->localized('title') }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                    </nav>
                 @endif
             </div>
         </footer>
