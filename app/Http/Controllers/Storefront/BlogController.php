@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
+use App\Services\Blog\PostViewCounter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -38,10 +39,11 @@ class BlogController extends Controller
         ]);
     }
 
-    public function show(Request $request, BlogPost $post): View
+    public function show(Request $request, BlogPost $post, PostViewCounter $views): View
     {
         abort_unless($post->isPublic(), 404);
 
+        $views->record($post, $request);
         $post->load('category');
 
         return view('storefront.blog.show', [

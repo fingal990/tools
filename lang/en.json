@@ -115,7 +115,7 @@
   "Back to blog": "Back to blog",
   "No posts yet. Check back soon.": "No posts yet. Check back soon.",
   "Guides, tips and news from :name.": "Guides, tips and news from :name.",
-  ":count views": ":count views",
+  ":count view|:count views": ":count view|:count views",
   "From the blog": "From the blog",
   "View all": "View all"
 }

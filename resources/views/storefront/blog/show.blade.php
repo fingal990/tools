@@ -29,6 +29,7 @@
                 @if ($category)
                     <a href="{{ route('blog.category', $category) }}" class="font-semibold text-sky-600 hover:text-sky-500">{{ $category->localized('name') }}</a>
                 @endif
+                <span data-view-count>{{ trans_choice(':count view|:count views', $post->view_count, ['count' => number_format($post->view_count)]) }}</span>
             </div>
         </header>
 

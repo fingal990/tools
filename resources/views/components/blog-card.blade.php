@@ -18,6 +18,7 @@
                 <a href="{{ route('blog.category', $post->category) }}" class="font-bold text-sky-600 transition hover:text-sky-500">{{ $post->category->localized('name') }}</a>
             @endif
             <time datetime="{{ $post->published_at->toAtomString() }}">{{ $post->published_at->isoFormat('LL') }}</time>
+            <span>{{ trans_choice(':count view|:count views', $post->view_count, ['count' => number_format($post->view_count)]) }}</span>
         </div>
 
         <h3 class="mt-2 line-clamp-2 text-base font-bold leading-snug text-slate-900 transition group-hover:text-sky-600">

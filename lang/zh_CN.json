@@ -121,7 +121,7 @@
   "Back to blog": "返回博客",
   "No posts yet. Check back soon.": "还没有文章，敬请期待。",
   "Guides, tips and news from :name.": ":name 的选购指南、使用技巧和店铺新闻。",
-  ":count views": "阅读 :count 次",
+  ":count view|:count views": "阅读 :count 次|阅读 :count 次",
   "From the blog": "最新文章",
   "View all": "查看全部"
 }
