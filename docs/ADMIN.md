@@ -38,6 +38,7 @@
   - 商品评价 `reviews`：`moderate` 审核（通过、拒绝）
   - 文件管理器 `media`：`upload` 上传；`update` 是重命名、移动和文件夹
   - 管理员账号 `admins`：`reset_2fa` 重置别人的两步验证
+  - 博客文章 `blog_posts`、博客分类 `blog_categories`：只有增删改查
 - 有任何一项权限时自动带上同一模块的「查看」（`AdminPermission::normalize()`，保存角色时调用）。
 - 角色存在 `admin_roles`，`permissions` 是 JSON 数组。`is_system` 的超级管理员角色固定拥有全部权限，策略禁止修改和删除。`RolePreset` 只用来写入预设角色和在测试里取角色。
 - 策略继承 `PermissionPolicy`，只需实现 `module()`：`viewAny`/`view` → view，`create` → create，`update`（含列表开关）→ update，`delete`/`deleteAny`（含批量删除）→ delete。特殊操作写成策略里的方法，例如 `OrderPolicy::refund()`。
@@ -71,6 +72,14 @@
 6. `tests/Feature/Admin/RolesTest.php` 的 `pages()` 加页面。
 
 权限表（`x-admin.permission-matrix`）和角色卡片会自动显示新模块。
+
+## 博客
+
+- 模型 `BlogCategory`（一级分类）和 `BlogPost`；后台 `Admin\BlogPostController`、`Admin\BlogCategoryController`，前台 `Storefront\BlogController`（`/blog`、`/blog/category/{slug}`、`/blog/{slug}`）。
+- 文章状态：草稿（`is_published = false`）、定时发布（`published_at` 在将来）、已发布。前台只用 `BlogPost::published()`，到时间自动出现，不需要定时任务。发布时没填时间，模型保存时填成当前时间。
+- 浏览量：`App\Services\Blog\PostViewCounter`。同一 IP + User-Agent 24 小时内只计一次（`Cache::add`），爬虫、空 User-Agent 和已登录的后台管理员不计；用 `increment` 直接改库，不改 `updated_at`。
+- 相关商品存在 `blog_post_product`（带 `sort_order`），最多 `BlogPost::MAX_PRODUCTS` 个，前台只显示上架的商品。
+- 首页「最新文章」显示 3 篇；sitemap 包含 `/blog`、启用的分类和已发布的文章。
 
 ## 查阅迁移前的 Filament 代码
 
