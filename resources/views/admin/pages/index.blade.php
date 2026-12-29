@@ -22,6 +22,8 @@
                 <th>访问路径</th>
                 <th>已发布</th>
                 <th>页脚显示</th>
+                <th>页脚分栏</th>
+                <th>顶部导航</th>
                 <th class="text-right"><x-admin.sort-link column="sort" label="排序" :current="$sort" /></th>
                 <th><x-admin.sort-link column="updated" label="更新时间" :current="$sort" /></th>
                 <th class="w-28 text-right">操作</th>
@@ -29,7 +31,11 @@
             @foreach ($pages as $page)
                 <tr>
                     <td>
-                        <a href="{{ route('admin.pages.edit', $page) }}" class="block font-bold text-slate-800 hover:text-sky-700">{{ $page->title_zh ?: $page->title }}</a>
+                        <a href="{{ route('admin.pages.edit', $page) }}" class="block font-bold text-slate-800 hover:text-sky-700">{{ $page->title_zh ?: $page->title }}
+                            @if ($page->isContact())
+                                <x-admin.badge color="info" class="ml-1 align-middle">留言表单</x-admin.badge>
+                            @endif
+                        </a>
                         @if ($page->title_zh)
                             <span class="text-[11px] text-slate-400">{{ $page->title }}</span>
                         @endif
@@ -37,6 +43,8 @@
                     <td class="font-mono text-xs text-slate-500">/pages/{{ $page->slug }}</td>
                     <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="is_published" :checked="$page->is_published" :label="'发布 '.$page->title" :disabled="! $canUpdate" /></td>
                     <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="show_in_footer" :checked="$page->show_in_footer" :label="'页脚显示 '.$page->title" :disabled="! $canUpdate" /></td>
+                    <td class="text-slate-600">{{ $page->footerGroupLabel() }}</td>
+                    <td><x-admin.toggle :url="route('admin.pages.toggle', $page)" field="show_in_header" :checked="$page->show_in_header" :label="'顶部导航显示 '.$page->title" :disabled="! $canUpdate" /></td>
                     <td class="text-right font-mono">{{ $page->sort_order }}</td>
                     <td class="text-slate-500">{{ $page->updated_at?->format('Y-m-d H:i') }}</td>
                     <td>

@@ -64,7 +64,7 @@ class PageController extends AdminController
     {
         $this->authorize('update', $page);
 
-        return $this->toggleField($request, $page, ['is_published', 'show_in_footer']);
+        return $this->toggleField($request, $page, ['is_published', 'show_in_footer', 'show_in_header']);
     }
 
     public function destroy(Page $page): RedirectResponse

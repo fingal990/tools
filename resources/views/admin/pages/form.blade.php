@@ -58,6 +58,11 @@
                     <div class="space-y-5">
                         <x-admin.switch name="is_published" label="发布" hint="未发布的页面在前台打不开。" :checked="(bool) $page->is_published" />
                         <x-admin.switch name="show_in_footer" label="在页脚显示链接" :checked="(bool) $page->show_in_footer" />
+                        <x-admin.select name="footer_group" label="页脚分栏" :options="App\Models\Page::FOOTER_GROUPS" :value="$page->footer_group" required
+                                        hint="页脚分三栏：客户服务、关于我们、政策条款。" />
+                        <x-admin.switch name="show_in_header" label="在顶部导航显示" hint="显示在店铺顶部「博客」旁边，适合关于我们、联系我们。" :checked="(bool) $page->show_in_header" />
+                        <x-admin.select name="template" label="页面模板" :options="App\Models\Page::TEMPLATES" :value="$page->template" required
+                                        hint="联系我们模板会在正文下方显示留言表单和店铺设置里的邮箱、电话、地址。" />
                         <x-admin.input name="slug" label="URL 别名" :value="$page->slug" maxlength="255" hint="页面地址是 /pages/别名；留空时根据英文标题生成。" class="font-mono" />
                         <x-admin.input name="sort_order" label="排序" type="number" min="0" :value="$page->sort_order" hint="页脚里数字小的排在前面。" />
                     </div>

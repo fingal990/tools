@@ -34,6 +34,9 @@ class PageRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Page::class)->ignore($page instanceof Page ? $page->id : null)],
             'is_published' => ['boolean'],
             'show_in_footer' => ['boolean'],
+            'footer_group' => ['nullable', Rule::in(array_keys(Page::FOOTER_GROUPS))],
+            'show_in_header' => ['boolean'],
+            'template' => ['nullable', Rule::in(array_keys(Page::TEMPLATES))],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ];
     }
@@ -49,7 +52,16 @@ class PageRequest extends FormRequest
             'content' => '英文内容',
             'content_zh' => '中文内容',
             'slug' => 'URL 别名',
+            'footer_group' => '页脚分栏',
+            'template' => '页面模板',
         ];
+    }
+
+    private function current(string $field, mixed $default): mixed
+    {
+        $page = $this->route('page');
+
+        return $page instanceof Page ? $page->getAttribute($field) : $default;
     }
 
     /**
@@ -63,6 +75,10 @@ class PageRequest extends FormRequest
             ...array_map(fn ($value) => $value === '' ? null : $value, $data),
             'is_published' => $this->boolean('is_published'),
             'show_in_footer' => $this->boolean('show_in_footer'),
+            // 没提交时保持原来的值（新页面用默认值）
+            'footer_group' => (string) ($this->input('footer_group') ?: $this->current('footer_group', 'service')),
+            'show_in_header' => $this->has('show_in_header') ? $this->boolean('show_in_header') : (bool) $this->current('show_in_header', false),
+            'template' => (string) ($this->input('template') ?: $this->current('template', 'default')),
             'sort_order' => (int) $this->input('sort_order', 0),
         ];
     }
