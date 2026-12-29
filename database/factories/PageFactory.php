@@ -26,6 +26,11 @@ class PageFactory extends Factory
         ];
     }
 
+    public function contact(): static
+    {
+        return $this->state(fn (array $attributes) => ['slug' => 'contact', 'title' => 'Contact Us', 'template' => 'contact', 'footer_group' => 'service']);
+    }
+
     public function draft(): static
     {
         return $this->state(fn (array $attributes) => ['is_published' => false]);
