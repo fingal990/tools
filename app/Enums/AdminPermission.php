@@ -62,6 +62,14 @@ enum AdminPermission: string
     case PagesCreate = 'pages.create';
     case PagesUpdate = 'pages.update';
     case PagesDelete = 'pages.delete';
+    case BlogPostsView = 'blog_posts.view';
+    case BlogPostsCreate = 'blog_posts.create';
+    case BlogPostsUpdate = 'blog_posts.update';
+    case BlogPostsDelete = 'blog_posts.delete';
+    case BlogCategoriesView = 'blog_categories.view';
+    case BlogCategoriesCreate = 'blog_categories.create';
+    case BlogCategoriesUpdate = 'blog_categories.update';
+    case BlogCategoriesDelete = 'blog_categories.delete';
 
     // 报表
     case ReportsView = 'reports.view';
@@ -92,7 +100,7 @@ enum AdminPermission: string
         '商品目录' => ['products' => '商品', 'categories' => '分类', 'brands' => '品牌', 'reviews' => '商品评价'],
         '营销推广' => ['coupons' => '优惠券与促销'],
         '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
-        '内容管理' => ['media' => '文件管理器', 'pages' => '页面'],
+        '内容管理' => ['media' => '文件管理器', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类'],
         '报表' => ['reports' => '销售报表'],
         '系统设置' => ['settings' => '店铺设置', 'admins' => '管理员账号', 'roles' => '角色与权限'],
     ];
