@@ -108,6 +108,7 @@
                     @if (session('status'))
                         <a href="{{ route('cart.index') }}" class="block text-center text-sm font-semibold text-sky-600 hover:underline">{{ __('Cart') }} →</a>
                     @endif
+                    <x-policy-links class="justify-center" />
                 </form>
 
                 @auth('web')

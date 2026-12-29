@@ -138,13 +138,31 @@ class Page extends Model
     }
 
     /**
-     * URL of a published page, or null when it does not exist.
+     * URL of a published page, or null when it does not exist. Uses the cached menus.
      */
     public static function urlFor(string $slug): ?string
     {
-        return static::query()->published()->where('slug', $slug)->exists()
-            ? route('pages.show', $slug)
-            : null;
+        return self::menus()['published']->has($slug) ? route('pages.show', $slug) : null;
+    }
+
+    /**
+     * 商品页、结算页的政策链接：只含已发布的页面，按传入的顺序。
+     *
+     * @param  list<string>  $slugs
+     * @return array<string, array{title: string, url: string}>
+     */
+    public static function policyLinks(array $slugs = [self::SHIPPING, self::RETURNS, self::PAYMENT]): array
+    {
+        $published = self::menus()['published'];
+        $links = [];
+
+        foreach ($slugs as $slug) {
+            if ($page = $published->get($slug)) {
+                $links[$slug] = ['title' => (string) $page->localized('title'), 'url' => route('pages.show', $slug)];
+            }
+        }
+
+        return $links;
     }
 
     /**
