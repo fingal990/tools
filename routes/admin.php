@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\Auth\TwoFactorSetupController;
 use App\Http\Controllers\Admin\BlogCategoryController;
+use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
@@ -112,6 +113,8 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::patch('/pages/{page:id}/toggle', [PageController::class, 'toggle'])->name('pages.toggle');
         Route::resource('pages', PageController::class)->except('show')->scoped(['page' => 'id']);
 
+        Route::post('/blog-posts/bulk-destroy', [BlogPostController::class, 'bulkDestroy'])->name('blog-posts.bulk-destroy');
+        Route::resource('blog-posts', BlogPostController::class)->except('show')->scoped(['blog_post' => 'id']);
         Route::patch('/blog-categories/{blog_category:id}/toggle', [BlogCategoryController::class, 'toggle'])->name('blog-categories.toggle');
         Route::resource('blog-categories', BlogCategoryController::class)->except('show')->scoped(['blog_category' => 'id']);
 
