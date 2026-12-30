@@ -106,6 +106,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::patch('/products/{product:id}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
         Route::resource('products', ProductController::class)->except('show')->scoped(['product' => 'id']);
         Route::post('/categories/bulk-destroy', [CategoryController::class, 'bulkDestroy'])->name('categories.bulk-destroy');
+        Route::put('/categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
         Route::patch('/categories/{category:id}/toggle', [CategoryController::class, 'toggle'])->name('categories.toggle');
         Route::resource('categories', CategoryController::class)->except('show')->scoped(['category' => 'id']);
         Route::post('/brands/bulk-destroy', [BrandController::class, 'bulkDestroy'])->name('brands.bulk-destroy');

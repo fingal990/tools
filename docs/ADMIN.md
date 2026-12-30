@@ -108,6 +108,13 @@
 - 商品列表勾选后「批量设置」：`ProductController::bulkUpdate()`，只改勾选的项目（库存状态、交期、上下架、点间距、箱体宽高、封装、环境、阶梯价），错误包 `bulk`。
 - `LedCatalogSeeder` 建 LED 分类树，`DemoLedSeeder` 建参考 PDF 里的 P4.81 箱体、两款箱体、配件、配套清单和报价条款示例，并调用 `DemoLedContentSeeder`（轮播图、工程案例和生成的占位图片）。
 
+## 分类树
+
+- 后台分类列表 `Admin\CategoryController::index()` 不分页，用 `App\Support\Admin\CategoryTree::flatten()` 把全部分类按前台顺序（`sort_order`、`name`）展开成带 `depth` 的扁平列表，交给 Alpine 组件 `adminCategoryTree`（`resources/js/admin/components/category-tree.js`）。拖动、按钮移动的树操作在 `resources/js/admin/lib/tree.js`（扁平列表 + depth，按子树移动；和导航菜单编辑器同样的放置规则，但不限层级），可以给别的树形列表复用。
+- 保存 `PUT categories/tree`（`CategoryTreeRequest`）：按显示顺序提交 `items[序号][id]`、`items[序号][depth]`，必须正好包含全部分类（否则提示刷新，防止覆盖别人刚添加的分类），首项是顶级、层级不能跳。控制器按 depth 还原上级，`sort_order` 是在同级里的位置（0 起），只更新有变化的行，**不删除重建**（分类 id 被商品、菜单和统计引用）；批量 update 不触发模型事件，最后手动 `MainMenu::flush()`。
+- 显示开关在列表里直接 PATCH `categories/{id}/toggle`；单个删除用隐藏表单，删除后子分类变成顶级（外键 nullOnDelete）。
+- `CategoryTree::options()` 生成缩进的分类下拉选项（分类表单的上级分类用，排除自己和子孙）。新增分类支持 `?parent=ID` 预选上级；`_continue=1`（「保存并继续添加」）保存后回到新增页。排序留空时，新分类和换了上级的分类排在同级最后（`CategoryRequest::sortOrder()`）。
+
 ## 在线报价
 
 - 配套清单 `quote_components`（`QuoteComponent`）挂在箱体商品上。数量规则 `QuantityRule`：`per_cabinets`（ceil(箱体数 / N)）、`per_screen`（固定 N）、`per_pixels`（ceil(总像素 / N)，用于网线）、`optional`（不计数量）。计价 `PriceMode`：`included`（含在箱体价格里，报价单显示 0.00）、`charged`（按关联配件商品的价格和阶梯价收费，可整单加入购物车）、`optional`。关联配件在表单里填 SKU。

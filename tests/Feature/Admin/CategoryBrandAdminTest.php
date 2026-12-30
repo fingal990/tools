@@ -31,7 +31,8 @@ class CategoryBrandAdminTest extends TestCase
         $brand = Brand::factory()->create(['name' => 'Northwind']);
         Product::factory()->for($brand)->create()->categories()->attach($category);
 
-        $this->get('/admin/categories')->assertOk()->assertSee('服装')->assertSee('Clothing');
+        $this->get('/admin/categories')->assertOk()->assertSee('Clothing')
+            ->assertViewHas('items', fn (array $items) => $items[0]['name'] === '服装' && $items[0]['sub'] === 'Clothing' && $items[0]['products'] === 1);
         $this->get('/admin/categories/create')->assertOk()->assertSee('上级分类');
         $this->get("/admin/categories/{$category->id}/edit")->assertOk();
         $this->get('/admin/brands')->assertOk()->assertSee('Northwind');
@@ -50,7 +51,7 @@ class CategoryBrandAdminTest extends TestCase
         $category = Category::query()->where('slug', 'rain-jackets')->firstOrFail();
         $this->assertTrue($category->parent->is($parent));
         $this->assertSame('雨衣', $category->name_zh);
-        $this->get('/admin/categories?parent='.$parent->id)->assertSee('Rain Jackets');
+        $this->get('/admin/categories')->assertViewHas('items', fn (array $items) => $items[1]['id'] === $category->id && $items[1]['depth'] === 1);
     }
 
     public function test_a_category_cannot_move_under_itself_or_its_children(): void

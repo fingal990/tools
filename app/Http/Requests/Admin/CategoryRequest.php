@@ -72,11 +72,38 @@ class CategoryRequest extends FormRequest
             'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
         ]);
 
+        $values = array_map(fn ($value) => $value === '' ? null : $value, $data);
+        $values['parent_id'] = filled($values['parent_id'] ?? null) ? (int) $values['parent_id'] : null;
+
         return [
-            ...array_map(fn ($value) => $value === '' ? null : $value, $data),
+            ...$values,
             'name' => (string) $this->input('name'),
-            'sort_order' => (int) $this->input('sort_order', 0),
+            'sort_order' => $this->sortOrder($values['parent_id']),
             'is_active' => $this->boolean('is_active'),
         ];
+    }
+
+    /**
+     * 排序留空时：新分类或换了上级的分类排在同级最后，其他保持原来的位置。
+     */
+    private function sortOrder(?int $parentId): int
+    {
+        if ($this->filled('sort_order')) {
+            return (int) $this->input('sort_order');
+        }
+
+        $current = $this->route('category');
+        $current = $current instanceof Category ? $current : null;
+
+        if ($current && ($current->parent_id === null ? null : (int) $current->parent_id) === $parentId) {
+            return (int) $current->sort_order;
+        }
+
+        $last = Category::query()
+            ->when($parentId === null, fn ($q) => $q->whereNull('parent_id'), fn ($q) => $q->where('parent_id', $parentId))
+            ->when($current, fn ($q) => $q->whereKeyNot($current->id))
+            ->max('sort_order');
+
+        return $last === null ? 0 : min(65535, (int) $last + 1);
     }
 }
