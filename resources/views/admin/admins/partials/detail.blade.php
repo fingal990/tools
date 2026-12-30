@@ -60,6 +60,7 @@
     @if ($account->hasTwoFactorEnabled() && $me->can('resetTwoFactor', $account))
         <div class="mt-5 rounded-xl border border-rose-200 bg-rose-50/40 p-4">
             <h4 class="mb-2 text-[13px] font-extrabold text-slate-900">重置两步验证</h4>
+            @include('admin.admins.partials.reset-two-factor-form', ['account' => $account])
             @include('admin.admins.partials.reset-two-factor', ['account' => $account])
         </div>
     @endif

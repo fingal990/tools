@@ -12,27 +12,15 @@ use PHPUnit\Framework\TestCase;
 class AdminUiConventionsTest extends TestCase
 {
     /** 规则 A：页面左对齐铺满，不用 mx-auto + max-w-3xl…7xl 把整页居中。 */
-    private const CENTERED_PAGES = [
-        'resources/views/admin/admins/form.blade.php',
-        'resources/views/admin/banners/form.blade.php',
-        'resources/views/admin/blog-categories/form.blade.php',
-        'resources/views/admin/brands/form.blade.php',
-        'resources/views/admin/coupons/form.blade.php',
-        'resources/views/admin/profile/edit.blade.php',
-        'resources/views/admin/roles/form.blade.php',
-        'resources/views/admin/shipping-zones/form.blade.php',
-    ];
+    private const CENTERED_PAGES = [];
 
     /** 规则 B：删除统一用 x-admin.delete-button（列表）或 x-admin.delete-form（编辑页），不在页面里手写 DELETE 表单。 */
     private const HAND_WRITTEN_DELETE_FORMS = [
-        'resources/views/admin/banners/form.blade.php',
-        'resources/views/admin/blog-categories/form.blade.php',
         'resources/views/admin/blog-posts/form.blade.php',
         'resources/views/admin/categories/index.blade.php',
         'resources/views/admin/pages/form.blade.php',
         'resources/views/admin/products/studio.blade.php',
         'resources/views/admin/project-cases/form.blade.php',
-        'resources/views/admin/shipping-zones/form.blade.php',
         'resources/views/admin/spec-templates/form.blade.php',
     ];
 
