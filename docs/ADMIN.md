@@ -10,7 +10,8 @@
 | `routes/admin.php` | 后台路由。`bootstrap/app.php` 统一加 `/{ADMIN_PATH}` 前缀、`admin.` 名称前缀和 `web` + `SetAdminLocale` 中间件 |
 | `app/Http/Controllers/Admin/*` | 控制器，继承 `AdminController`，每个动作先 `authorize()`；表单校验在 `app/Http/Requests/Admin/*`（`authorize()` 先于校验） |
 | `app/Enums/AdminPermission.php`、`app/Models/Role.php`、`app/Policies/*` | 权限。账号 → 角色（`admin_roles` 表）→ `AdminPermission` → 策略，见下面「权限」 |
-| `app/Support/Admin/Navigation.php` | 侧栏和 ⌘K 面板的菜单，只显示有权限且路由存在的项 |
+| `app/Support/Admin/Navigation.php` | 侧栏、顶栏位置导航和 ⌘K 面板的菜单，只显示有权限且路由存在的项 |
+| `app/Support/Admin/SetupChecklist.php` | 仪表盘「开店清单」的步骤表 |
 | `app/Support/Admin/ListQuery.php` | 列表的搜索、筛选、排序、分页（只接受白名单字段） |
 | `app/Support/Admin/HasManySync.php` | 子表单行（运费方式、商品规格）同步到一对多关系 |
 | `resources/views/components/layouts/admin.blade.php` | 后台外壳；登录、两步验证页用 `admin-auth.blade.php` |
@@ -28,6 +29,21 @@
 - 删除、批量删除先弹确认框（`x-confirm` 或 `$store.confirm.ask()`）。
 - 富文本在前台显示前用 `Str::sanitizeHtml()` 过滤（`AppServiceProvider` 里注册）。
 - 创建第一个超级管理员：`php artisan admin:create`。
+
+## 界面约定
+
+后台按「新手看一眼就知道怎么操作」来写页面。下面的规则 A–C 由 `tests/Feature/Admin/AdminUiConventionsTest.php` 检查，每页一个 `<h1>`、位置导航和页头说明由 `AdminPagesSmokeTest` 检查。
+
+- **菜单**：`Navigation::definition()` 按日常工作分组（工作台、待处理、商品、客户与营销、网站内容、设置、高级设置）。`collapsible` 的分组默认收起，打开其中一页时展开，展开状态存在浏览器里。权限表（`AdminPermission::MODULES`）用同样的分组和顺序，新增菜单项时两处一起改。
+- **页面外壳**：顶栏是位置导航（`Navigation::breadcrumb()`：分组 › 菜单项 › 当前页），页面标题只由 `x-admin.page-header` 显示一次（`<h1>`）。`page-header` 的 `description` 每页都要写（冒烟测试会检查），用一句话说明这页是做什么的。
+- **宽度**：页面左对齐铺满（外层 `w-full space-y-6`），不要用 `mx-auto max-w-3xl…7xl` 把整页居中（规则 A）。
+- **表单**：一个 `x-admin.settings-panel`（白色大卡片）里放带编号的 `x-admin.settings-group`（灰色内嵌卡片，标题显示成「1. 标题」），字段排成两三列。有条件显示的分组先在 `@php` 里算好序号（见 `payments/partials/method.blade.php` 的 `$groups` + `$no()`），不要在组件属性里写 `++`，Blade 可能会算两次。
+- **保存栏**：单表单页面的最后一个元素是 `<x-admin.form-actions submit="保存修改" :cancel="…" :readonly="$readonly" delete-form="…" />`，固定在窗口底部。默认插槽放额外的提交按钮（例如「保存并继续添加」），`submitName` / `submitValue` 给主按钮带参数。保存按钮不要再放在页头。一页有几个独立表单时（个人资料），每个面板右下角放自己的按钮。
+- **删除**：编辑页在主表单外面放 `<x-admin.delete-form id="…" :action="…" title="…" message="…" />`，把 id 传给保存栏的 `delete-form`，删除按钮显示在保存栏左边；列表行用 `x-admin.delete-button`。不要在页面里手写 `@method('DELETE')`（规则 B）。
+- **按钮**：一页只有一个主操作用 `adm-btn-primary`；取消订单、退款、删除这类不能撤销的操作用红色并先确认；其他用 `adm-btn-secondary`。深色横幅上用 `adm-btn-on-dark`。
+- **空列表**：`x-admin.table` 的 `empty` + `emptyHint` + `emptyAction` 插槽（「添加第一个…」按钮，只给能新建的人看）。顾客产生的数据（订单、报价、询盘、评价）不放按钮，提示写清数据从哪里来。网址里有 page/sort/dir 以外的参数时，表格自动显示「没有符合条件的记录」和「清除筛选」。
+- **文字**：提示写店主看得懂的话，写之前对照代码确认属实。网址别名叫「网址名称」，并给出前台网址的例子。服务器上的设置写成「需要技术人员在服务器配置文件（.env）里修改」，不要写 `APP_KEY`、`php artisan` 这类命令，也不要指向 `docs/` 里的文档（规则 C）。校验错误的中文在 `lang/zh_CN/validation.php`，字段名在各个 Request 的 `attributes()`。
+- **开店清单**：仪表盘的「开店清单」来自 `App\Support\Admin\SetupChecklist`。新增一步就在 `steps()` 的表里加一行：`key`、`title`、`hint`、`allowed`（能打开目标页面才显示）、`done`（闭包，只对能看到的步骤执行）、`url`。标题和提示不要写其他模块的名字（「商品管理」「店铺设置」等），权限测试靠这些名字检查仪表盘有没有露出看不到的模块。
 
 ## 权限
 
