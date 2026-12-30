@@ -32,7 +32,7 @@ class FileManagerTest extends TestCase
 
     public function test_the_page_renders(): void
     {
-        $this->get('/admin/file-manager')->assertOk()->assertSee('媒体资产中心')->assertSee('adminMediaLibrary');
+        $this->get('/admin/file-manager')->assertOk()->assertSee('文件管理器')->assertSee('adminMediaLibrary');
     }
 
     public function test_folders_and_files_are_listed_and_searched(): void

@@ -8,7 +8,7 @@
             <div class="relative flex flex-wrap items-end justify-between gap-6">
                 <div>
                     <div class="mb-2 text-[11px] font-bold tracking-[.2em] text-sky-300 uppercase">{{ now()->format('Y-m-d') }}</div>
-                    <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">欢迎回来，{{ $admin->name }}</h2>
+                    <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">欢迎回来，{{ $admin->name }}</h1>
                     <p class="mt-1.5 max-w-xl text-sm text-slate-300">
                         @if ($toShipCount > 0)
                             有 {{ $toShipCount }} 笔已付款订单等待发货。

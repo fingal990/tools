@@ -20,7 +20,7 @@
         @method('PUT')
         <input type="hidden" name="_tab" value="{{ $tab }}" :value="tab">
 
-        <x-admin.page-header title="独立站外观品牌与系统全局配置" description="统一配置独立站 Logo、顶部导航菜单、页脚栏目、企业联系方式、SMTP 与 SEO 信息。">
+        <x-admin.page-header title="店铺设置" description="店铺名称和联系方式、Logo、首页和产品中心、导航和页脚、搜索引擎优化（SEO）、邮件、在线客服和报价单都在这里设置。用上面的标签切换，所有标签的修改点底部按钮一起保存。">
             <x-slot:actions>
                 <a href="{{ route('home') }}" target="_blank" rel="noopener" class="adm-btn adm-btn-ghost">
                     <x-admin.icon name="external" class="h-4 w-4" /> 查看前台

@@ -84,6 +84,33 @@ class Navigation
     }
 
     /**
+     * 顶栏位置导航「分组 › 菜单项 › 当前页」，只用 groups() 的结果，不再查库。
+     * 菜单项链接回它的列表页；当前页标题和菜单项相同时不重复；不在菜单里的页面（个人资料）只显示标题。
+     * 最后一项是当前页，不带链接。
+     *
+     * @param  list<NavGroup>  $groups
+     * @return list<array{label: string, url: ?string}>
+     */
+    public static function breadcrumb(array $groups, ?string $title): array
+    {
+        foreach ($groups as $group) {
+            foreach ($group['items'] as $item) {
+                if (! $item['active']) {
+                    continue;
+                }
+
+                if ($title === null || $title === '' || $title === $item['label']) {
+                    return [['label' => $group['title'], 'url' => null], ['label' => $item['label'], 'url' => null]];
+                }
+
+                return [['label' => $group['title'], 'url' => null], ['label' => $item['label'], 'url' => $item['url']], ['label' => $title, 'url' => null]];
+            }
+        }
+
+        return [['label' => $title !== null && $title !== '' ? $title : '管理后台', 'url' => null]];
+    }
+
+    /**
      * @return list<array{key: string, title: string, collapsible?: bool, items: list<array{label: string, icon: string, route: string, active: string, can: Closure(Admin): bool, badge?: Closure(): int}>}>
      */
     private function definition(): array

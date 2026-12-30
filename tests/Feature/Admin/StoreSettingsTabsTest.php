@@ -58,8 +58,8 @@ class StoreSettingsTabsTest extends TestCase
             $response->assertSee($label);
         }
 
-        $response->assertSee('独立站外观品牌与系统全局配置')
-            ->assertSee('统一配置独立站 Logo')
+        $response->assertSee('店铺设置')
+            ->assertSee('所有标签的修改点底部按钮一起保存')
             // 每个标签一张卡片，里面是编号的字段分组
             ->assertSee('页脚栏目与社交媒体')
             ->assertSee('<span class="tabular-nums">3.</span>', false)

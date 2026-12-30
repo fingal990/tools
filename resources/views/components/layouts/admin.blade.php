@@ -2,12 +2,13 @@
     后台页面外壳：深色可折叠侧栏（[ 键切换，状态存 localStorage）、顶栏（页面标题、用户菜单）、
     右上角 Toast、确认弹窗。用法：<x-layouts.admin title="订单管理"> ... </x-layouts.admin>
 --}}
-@props(['title' => null, 'subtitle' => null])
+@props(['title' => null])
 
 @php
     /** @var \App\Models\Admin $currentAdmin */
     $currentAdmin = auth('admin')->user();
     $navGroups = app(\App\Support\Admin\Navigation::class)->groups($currentAdmin);
+    $breadcrumb = \App\Support\Admin\Navigation::breadcrumb($navGroups, $title);
     $initials = mb_strtoupper(mb_substr(trim((string) $currentAdmin->name) ?: 'A', 0, 1));
     $canCreateProduct = Route::has('admin.products.create') && $currentAdmin->can('create', \App\Models\Product::class);
     $paletteItems = [
@@ -135,10 +136,25 @@
                     <button type="button" @click="sidebarOpen = true" class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden" aria-label="打开菜单">
                         <x-admin.icon name="menu" class="h-[18px] w-[18px]" />
                     </button>
-                    <div class="min-w-0">
-                        <div class="hidden text-[11px] font-semibold text-slate-400 sm:block">{{ $subtitle ?? config('app.name').' 管理后台' }}</div>
-                        <h1 class="truncate text-[17px] leading-tight font-extrabold text-slate-900">{{ $title ?? '管理后台' }}</h1>
-                    </div>
+                    {{-- 当前位置：分组 › 菜单项 › 当前页（页面标题由页面自己的 x-admin.page-header 显示一次） --}}
+                    <nav aria-label="当前位置" class="min-w-0">
+                        <ol class="flex min-w-0 items-center gap-1.5 text-[13px]">
+                            @foreach ($breadcrumb as $crumb)
+                                @if (! $loop->first)
+                                    <li aria-hidden="true" class="hidden shrink-0 text-slate-300 sm:block"><x-admin.icon name="right" class="h-3.5 w-3.5" stroke="2" /></li>
+                                @endif
+                                <li @class(['min-w-0 truncate', 'hidden sm:block' => ! $loop->last])>
+                                    @if ($loop->last)
+                                        <span aria-current="page" class="font-extrabold text-slate-900">{{ $crumb['label'] }}</span>
+                                    @elseif ($crumb['url'])
+                                        <a href="{{ $crumb['url'] }}" class="font-semibold text-slate-500 transition hover:text-sky-700">{{ $crumb['label'] }}</a>
+                                    @else
+                                        <span class="font-semibold text-slate-400">{{ $crumb['label'] }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ol>
+                    </nav>
                 </div>
 
                 <div class="flex items-center gap-2 sm:gap-3">
