@@ -40,6 +40,7 @@ class ProductSpecTest extends TestCase
 
         $this->post('/admin/products', [
             'name' => 'P4.81 Rental Cabinet',
+            'sku' => 'ISR-P4.81',
             'price' => '155',
             'is_active' => '1',
             'spec' => [
@@ -59,7 +60,7 @@ class ProductSpecTest extends TestCase
         $this->get("/admin/products/{$product->id}/edit")->assertOk()->assertSee('箱体分辨率 104×104');
 
         // Clearing every field removes the parameter record.
-        $this->put("/admin/products/{$product->id}", ['name' => 'P4.81 Rental Cabinet', 'price' => '155', 'spec' => ['pixel_pitch' => '']])
+        $this->put("/admin/products/{$product->id}", ['name' => 'P4.81 Rental Cabinet', 'sku' => 'ISR-P4.81', 'price' => '155', 'spec' => ['pixel_pitch' => '']])
             ->assertSessionHasNoErrors();
         $this->assertNull($product->fresh()->spec);
     }

@@ -117,7 +117,7 @@ class PriceTierTest extends TestCase
         $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
         $this->post('/admin/products', [
-            'name' => 'Cabinet', 'price' => '155',
+            'name' => 'Cabinet', 'sku' => 'CAB-1', 'price' => '155',
             'tiers' => [['min_quantity' => '50', 'price' => '139'], ['min_quantity' => '10', 'price' => '149.5']],
         ])->assertSessionHasNoErrors();
 
@@ -127,11 +127,11 @@ class PriceTierTest extends TestCase
         $this->get("/admin/products/{$product->id}/edit")->assertSee('149.50');
 
         $this->put("/admin/products/{$product->id}", [
-            'name' => 'Cabinet', 'price' => '155',
+            'name' => 'Cabinet', 'sku' => 'CAB-1', 'price' => '155',
             'tiers' => [['min_quantity' => '10', 'price' => '1'], ['min_quantity' => '10', 'price' => '2'], ['min_quantity' => '0', 'price' => '']],
         ])->assertSessionHasErrors(['tiers.0.min_quantity', 'tiers.2.min_quantity', 'tiers.2.price']);
 
-        $this->put("/admin/products/{$product->id}", ['name' => 'Cabinet', 'price' => '155'])->assertSessionHasNoErrors();
+        $this->put("/admin/products/{$product->id}", ['name' => 'Cabinet', 'sku' => 'CAB-1', 'price' => '155'])->assertSessionHasNoErrors();
         $this->assertSame(0, $product->priceTiers()->count());
     }
 

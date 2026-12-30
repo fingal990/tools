@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * 复制商品：字段、分类、参数模板、LED 参数、模板参数值、阶梯价、规格和报价配套都复制。
- * 新商品名称加「(Copy)」，URL 别名重新生成，SKU（包括规格 SKU）清空，未上架、不在首页精选，没有评分。
+ * 新商品名称加「(Copy)」，URL 别名重新生成，SKU 设为「原 SKU-COPY」（规格 SKU 清空），未上架、不在首页精选，没有评分。
  */
 final class ProductDuplicator
 {
@@ -25,7 +25,8 @@ final class ProductDuplicator
                 'name' => $source->name.' (Copy)',
                 'name_zh' => $source->name_zh ? $source->name_zh.'（副本）' : null,
                 'slug' => null,
-                'sku' => null,
+                // 原商品有 SKU：生成「原 SKU-COPY」（已存在时 -COPY-2…）；没有就留空，列表里显示「缺少 SKU」
+                'sku' => $source->missingSku() ? null : Product::copySku((string) $source->sku),
                 'is_active' => false,
                 'is_featured' => false,
                 'rating_avg' => 0,

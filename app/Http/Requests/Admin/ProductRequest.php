@@ -100,6 +100,11 @@ class ProductRequest extends FormRequest
             $merge['images'] = array_values(array_filter((array) $this->input('images', []), fn ($path) => is_string($path) && $path !== ''));
         }
 
+        // SKU 去掉首尾空格
+        if ($this->hasSection('basic') && is_string($this->input('sku'))) {
+            $merge['sku'] = trim($this->input('sku'));
+        }
+
         if ($this->hasSection('organize')) {
             $merge['categories'] = array_values(array_filter((array) $this->input('categories', []), fn ($id) => $id !== null && $id !== ''));
         }
@@ -135,7 +140,12 @@ class ProductRequest extends FormRequest
                 'name' => ['required', 'string', 'max:255'],
                 'name_zh' => ['nullable', 'string', 'max:255'],
                 'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Product::class)->ignore($product?->id)],
-                'sku' => ['nullable', 'string', 'max:64', Rule::unique(Product::class)->ignore($product?->id)],
+                // 必填、唯一（不区分大小写）；格式见 Product::SKU_PATTERN
+                'sku' => ['required', 'string', 'max:64', 'regex:'.Product::SKU_PATTERN, function (string $attribute, mixed $value, \Closure $fail) use ($product): void {
+                    if (Product::skuTaken((string) $value, $product?->id)) {
+                        $fail("SKU「{$value}」已被其他商品使用。");
+                    }
+                }],
             ],
             'description' => [
                 'short_description' => ['nullable', 'string', 'max:1000'],
@@ -181,7 +191,7 @@ class ProductRequest extends FormRequest
                 'variants.*.id' => ['nullable', 'integer'],
                 'variants.*.name' => ['required', 'string', 'max:255'],
                 'variants.*.name_zh' => ['nullable', 'string', 'max:255'],
-                'variants.*.sku' => ['nullable', 'string', 'max:64', 'distinct:ignore_case'],
+                'variants.*.sku' => ['nullable', 'string', 'max:64', 'regex:'.Product::SKU_PATTERN, 'distinct:ignore_case'],
                 'variants.*.price' => ['nullable', ...$money],
                 'variants.*.quantity' => ['required', 'integer', 'min:-100000', 'max:10000000'],
                 'variants.*.options' => ['array', 'max:10'],
@@ -310,6 +320,18 @@ class ProductRequest extends FormRequest
                 }
             }
         }];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'sku.required' => '请填写 SKU 编号（商品的唯一编号，例如 ISR-P3.91-500x500）。',
+            'sku.regex' => Product::SKU_FORMAT_MESSAGE,
+            'variants.*.sku.regex' => '规格 '.Product::SKU_FORMAT_MESSAGE,
+        ];
     }
 
     /**

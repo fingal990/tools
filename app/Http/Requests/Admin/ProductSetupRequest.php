@@ -69,7 +69,7 @@ class ProductSetupRequest extends ProductRequest
      */
     public function messages(): array
     {
-        return ['spec_template_id.required' => '请选择商品类型（参数模板）。'];
+        return [...parent::messages(), 'spec_template_id.required' => '请选择商品类型（参数模板）。'];
     }
 
     /**

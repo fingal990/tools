@@ -47,6 +47,8 @@ class CatalogCsv
 
     public const MAX_ROWS = 10000;
 
+    private const SKU_MESSAGE = 'The SKU may only contain letters, numbers and - _ . / (no spaces).';
+
     /**
      * Separator for lists inside one cell: categories, images and options.
      */
@@ -135,7 +137,7 @@ class CatalogCsv
             $product = Product::query()->where('sku', $row['sku'] ?? '')->first();
 
             $validator = Validator::make($row, [
-                'sku' => ['required', 'string', 'max:64'],
+                'sku' => ['required', 'string', 'max:'.Product::SKU_MAX, 'regex:'.Product::SKU_PATTERN],
                 'name' => [$product ? 'nullable' : 'required', 'string', 'max:255'],
                 'slug' => ['nullable', 'alpha_dash', 'max:255', Rule::unique('products', 'slug')->ignore($product?->id)],
                 'price' => [$product ? 'nullable' : 'required', 'numeric', 'min:0', 'max:9999999'],
@@ -159,6 +161,7 @@ class CatalogCsv
                 'spec_params' => ['nullable', 'string', 'max:5000'],
             ], [
                 'images.not_regex' => 'Images must be paths of files already uploaded to the store, e.g. products/photo.jpg.',
+                'sku.regex' => self::SKU_MESSAGE,
                 'price_tiers.regex' => 'Volume prices must look like 1:155;10:149 (from quantity:unit price).',
             ]);
 
@@ -339,12 +342,12 @@ class CatalogCsv
 
             $validator = Validator::make($row, [
                 'product_sku' => ['required', 'string'],
-                'sku' => ['required', 'string', 'max:64'],
+                'sku' => ['required', 'string', 'max:'.Product::SKU_MAX, 'regex:'.Product::SKU_PATTERN],
                 'name' => [$variant ? 'nullable' : 'required', 'string', 'max:255'],
                 'options' => ['nullable', 'string'],
                 'price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
                 'quantity' => ['nullable', 'integer'],
-            ]);
+            ], ['sku.regex' => self::SKU_MESSAGE]);
 
             if ($validator->fails()) {
                 $result->errors[] = "Row {$line}: ".$validator->errors()->first();

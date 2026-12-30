@@ -133,7 +133,8 @@
                         <div class="grid gap-5 sm:grid-cols-2">
                             <x-admin.input name="name" label="英文名称" :value="$product->name" required maxlength="255" placeholder="500mm x 500mm indoor P3.91 rental LED display cabinet" hint="前台显示的名称。" />
                             <x-admin.zh><x-admin.input name="name_zh" label="中文名称" :value="$product->name_zh" maxlength="255" placeholder="例如：P3.91 室内租赁箱体" /></x-admin.zh>
-                            <x-admin.input name="sku" label="SKU 编号" :value="$product->sku" maxlength="64" class="font-mono" placeholder="ISR-P3.91-500x500" />
+                            <x-admin.input name="sku" label="SKU 编号" :value="$product->sku" required maxlength="64" class="font-mono" pattern="[A-Za-z0-9._/\-]+" placeholder="ISR-P3.91-500x500"
+                                           hint="商品的唯一编号，必填。只能用英文字母、数字和 - _ . /，不能有空格。" />
                             <x-admin.input name="slug" label="URL 别名" :value="$product->slug" maxlength="255" class="font-mono" hint="留空时根据英文名称自动生成。" />
                             <x-admin.combobox name="brand_id" label="品牌" :options="$brands" :value="$product->brand_id" placeholder="无品牌" />
                         </div>

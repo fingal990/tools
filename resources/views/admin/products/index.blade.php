@@ -5,6 +5,20 @@
     $canDelete = $listAdmin->can('deleteAny', App\Models\Product::class);
     $canCreate = $listAdmin->can('create', App\Models\Product::class);
     $canBulk = $canDelete || $canUpdate;
+    // 搜索词在 SKU 里出现时高亮
+    $highlight = function (string $text) use ($search): string {
+        $position = $search === '' ? false : mb_stripos($text, $search);
+
+        if ($position === false) {
+            return e($text);
+        }
+
+        $length = mb_strlen($search);
+
+        return e(mb_substr($text, 0, $position))
+            .'<mark class="rounded bg-amber-200/80 px-0.5 text-slate-900">'.e(mb_substr($text, $position, $length)).'</mark>'
+            .e(mb_substr($text, $position + $length));
+    };
 @endphp
 <x-layouts.admin title="商品管理">
     <div class="w-full space-y-6">
@@ -36,7 +50,7 @@
 
         <x-admin.tabs :tabs="$tabs" param="tab" />
 
-        <x-admin.filter-bar placeholder="搜索商品名称或 SKU…" :keep="['tab']" :filters="['brand', 'category']">
+        <x-admin.filter-bar placeholder="搜索 SKU 或商品名称…" :keep="['tab']" :filters="['brand', 'category']">
             <select name="category" class="adm-input w-auto min-w-[160px]" onchange="this.form.submit()" aria-label="分类">
                 <option value="">全部分类</option>
                 @foreach ($categories as $category)
@@ -52,7 +66,7 @@
         </x-admin.filter-bar>
 
         <div x-data="adminBulk(@js($products->pluck('id')))">
-            <x-admin.table :paginator="$products" empty="没有符合条件的商品">
+            <x-admin.table :paginator="$products" empty="没有符合条件的商品" compact>
                 <x-slot:toolbar>
                     @if ($canBulk)
                     <x-admin.bulk-bar :delete="$canDelete ? route('admin.products.bulk-destroy') : null" label="个商品" confirm="已下单的订单不受影响。">
@@ -66,11 +80,11 @@
                     @if ($canBulk)
                         <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
                     @endif
+                    <th><x-admin.sort-link column="sku" label="SKU" :current="$sort" /></th>
                     <th><x-admin.sort-link column="name" label="商品" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="price" label="价格" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="stock" label="库存" :current="$sort" /></th>
-                    <th>上架</th>
-                    <th>精选</th>
+                    <th>上架 / 精选</th>
                     <th><x-admin.sort-link column="updated" label="更新时间" :current="$sort" /></th>
                     <th class="w-24 text-right">操作</th>
                 </x-slot:head>
@@ -79,13 +93,29 @@
                         $stock = $product->stock();
                         $stockTone = $stock <= 0 ? 'danger' : ($stock <= $threshold ? 'warning' : 'success');
                     @endphp
-                    <tr>
+                    <tr class="group">
                         @if ($canBulk)
                             <td><input type="checkbox" x-model.number="selected" value="{{ $product->id }}" aria-label="选择 {{ $product->name }}"></td>
                         @endif
+                        <td class="whitespace-nowrap">
+                            @if ($product->missingSku())
+                                <a href="{{ route('admin.products.edit', $product) }}" class="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100" title="SKU 是必填项，点击去填写">
+                                    <x-admin.icon name="warn" class="h-3.5 w-3.5" /> 缺少 SKU
+                                </a>
+                            @else
+                                <span class="inline-flex max-w-full items-center gap-1">
+                                    <a href="{{ route('admin.products.edit', $product) }}" title="{{ $product->sku }}"
+                                       class="max-w-[170px] truncate rounded-lg bg-slate-100 px-2 py-1 font-mono text-[12px] font-bold tracking-tight text-slate-900 ring-1 ring-slate-200 transition hover:bg-sky-50 hover:text-sky-800 hover:ring-sky-200">{!! $highlight((string) $product->sku) !!}</a>
+                                    <button type="button" x-data @click="$copy(@js($product->sku), '已复制 SKU')"
+                                            class="adm-icon-btn h-6 w-6 shrink-0 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100" title="复制 SKU" aria-label="复制 SKU {{ $product->sku }}">
+                                        <x-admin.icon name="copy" class="h-3.5 w-3.5" />
+                                    </button>
+                                </span>
+                            @endif
+                        </td>
                         <td>
                             <a href="{{ route('admin.products.edit', $product) }}" class="flex items-center gap-3">
-                                <span class="adm-checker flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
+                                <span class="adm-checker flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
                                     @if ($product->imageUrl())
                                         <img src="{{ $product->imageUrl() }}" alt="" class="h-full w-full object-cover" loading="lazy">
                                     @else
@@ -93,13 +123,30 @@
                                     @endif
                                 </span>
                                 <span class="min-w-0">
-                                    <span class="block max-w-[340px] truncate font-bold text-slate-800 hover:text-sky-700">{{ $product->name_zh ?: $product->name }}</span>
+                                    <span class="block max-w-[260px] truncate font-bold text-slate-800 hover:text-sky-700" title="{{ $product->name_zh ?: $product->name }}">{{ $product->name_zh ?: $product->name }}</span>
                                     @if ($product->setup_step !== null)
                                         <span class="mt-0.5 inline-block rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">未完成 · 第 {{ $product->setup_step }} 步</span>
                                     @endif
-                                    <span class="block max-w-[340px] truncate text-[11px] text-slate-400">
-                                        {{ $product->name_zh ? $product->name : '' }}{{ $product->sku ? ' · '.$product->sku : '' }}{{ $product->brand ? ' · '.$product->brand->name : '' }}
-                                    </span>
+                                    @if ($product->name_zh)
+                                        <span class="block max-w-[260px] truncate text-[11px] text-slate-400">{{ $product->name }}</span>
+                                    @endif
+                                    @php($shownCategories = $product->categories->take(2))
+                                    @if ($shownCategories->isNotEmpty() || $product->specTemplate || $product->brand)
+                                        <span class="mt-1 flex max-w-[260px] flex-wrap items-center gap-1 text-[10px] font-semibold">
+                                            @foreach ($shownCategories as $category)
+                                                <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-600">{{ $category->name_zh ?: $category->name }}</span>
+                                            @endforeach
+                                            @if ($product->categories->count() > 2)
+                                                <span class="text-slate-400" title="{{ $product->categories->skip(2)->map(fn ($c) => $c->name_zh ?: $c->name)->implode('、') }}">+{{ $product->categories->count() - 2 }}</span>
+                                            @endif
+                                            @if ($product->specTemplate)
+                                                <span class="inline-flex items-center gap-0.5 rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-600"><x-admin.icon name="adjustments" class="h-3 w-3" /> {{ $product->specTemplate->name }}</span>
+                                            @endif
+                                            @if ($product->brand)
+                                                <span class="text-slate-400">{{ $product->brand->name }}</span>
+                                            @endif
+                                        </span>
+                                    @endif
                                 </span>
                             </a>
                         </td>
@@ -119,13 +166,20 @@
                                 <span class="block text-[10px] text-slate-400">{{ $product->variants->count() }} 个规格</span>
                             @endif
                         </td>
-                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'上架 '.$product->name" :disabled="! $canUpdate" /></td>
-                        <td><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选 '.$product->name" :disabled="! $canUpdate" /></td>
-                        <td class="text-slate-500">{{ $product->updated_at?->format('Y-m-d H:i') }}</td>
+                        <td>
+                            <div class="space-y-1.5 text-[11px] whitespace-nowrap text-slate-500">
+                                <div class="flex items-center gap-2"><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'上架 '.$product->name" :disabled="! $canUpdate" /> 上架</div>
+                                <div class="flex items-center gap-2"><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选 '.$product->name" :disabled="! $canUpdate" /> 精选</div>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap text-slate-500" title="{{ $product->updated_at?->format('Y-m-d H:i:s') }}">
+                            <span class="block">{{ $product->updated_at?->format('Y-m-d') }}</span>
+                            <span class="block text-[11px] text-slate-400">{{ $product->updated_at?->format('H:i') }}</span>
+                        </td>
                         <td>
                             <div class="flex items-center justify-end gap-1">
                                 @if ($product->setup_step !== null && $canUpdate)
-                                    <a href="{{ route('admin.products.setup', [$product, $product->setup_step]) }}" class="adm-btn adm-btn-secondary adm-btn-sm" title="继续新建向导">继续填写</a>
+                                    <a href="{{ route('admin.products.setup', [$product, $product->setup_step]) }}" class="adm-icon-btn text-amber-600" title="继续填写（新建向导第 {{ $product->setup_step }} 步）" aria-label="继续填写"><x-admin.icon name="arrow-right" class="h-4 w-4" /></a>
                                 @endif
                                 <x-admin.edit-link :href="route('admin.products.edit', $product)" :editable="$canUpdate" />
                                 @if ($canCreate)

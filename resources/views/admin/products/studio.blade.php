@@ -66,6 +66,13 @@
                 @endif
             </x-slot:actions>
 
+            @if ($editing && $product->missingSku() && ! $readonly)
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3 text-[13px] text-rose-700" role="alert">
+                    <span><strong>这个商品还没有 SKU。</strong>SKU 是必填项，保存前请在「基本信息」里填写。</span>
+                    <button type="button" class="font-bold underline" onclick="document.getElementById('f-sku')?.scrollIntoView({ block: 'center' }); document.getElementById('f-sku')?.focus()">去填写 →</button>
+                </div>
+            @endif
+
             @if ($editing && $product->setup_step !== null && ! $readonly)
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-[13px] text-amber-900" role="status">
                     <span>这个商品的新建向导还没完成（到第 {{ $product->setup_step }} 步）。在这里保存后，向导就算完成。</span>
