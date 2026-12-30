@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Support\Admin\SetupChecklist;
 use App\Support\Money;
 use App\Support\SalesReport;
 use App\Support\Stats\Stats;
@@ -20,12 +21,13 @@ use Illuminate\View\View;
 
 /**
  * 仪表盘：每个区块按权限显示（销售数据 reports.view，访问统计 statistics.view，待发货 orders.view + orders.ship，商品 products.view）。
+ * 开店清单（SetupChecklist）每一步按目标页面的权限显示。
  */
 class DashboardController extends AdminController
 {
     private const DAYS = 30;
 
-    public function __invoke(SalesReport $report, StoreSettings $settings, StatsReport $stats): View
+    public function __invoke(SalesReport $report, StoreSettings $settings, StatsReport $stats, SetupChecklist $setup): View
     {
         $admin = $this->admin();
         $threshold = $settings->lowStockThreshold();
@@ -41,6 +43,7 @@ class DashboardController extends AdminController
         return view('admin.dashboard', [
             'admin' => $admin,
             'can' => $can,
+            'setup' => $setup->steps($admin),
             'toShipCount' => $can['fulfill'] || $admin->hasPermission(AdminPermission::OrdersView) ? Order::query()->where('status', OrderStatus::Paid)->count() : 0,
             'pendingReviews' => $can['reviews'] ? ProductReview::query()->where('status', ReviewStatus::Pending)->count() : 0,
             'kpis' => $can['reports'] ? $this->kpis($report) : [],
