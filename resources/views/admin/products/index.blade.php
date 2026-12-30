@@ -22,7 +22,7 @@
 @endphp
 <x-layouts.admin title="商品管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="商品管理" description="新建商品按步骤填写（类型与分类 → 图片与描述 → 参数 → 价格与库存 → 报价配套 → 上架），已有商品在全屏编辑页里修改全部资料。">
+        <x-admin.page-header title="商品管理" description="点商品名称修改资料；「在售」开关关掉后，顾客在前台就看不到这个商品。">
             <x-slot:actions>
                 @include('admin.products.partials.csv-menu')
                 @can('create', App\Models\Product::class)
@@ -66,7 +66,12 @@
         </x-admin.filter-bar>
 
         <div x-data="adminBulk(@js($products->pluck('id')))">
-            <x-admin.table :paginator="$products" empty="没有符合条件的商品" compact>
+            <x-admin.table :paginator="$products" empty="还没有商品" :empty-hint="$canCreate ? '按步骤填写分类、图片、参数和价格，最后一步选择「上架」后，顾客就能在前台看到。' : null" compact>
+                <x-slot:emptyAction>
+                    @if ($canCreate)
+                        <a href="{{ route('admin.products.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个商品</a>
+                    @endif
+                </x-slot:emptyAction>
                 <x-slot:toolbar>
                     @if ($canBulk)
                     <x-admin.bulk-bar :delete="$canDelete ? route('admin.products.bulk-destroy') : null" label="个商品" confirm="已下单的订单不受影响。">
@@ -80,11 +85,12 @@
                     @if ($canBulk)
                         <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
                     @endif
-                    <th><x-admin.sort-link column="sku" label="SKU" :current="$sort" /></th>
+                    {{-- 虚线下划线：鼠标停留看说明（title） --}}
+                    <th title="SKU：商品编号，每个商品都不一样"><x-admin.sort-link column="sku" label="SKU" :current="$sort" class="underline decoration-slate-300 decoration-dotted underline-offset-4" /></th>
                     <th><x-admin.sort-link column="name" label="商品" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="price" label="价格" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="stock" label="库存" :current="$sort" /></th>
-                    <th>上架 / 精选</th>
+                    <th title="在售：打开后顾客在前台能看到这个商品；精选：首页精选推荐"><span class="cursor-help underline decoration-slate-300 decoration-dotted underline-offset-4">在售 / 精选</span></th>
                     <th><x-admin.sort-link column="updated" label="更新时间" :current="$sort" /></th>
                     <th class="w-24 text-right">操作</th>
                 </x-slot:head>
@@ -168,8 +174,8 @@
                         </td>
                         <td>
                             <div class="space-y-1.5 text-[11px] whitespace-nowrap text-slate-500">
-                                <div class="flex items-center gap-2"><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'上架 '.$product->name" :disabled="! $canUpdate" /> 上架</div>
-                                <div class="flex items-center gap-2"><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选 '.$product->name" :disabled="! $canUpdate" /> 精选</div>
+                                <div class="flex items-center gap-2"><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_active" :checked="$product->is_active" :label="'在售：'.$product->name" :disabled="! $canUpdate" /> 在售</div>
+                                <div class="flex items-center gap-2"><x-admin.toggle :url="route('admin.products.toggle', $product)" field="is_featured" :checked="$product->is_featured" :label="'首页精选：'.$product->name" :disabled="! $canUpdate" /> 精选</div>
                             </div>
                         </td>
                         <td class="whitespace-nowrap text-slate-500" title="{{ $product->updated_at?->format('Y-m-d H:i:s') }}">

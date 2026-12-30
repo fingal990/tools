@@ -18,7 +18,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * 报表 → 访问统计：查看 statistics.view，导出 CSV statistics.export；
+ * 工作台 → 访问统计：查看 statistics.view，导出 CSV statistics.export；
  * 「设置」标签（MaxMind 国家数据库）查看要 settings.view，修改要 settings.update。
  */
 class StatisticsController extends AdminController

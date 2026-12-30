@@ -16,7 +16,12 @@
 
         <x-admin.filter-bar placeholder="搜索活动名称或优惠码…" />
 
-        <x-admin.table :paginator="$coupons" empty="还没有优惠活动">
+        <x-admin.table :paginator="$coupons" empty="还没有优惠活动" empty-hint="可以建一个优惠码让顾客在结算页输入，也可以建不用输入、达到条件就自动生效的优惠。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\Coupon::class)
+                    <a href="{{ route('admin.coupons.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个优惠活动</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="name" label="活动名称" :current="$sort" /></th>
                 <th>优惠码</th>

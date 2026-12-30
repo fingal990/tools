@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * 系统设置 → 支付方式：开关、密钥、测试连接、测试付款和权限。
+ * 设置 → 支付方式：开关、密钥、测试连接、测试付款和权限。
  */
 class PaymentMethodAdminTest extends TestCase
 {
@@ -49,7 +49,7 @@ class PaymentMethodAdminTest extends TestCase
             ->assertSee('银行转账（T/T）')
             ->assertSee('测试支付')
             ->assertSee('sk_test_••••9999')
-            ->assertSee('来自服务器 .env')
+            ->assertSee('来自服务器配置文件')
             ->assertSee(route('webhooks.stripe'))
             ->assertDontSee('sk_test_fromenv9999');
     }

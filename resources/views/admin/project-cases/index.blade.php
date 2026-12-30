@@ -29,6 +29,11 @@
 
         <div x-data="adminBulk(@js($cases->pluck('id')))">
             <x-admin.table :paginator="$cases" empty="还没有工程案例" empty-hint="添加项目照片、地点和使用的屏幕，增加客户信任。">
+                <x-slot:emptyAction>
+                    @can('create', App\Models\ProjectCase::class)
+                        <a href="{{ route('admin.project-cases.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个案例</a>
+                    @endcan
+                </x-slot:emptyAction>
                 <x-slot:toolbar>
                     @if ($canDelete)
                         <x-admin.bulk-bar :delete="route('admin.project-cases.bulk-destroy')" label="个案例" />

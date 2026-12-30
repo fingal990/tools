@@ -99,7 +99,7 @@ class StripeGateway implements PaymentGateway
     }
 
     /**
-     * The Stripe account the secret key belongs to (connection test in 系统设置 → 支付方式).
+     * The Stripe account the secret key belongs to (connection test in 设置 → 支付方式).
      *
      * @return array<string, mixed>
      */

@@ -6,7 +6,7 @@
 <x-layouts.admin title="参数模板">
     <div class="w-full space-y-6">
         <x-admin.page-header title="参数模板"
-                             description="模板定义一类商品要填的参数。分类选用模板后，在这个分类里新建商品会自动套用；商品编辑页只显示模板需要的区块（LED 核心参数、报价配套），模板参数显示在前台参数表、对比页和 PDF 报价单里。">
+                             description="参数模板规定一类商品要填哪些参数。分类选好模板后，在这个分类里新建商品会自动用它；填好的参数显示在前台商品页的参数表、对比页和 PDF 报价单里。">
             <x-slot:actions>
                 @can('create', App\Models\SpecTemplate::class)
                     <a href="{{ route('admin.spec-templates.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 新建模板</a>
@@ -21,7 +21,12 @@
             </div>
         @endif
 
-        <x-admin.table :is-empty="$templates->isEmpty()" empty="还没有参数模板">
+        <x-admin.table :is-empty="$templates->isEmpty()" empty="还没有参数模板" empty-hint="先建一个模板，列出这类商品要填的参数，再到分类管理里给分类选用。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\SpecTemplate::class)
+                    <a href="{{ route('admin.spec-templates.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个参数模板</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th>模板</th>
                 <th>LED 核心参数</th>

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
- * 系统设置 → 支付方式：开关、密钥（加密保存）、测试连接和测试付款。
+ * 设置 → 支付方式：开关、密钥（加密保存）、测试连接和测试付款。
  */
 class PaymentMethodController extends AdminController
 {
@@ -174,13 +174,13 @@ class PaymentMethodController extends AdminController
         $https = str_starts_with((string) config('app.url'), 'https://');
 
         if ($settings->decryptFailed($code)) {
-            $warnings[] = '后台保存的密钥无法解密（APP_KEY 可能改过），现在按未填写处理。请重新填写密钥。';
+            $warnings[] = '后台保存的密钥读不出来了（可能是服务器的加密密钥被更换过），现在按未填写处理。请重新填写密钥。';
         }
 
         if ($enabled && ! $configured) {
             $warnings[] = match ($code) {
                 'bank_transfer' => '已开启，但还没有填写银行信息（店铺设置 → 报价单），结账页不会显示。',
-                'fake' => '正式环境（APP_ENV=production）不会显示测试支付。',
+                'fake' => '这是正式网站，不会显示测试支付。',
                 default => '已开启，但还没有填写密钥，结账页不会显示。',
             };
         }
@@ -191,11 +191,11 @@ class PaymentMethodController extends AdminController
             }
 
             if (! $settings->stripeIsTestMode() && ! $https) {
-                $warnings[] = '使用正式密钥，但网站地址（APP_URL）不是 https://。';
+                $warnings[] = '使用的是正式密钥，但网站地址不是 https:// 开头。请让技术人员改成 https 地址（服务器配置文件里的 APP_URL）。';
             }
 
             if ($enabled && $settings->value('stripe', 'webhook_secret') === null) {
-                $warnings[] = '没有填写 Webhook 签名密钥：顾客付款后如果关掉了页面、没有回到网站，订单不会自动变成已付款。';
+                $warnings[] = '没有填写付款通知签名密钥：顾客付款后如果关掉了页面、没有回到网站，订单不会自动变成已付款。';
             }
         }
 
@@ -205,7 +205,7 @@ class PaymentMethodController extends AdminController
             }
 
             if ($settings->paypalMode() === 'live' && ! $https) {
-                $warnings[] = '正式模式，但网站地址（APP_URL）不是 https://。';
+                $warnings[] = '使用的是正式模式，但网站地址不是 https:// 开头。请让技术人员改成 https 地址（服务器配置文件里的 APP_URL）。';
             }
         }
 

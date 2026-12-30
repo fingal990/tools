@@ -91,7 +91,7 @@ class BlogPostRequest extends FormRequest
             'content_zh' => '中文正文',
             'meta_description' => 'SEO 描述（英文）',
             'meta_description_zh' => 'SEO 描述（中文）',
-            'slug' => 'URL 别名',
+            'slug' => '网址名称',
             'blog_category_id' => '分类',
             'cover_image' => '封面图',
             'product_ids' => '关联商品',

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * 参数模板（商品目录 → 参数模板）。权限和分类共用。
+ * 参数模板（商品 → 参数模板）。权限和分类共用。
  */
 class SpecTemplateController extends AdminController
 {

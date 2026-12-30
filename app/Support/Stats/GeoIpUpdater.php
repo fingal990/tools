@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * Downloads the GeoLite2 Country database with the MaxMind account saved in
- * 报表 → 访问统计 → 设置.
+ * 工作台 → 访问统计 → 设置.
  *
  * A HEAD request (free, not counted against MaxMind's download limit) tells whether a newer
  * release exists; only then is the file downloaded (about 4 MB), checked and swapped in.

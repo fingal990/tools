@@ -27,7 +27,7 @@ interface PaymentGateway
     public function isConfigured(): bool;
 
     /**
-     * Shown to customers: configured and switched on in 系统设置 → 支付方式.
+     * Shown to customers: configured and switched on in 设置 → 支付方式.
      */
     public function isAvailable(): bool;
 

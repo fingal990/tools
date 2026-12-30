@@ -22,7 +22,9 @@
         </x-admin.filter-bar>
 
         <div x-data="adminBulk(@js($reviews->pluck('id')))">
-            <x-admin.table :paginator="$reviews" empty="没有符合条件的评价">
+            {{-- 不带参数打开时显示「待审核」标签 --}}
+            <x-admin.table :paginator="$reviews" :empty="$tabs['all'][1] === 0 ? '还没有评价' : '没有待审核的评价'"
+                           empty-hint="顾客登录后在商品页提交评价，新评价先出现在「待审核」里，通过后才显示在商品页。">
                 <x-slot:toolbar>
                     @if ($canBulk)
                     <x-admin.bulk-bar :delete="$canDelete ? route('admin.reviews.bulk', 'delete') : null" label="条评价">

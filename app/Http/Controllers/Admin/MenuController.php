@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * 内容管理 → 导航菜单：前台顶部的主导航（最多三级），整个菜单一起编辑和保存。
+ * 网站内容 → 导航菜单：前台顶部的主导航（最多三级），整个菜单一起编辑和保存。
  */
 class MenuController extends AdminController
 {
@@ -37,7 +37,7 @@ class MenuController extends AdminController
         $this->authorize('viewAny', MenuItem::class);
 
         if (! MainMenu::installed()) {
-            return redirect()->route('admin.dashboard')->with('error', '导航菜单的数据表还没有创建，请在服务器上运行 php artisan migrate。');
+            return redirect()->route('admin.dashboard')->with('error', '导航菜单还没有安装好，请联系技术人员在服务器上更新数据库（migrate）。');
         }
 
         $items = MenuItem::query()->orderBy('sort_order')->orderBy('id')->get();

@@ -23,7 +23,7 @@
             <input type="hidden" name="{{ $name }}[]" :value="value">
         </template>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div class="text-[13px] text-slate-600">已选 <strong class="font-mono text-slate-900" x-text="count">{{ count($selected) }}</strong> / 共 {{ $total }} 项权限</div>
             <div class="flex flex-wrap items-center gap-2">
                 @if ($presets)
@@ -40,7 +40,7 @@
         </div>
     @endunless
 
-    <div class="overflow-x-auto rounded-xl border border-slate-200">
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="w-full min-w-[720px] text-[13px]">
             <thead class="bg-slate-50 text-[12px] text-slate-500">
                 <tr>

@@ -24,7 +24,7 @@
 
 ## 3. 支付
 
-密钥可以填在后台 系统设置 → 支付方式(加密保存),也可以写在 `.env`;后台填写的优先。
+密钥可以填在后台 设置 → 支付方式(加密保存),也可以写在 `.env`;后台填写的优先。
 
 **先用测试账号试通:**
 
@@ -45,15 +45,15 @@
 ## 4. 店铺内容
 
 - [ ] 删除演示商品(如果运行过 `DemoCatalogSeeder`)
-- [ ] 后台 系统设置 → 店铺设置 填写店名、联系邮箱、电话、地址、新订单提醒邮箱
+- [ ] 后台 设置 → 店铺设置 填写店名、联系邮箱、电话、地址、新订单提醒邮箱
 - [ ] Shipping zones 换成实际物流价格,确认每个目标国家都能结算
 - [ ] Tax rates 按税务顾问意见设置(英国 VAT、欧盟 IOSS、美国各州销售税)
-- [ ] 运行 `php artisan db:seed --class=PageSeeder --force`(或在 页面管理 点「一键生成」),然后在 内容管理 → 页面管理 把模板里的 [方括号] 内容全部替换(中文和 English 两个标签都要改)
+- [ ] 运行 `php artisan db:seed --class=PageSeeder --force`(或在 页面管理 点「一键生成」),然后在 网站内容 → 页面管理 把模板里的 [方括号] 内容全部替换(中文和 English 两个标签都要改)
 - [ ] 店铺设置 填写「联系邮箱」,在联系我们页面提交一条测试留言,确认收到邮件
 - [ ] Privacy Policy 和 Terms of Service 已经过专业人士审阅
 - [ ] 商品都有图片、价格、库存和重量(重量用于计算运费)。数量多时可用 CSV 批量导入,见 [CSV-IMPORT.md](CSV-IMPORT.md)
 - [ ] 运行 `php artisan currency:update-rates`,在 Store settings 选好要显示的参考币种
-- [ ] 如需优惠活动,在 营销推广 → 优惠券与促销 创建,并用测试订单试一次
+- [ ] 如需优惠活动,在 客户与营销 → 优惠券与促销 创建,并用测试订单试一次
 - [ ] 如启用 Google Analytics:在 Store settings 填写 G- 开头的 ID,并在隐私政策里加上 Google Analytics 的说明
 
 ## 4a. LED 商城功能
@@ -69,14 +69,14 @@
 - [ ] 首页轮播图、工程案例已替换成真实图片和内容，图片都填了 Alt
 - [ ] 店铺设置 →「首页 SEO」填写首页标题、关键词、描述；主要分类和商品填写各自的 SEO 标题、关键词、描述
 - [ ] 店铺设置 →「品牌标识」上传 Logo 和 Favicon；「首页装修」「产品中心首屏」「页脚设置」（社交媒体链接、版权）已按实际内容填写
-- [ ] 内容管理 →「导航菜单」核对前台顶部菜单：鼠标移到 Products 上，大菜单里的分类和子分类正确；手机上打开左上角菜单按钮看一次
+- [ ] 网站内容 →「导航菜单」核对前台顶部菜单：鼠标移到 Products 上，大菜单里的分类和子分类正确；手机上打开左上角菜单按钮看一次
 - [ ] 分类管理里的分类排序号已调整好（大菜单左边的顺序就是分类的排序）
 
 ## 4b. 访问统计
 
 - [ ] Cron 已添加（第 1 节）：每天的汇总、90 天前明细的清理和国家数据库更新都靠它
 - [ ] 在 https://www.maxmind.com/en/geolite2/signup 免费注册 GeoLite2 账号 → 登录后 Account → Manage License Keys → Generate new license key，复制账号 ID（Account ID）和许可证密钥（只显示一次）
-- [ ] 后台 报表 → 访问统计 → 设置：填写账号 ID 和许可证密钥，点「保存并下载数据库」，状态显示「正常使用」；防火墙要允许访问 `download.maxmind.com` 和 `mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com`（HTTPS 443）
+- [ ] 后台 工作台 → 访问统计 → 设置：填写账号 ID 和许可证密钥，点「保存并下载数据库」，状态显示「正常使用」；防火墙要允许访问 `download.maxmind.com` 和 `mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com`（HTTPS 443）
 - [ ] 用手机或无痕窗口（不登录后台）打开几页前台，几分钟内 访问统计 → 访客与来源 →「现在在线」能看到，国家/地区正确
 - [ ] 隐私政策里写明：网站使用不含 Cookie 的匿名访问统计，只记录浏览的页面、来源网站、国家、设备类型和浏览器，不保存 IP 地址；国家数据库来自 MaxMind GeoLite2（This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com）
 - [ ] 如果网站在 Cloudflare 等 CDN 后面，确认 Laravel 拿到的是访客真实 IP（`TrustProxies`），否则所有访客会被当成同一个人、国家都显示为 CDN 节点所在地

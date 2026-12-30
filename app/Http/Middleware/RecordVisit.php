@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * 报表 → 访问统计: counts storefront page views and writes the actions controllers queued
+ * 工作台 → 访问统计: counts storefront page views and writes the actions controllers queued
  * with StatsRecorder::record(). Runs after the response has been sent, so a slow or broken
  * statistics database never delays or breaks a page.
  */

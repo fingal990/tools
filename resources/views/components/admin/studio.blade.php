@@ -20,7 +20,7 @@
                 <x-admin.icon name="sidebar" class="h-4 w-4" />
             </button>
             <div class="min-w-0">
-                <h2 class="truncate text-[15px] font-extrabold text-slate-900">{{ $title }}</h2>
+                <h1 class="truncate text-[15px] font-extrabold text-slate-900">{{ $title }}</h1>
                 <p class="truncate text-[11px]">
                     @if ($readonly)
                         <span class="font-semibold text-amber-600">只读</span>

@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * 前台主导航（内容管理 → 导航菜单）。
+ * 前台主导航（网站内容 → 导航菜单）。
  */
 class MainMenuTest extends TestCase
 {

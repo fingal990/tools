@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 use PDOException;
 
 /**
- * Storefront main menu built from menu_items (edited in 内容管理 → 导航菜单).
+ * Storefront main menu built from menu_items (edited in 网站内容 → 导航菜单).
  *
  * A node: ['label', 'url', 'new_tab', 'patterns' (route patterns for highlighting), 'children',
  * 'dropdown' (MenuItem::DROPDOWNS, only top-level items can be "mega"), and with includeHidden also

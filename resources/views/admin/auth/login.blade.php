@@ -2,7 +2,7 @@
     <form method="POST" action="{{ route('admin.login.store') }}" class="space-y-5" x-data="{ showPassword: false, loading: false }" @submit="loading = true">
         @csrf
         @if ($prefillEmail !== '')
-            <p class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">本地开发环境：已自动填入 .env 里的测试账号（ADMIN_LOGIN_EMAIL / ADMIN_LOGIN_PASSWORD）。</p>
+            <p class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">本地测试网站：已自动填入服务器配置文件（.env）里的测试账号。正式网站不会自动填写。</p>
         @endif
 
         <div>

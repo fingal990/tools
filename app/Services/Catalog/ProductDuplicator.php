@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * 复制商品：字段、分类、参数模板、LED 参数、模板参数值、阶梯价、规格和报价配套都复制。
- * 新商品名称加「(Copy)」，URL 别名重新生成，SKU 设为「原 SKU-COPY」（规格 SKU 清空），未上架、不在首页精选，没有评分。
+ * 新商品名称加「(Copy)」，网址名称重新生成，SKU 设为「原 SKU-COPY」（规格 SKU 清空），未上架、不在首页精选，没有评分。
  */
 final class ProductDuplicator
 {

@@ -14,7 +14,12 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.table :is-empty="$banners->isEmpty()" empty="还没有轮播图" empty-hint="建议图片 1920×640 像素，手机端可另传 800×800。">
+        <x-admin.table :is-empty="$banners->isEmpty()" empty="还没有轮播图" empty-hint="现在首页顶部显示默认横幅。添加轮播图后，首页顶部改为轮流显示这些图片。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\Banner::class)
+                    <a href="{{ route('admin.banners.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个轮播图</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th class="w-20">排序</th>
                 <th>轮播图</th>

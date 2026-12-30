@@ -20,7 +20,7 @@
         @method('PUT')
         <input type="hidden" name="_tab" value="{{ $tab }}" :value="tab">
 
-        <x-admin.page-header title="独立站外观品牌与系统全局配置" description="统一配置独立站 Logo、顶部导航菜单、页脚栏目、企业联系方式、SMTP 与 SEO 信息。">
+        <x-admin.page-header title="店铺设置" description="店铺名称和联系方式、Logo、首页和产品中心、导航和页脚、搜索引擎优化（SEO）、邮件、在线客服和报价单都在这里设置。用上面的标签切换，所有标签的修改点底部按钮一起保存。">
             <x-slot:actions>
                 <a href="{{ route('home') }}" target="_blank" rel="noopener" class="adm-btn adm-btn-ghost">
                     <x-admin.icon name="external" class="h-4 w-4" /> 查看前台
@@ -194,7 +194,7 @@
         {{-- ───────────── 导航菜单 ───────────── --}}
         <div role="tabpanel" id="settings-panel-navigation" aria-labelledby="settings-tab-navigation" class="space-y-6"
              x-show="tab === 'navigation'" @if ($tab !== 'navigation') x-cloak @endif>
-            <x-admin.settings-panel title="顶部导航菜单与顶部栏" description="前台顶部的主导航（最多三级）和顶部栏的搜索框、币种切换。菜单在 内容管理 → 导航菜单 里编辑，运营经理也可以修改。">
+            <x-admin.settings-panel title="顶部导航菜单与顶部栏" description="前台顶部的主导航（最多三级）和顶部栏的搜索框、币种切换。菜单在 网站内容 → 导航菜单 里编辑，运营经理也可以修改。">
                 <x-admin.settings-group number="1" title="主导航菜单" description="当前保存的菜单。Products 的分类大菜单会自动列出全部启用的分类和子分类。">
                     <x-slot:actions>
                         @if ($canEditMenu && $menuInstalled)
@@ -207,7 +207,7 @@
                     @if (! $menuInstalled)
                         <div class="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-800">
                             <x-admin.icon name="warn" class="mt-0.5 h-4 w-4 shrink-0" />
-                            <p>导航菜单的数据表还没有创建，前台暂时不显示主导航。请在服务器上运行 <code class="font-mono font-bold">php artisan migrate</code>。</p>
+                            <p>导航菜单还没有安装好，前台暂时不显示主导航。请联系技术人员在服务器上更新数据库（migrate）。</p>
                         </div>
                     @elseif ($menuPreview === [])
                         <p class="text-[13px] text-slate-500">菜单是空的，前台顶部不显示主导航。</p>
@@ -244,7 +244,7 @@
                     </div>
                 </x-admin.settings-group>
 
-                <x-admin.settings-group number="2" title="栏目标题" description="页脚右侧三栏的标题。每栏显示哪些页面，在 内容管理 → 页面 里给页面选择「页脚栏目」。">
+                <x-admin.settings-group number="2" title="栏目标题" description="页脚右侧三栏的标题。每栏显示哪些页面，在 网站内容 → 页面管理 里给页面选择「页脚栏目」。">
                     <div class="grid gap-5 sm:grid-cols-3">
                         @foreach (SiteLayout::FOOTER_TITLES as $group => $default)
                             <x-admin.input name="footer_title_{{ $group }}" :label="['service' => '客户服务栏', 'company' => '关于公司栏', 'legal' => '条款政策栏'][$group]" :value="$settings['footer_title_'.$group]" maxlength="40" :placeholder="$default" />
@@ -304,24 +304,24 @@
                     <x-admin.input name="order_notification_email" label="新订单通知邮箱" type="email" :value="$settings['order_notification_email']" maxlength="255" hint="每笔已付款订单都发提醒到这个邮箱；留空则不发送。" />
                 </x-admin.settings-group>
 
-                <x-admin.settings-group number="2" title="发信配置（SMTP）" description="来自服务器 .env 文件，这里只显示、不能修改。密码等密钥不保存在数据库里。">
+                <x-admin.settings-group number="2" title="发信服务器（SMTP）" description="这些设置保存在服务器配置文件（.env）里，这里只能查看。需要修改请联系技术人员。密码不显示，也不保存在后台数据库里。">
                     @unless ($mail['delivers'])
                         <div class="mb-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-800">
                             <x-admin.icon name="warn" class="mt-0.5 h-4 w-4 shrink-0" />
-                            <p>当前邮件驱动是 <code class="font-mono font-bold">{{ $mail['transport'] }}</code>，邮件只写进日志，不会真正发给顾客。正式站点请在 .env 设置 MAIL_MAILER=smtp 和 SMTP 账号。</p>
+                            <p>现在的发信方式是 <code class="font-mono font-bold">{{ $mail['transport'] }}</code>：邮件不会真正发出去，顾客收不到。正式网站上线前，请让技术人员在服务器配置文件（.env）里改用发信服务器（SMTP），并填写发信邮箱的账号和密码。</p>
                         </div>
                     @endunless
                     @if ($mail['queued'])
                         <div class="mb-4 flex gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[13px] text-sky-800">
                             <x-admin.icon name="info" class="mt-0.5 h-4 w-4 shrink-0" />
-                            <p>订单、留言和询盘通知通过队列（{{ $mail['queue'] }}）发送，服务器需要运行 Cron（php artisan schedule:run）或 queue:work，否则通知邮件会一直排队。测试邮件不经过队列，直接发送。</p>
+                            <p>订单、留言和询盘的通知邮件会先排队，再由服务器的定时任务每分钟发出一次。需要技术人员在服务器上设置好定时任务（Cron），否则这些邮件会一直排队、发不出去。测试邮件不排队，点了马上发送。</p>
                         </div>
                     @endif
 
                     <dl class="grid gap-x-6 gap-y-3 rounded-xl border border-slate-200 bg-white p-4 text-[13px] sm:grid-cols-2">
                         @foreach ([
                             '发信方式' => $mail['mailer'].($mail['transport'] !== $mail['mailer'] ? ' ('.$mail['transport'].')' : ''),
-                            'SMTP 服务器' => $mail['host'] ? $mail['host'].($mail['port'] ? ':'.$mail['port'] : '') : null,
+                            '发信服务器' => $mail['host'] ? $mail['host'].($mail['port'] ? ':'.$mail['port'] : '') : null,
                             '加密方式' => $mail['scheme'],
                             '用户名' => $mail['username'],
                             '密码' => $mail['password_set'] ? '已设置（不显示）' : '未设置',
@@ -337,7 +337,7 @@
                 </x-admin.settings-group>
 
                 @unless ($readonly)
-                    <x-admin.settings-group number="3" title="发送测试邮件" description="用上面的配置立即发送一封邮件，检查 SMTP 是否可用。">
+                    <x-admin.settings-group number="3" title="发送测试邮件" description="用上面的设置马上发一封邮件，检查能不能正常发信。">
                         @if (session('test_mail_error'))
                             <p role="alert" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{{ session('test_mail_error') }}</p>
                         @endif
@@ -351,7 +351,7 @@
                     </x-admin.settings-group>
                 @endunless
 
-                <x-admin.settings-group :number="$readonly ? 3 : 4" title="安全检查" description="根据服务器配置自动检查，修改需要编辑 .env 后重新部署。">
+                <x-admin.settings-group :number="$readonly ? 3 : 4" title="安全检查" description="根据服务器的设置自动检查。没通过的项目需要技术人员在服务器配置文件（.env）里修改。">
                     <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4">
                         @foreach ($security as $check)
                             <li class="flex gap-3 py-2.5">
@@ -374,7 +374,7 @@
         {{-- ───────────── 在线客服 ───────────── --}}
         <div role="tabpanel" id="settings-panel-service" aria-labelledby="settings-tab-service" class="space-y-6"
              x-show="tab === 'service'" @if ($tab !== 'service') x-cloak @endif>
-            <x-admin.settings-panel title="在线客服" description="前台每页右下角的悬浮联系按钮。没填的方式不显示；「Email us」表单总是显示，留言进入 销售管理 → 询盘管理。">
+            <x-admin.settings-panel title="在线客服" description="前台每页右下角的悬浮联系按钮。没填的方式不显示；「Email us」表单总是显示，留言进入 待处理 → 询盘管理。">
                 <x-admin.settings-group number="1" title="WhatsApp 与微信" description="顾客点击后打开 WhatsApp 对话，或弹出微信二维码。没填的方式不显示。">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.input name="whatsapp_number" label="WhatsApp 号码" type="tel" :value="$settings['whatsapp_number']" maxlength="25" placeholder="+86 133 0246 3931" hint="带国家区号。顾客点击后打开 WhatsApp 对话。" />
@@ -411,7 +411,7 @@
 
                 <x-admin.settings-group number="2" title="PDF 页眉与页脚" description="PDF 页眉显示这个 Logo 和店铺名称，页脚显示标语。">
                     <div class="grid gap-5 sm:grid-cols-2">
-                        <x-admin.media-picker name="quote_logo" label="PDF Logo" :value="$settings['quote_logo']" hint="建议横版 PNG，约 600×100 像素。" />
+                        <x-admin.media-picker name="quote_logo" label="PDF 报价单 Logo" :value="$settings['quote_logo']" hint="建议横版 PNG，约 600×100 像素。" />
                         <x-admin.input name="quote_slogan" label="页脚标语（英文）" :value="$settings['quote_slogan']" maxlength="150" placeholder="Mature product design, friendly price, professional service." />
                     </div>
                 </x-admin.settings-group>
@@ -431,14 +431,6 @@
 
         </fieldset>
 
-        {{-- 保存栏固定在底部：所有标签的修改一起保存 --}}
-        @unless ($readonly)
-            <div class="sticky -bottom-4 z-20 -mx-4 -mb-4 sm:-bottom-8 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:-mb-8 sm:px-8">
-                <div class="flex items-center justify-end gap-4">
-                    <p class="hidden text-xs text-slate-500 sm:block">所有标签里的修改会一起保存。</p>
-                    <button type="submit" class="adm-btn adm-btn-primary">保存全部设置</button>
-                </div>
-            </div>
-        @endunless
+        <x-admin.form-actions submit="保存全部设置" note="所有标签里的修改会一起保存。" :readonly="$readonly" />
     </form>
 </x-layouts.admin>

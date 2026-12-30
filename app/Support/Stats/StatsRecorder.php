@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Writes the anonymous visit statistics (报表 → 访问统计).
+ * Writes the anonymous visit statistics (工作台 → 访问统计).
  *
  * Controllers call record() for actions such as "downloaded a quotation PDF"; the events are
  * kept on the request and written by the RecordVisit middleware after the response has been

@@ -19,7 +19,7 @@ Schedule::command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlappin
 // The European Central Bank publishes new reference rates on working days around 16:00 CET.
 Schedule::command('currency:update-rates')->dailyAt('17:00')->timezone('Europe/Berlin');
 
-// 报表 → 访问统计: daily totals of the finished day (statistics time zone, Beijing by default),
+// 工作台 → 访问统计: daily totals of the finished day (statistics time zone, Beijing by default),
 // then details older than 90 days are deleted. Without cron the page still works (it adds up
 // the details itself), but nothing is ever deleted.
 Schedule::command('stats:rollup')->dailyAt('00:20')->timezone(Stats::timezone())->withoutOverlapping();

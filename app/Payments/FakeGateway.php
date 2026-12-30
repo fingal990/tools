@@ -36,7 +36,7 @@ class FakeGateway implements PaymentGateway
     }
 
     /**
-     * Switch: 系统设置 → 支付方式, or PAYMENT_FAKE_ENABLED while it was never saved there.
+     * Switch: 设置 → 支付方式, or PAYMENT_FAKE_ENABLED while it was never saved there.
      */
     public function isAvailable(): bool
     {

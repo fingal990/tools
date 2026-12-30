@@ -69,7 +69,7 @@
                                                 @click="editing.route_key = key" x-text="label"></button>
                                     </template>
                                 </div>
-                                <p class="adm-hint">在 内容管理 → 页面管理 编辑页面时勾选「显示在顶部导航」，页面就会出现在这个位置。</p>
+                                <p class="adm-hint">在 网站内容 → 页面管理 编辑页面时勾选「显示在顶部导航」，页面就会出现在这个位置。</p>
                             </div>
                         </template>
 

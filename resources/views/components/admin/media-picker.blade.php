@@ -69,13 +69,13 @@
 
         @if ($multiple && $altName)
             <div class="mt-3 space-y-2" x-show="items.length > 0">
-                <div class="adm-label">图片 Alt 文字 <span class="font-normal text-slate-400">— 搜索引擎和读屏软件读取的图片说明（英文）；留空时用名称</span></div>
+                <div class="adm-label">图片说明（Alt 文字） <span class="font-normal text-slate-400">— 搜索引擎和读屏软件读取的图片说明（英文）；留空时用名称</span></div>
                 <template x-for="(item, index) in items" :key="'alt-' + item.path">
                     <div class="flex items-center gap-2">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200">
                             <img x-show="item.is_image" :src="item.url" alt="" class="h-full w-full object-cover">
                         </span>
-                        <input type="text" name="{{ $altName }}[]" x-model="item.alt" maxlength="255" class="adm-input" :aria-label="`第 ${index + 1} 张图片的 Alt 文字`"
+                        <input type="text" name="{{ $altName }}[]" x-model="item.alt" maxlength="255" class="adm-input" :aria-label="`第 ${index + 1} 张图片的说明（Alt 文字）`"
                                placeholder="例如 P3.91 outdoor rental LED screen on a concert stage">
                     </div>
                 </template>

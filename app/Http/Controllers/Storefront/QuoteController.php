@@ -33,7 +33,7 @@ class QuoteController extends Controller
     {
         $cabinets = $this->cabinets();
         $selected = $cabinets->firstWhere('slug', (string) $request->query('product')) ?? $cabinets->first();
-        // 报表 → 访问统计：打开报价页时选中的箱体
+        // 工作台 → 访问统计：打开报价页时选中的箱体
         $request->attributes->set('stats.product_id', $selected?->id);
 
         return view('storefront.quote.create', [

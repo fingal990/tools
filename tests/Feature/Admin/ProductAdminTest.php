@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\AdminPermission;
 use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Brand;
@@ -162,6 +163,56 @@ class ProductAdminTest extends TestCase
 
         $this->post('/admin/products/bulk-destroy', ['ids' => [$low->id, $plenty->id]])->assertSessionHas('success');
         $this->assertSame(1, Product::query()->count());
+    }
+
+    public function test_an_empty_list_offers_the_first_product_only_to_admins_who_can_create(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $this->get('/admin/products')->assertOk()->assertSee('还没有商品')->assertSee('添加第一个商品');
+
+        $this->actingAs(Admin::factory()->withPermissions([AdminPermission::ProductsView])->create(), 'admin');
+        $this->get('/admin/products')->assertOk()->assertSee('还没有商品')->assertDontSee('添加第一个商品');
+    }
+
+    public function test_a_filtered_empty_list_offers_to_clear_the_filter(): void
+    {
+        Product::factory()->create(['name' => 'Rain Jacket']);
+
+        $this->get('/admin/products?q=no-such-product')->assertOk()
+            ->assertDontSee('Rain Jacket')
+            ->assertSee('没有符合条件的记录')
+            ->assertSee('href="'.url('/admin/products').'"', false)
+            ->assertSee('清除筛选')
+            ->assertDontSee('添加第一个商品');
+    }
+
+    public function test_the_delete_button_on_the_edit_page_deletes_the_product(): void
+    {
+        $product = Product::factory()->create();
+        $html = $this->get("/admin/products/{$product->id}/edit")->assertOk()->getContent();
+
+        $dom = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($dom);
+
+        $button = $xpath->query('//button[@type="submit"][normalize-space(.)="删除商品"]')->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $button);
+        $form = $xpath->query('//form[@id="'.$button->getAttribute('form').'"]')->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $form);
+        $this->assertSame(route('admin.products.destroy', $product), $form->getAttribute('action'));
+        // 浏览器忽略已打开的表单里面的 <form>（<template> 里的除外），删除表单的 DELETE 就会并进商品表单
+        do {
+            $html = preg_replace('/<template\b[^>]*>(?:(?!<template\b)[\s\S])*?<\/template>/', '', $html, -1, $removed);
+        } while ($removed > 0);
+        $start = strpos($html, '<form id="product-form"');
+        $this->assertStringNotContainsString('<form', substr($html, $start + 1, strpos($html, '</form>', $start) - $start - 1));
+        $method = $xpath->query('.//input[@name="_method"]', $form)->item(0)?->getAttribute('value');
+
+        // 和浏览器一样提交这个表单
+        $this->post($form->getAttribute('action'), ['_method' => $method])->assertRedirect(route('admin.products.index'));
+        $this->assertModelMissing($product);
     }
 
     public function test_fulfillment_staff_cannot_edit_products(): void

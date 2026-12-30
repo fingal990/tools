@@ -8,7 +8,7 @@ namespace App\Enums;
  */
 enum AdminPermission: string
 {
-    // 销售管理
+    // 订单、顾客、询盘、报价单
     case OrdersView = 'orders.view';
     case OrdersShip = 'orders.ship';
     case OrdersComplete = 'orders.complete';
@@ -29,7 +29,7 @@ enum AdminPermission: string
     case QuotesDelete = 'quotes.delete';
     case QuotesExport = 'quotes.export';
 
-    // 商品目录
+    // 商品、分类、品牌、商品评价
     case ProductsView = 'products.view';
     case ProductsCreate = 'products.create';
     case ProductsUpdate = 'products.update';
@@ -48,13 +48,13 @@ enum AdminPermission: string
     case ReviewsDelete = 'reviews.delete';
     case ReviewsModerate = 'reviews.moderate';
 
-    // 营销推广
+    // 优惠券与促销
     case CouponsView = 'coupons.view';
     case CouponsCreate = 'coupons.create';
     case CouponsUpdate = 'coupons.update';
     case CouponsDelete = 'coupons.delete';
 
-    // 物流与税率
+    // 运费区域、税率
     case ShippingZonesView = 'shipping_zones.view';
     case ShippingZonesCreate = 'shipping_zones.create';
     case ShippingZonesUpdate = 'shipping_zones.update';
@@ -64,7 +64,7 @@ enum AdminPermission: string
     case TaxRatesUpdate = 'tax_rates.update';
     case TaxRatesDelete = 'tax_rates.delete';
 
-    // 内容管理
+    // 网站内容：文件、页面、博客、轮播图、工程案例、导航菜单
     case MediaView = 'media.view';
     case MediaUpdate = 'media.update';
     case MediaDelete = 'media.delete';
@@ -92,12 +92,12 @@ enum AdminPermission: string
     case MenusView = 'menus.view';
     case MenusUpdate = 'menus.update';
 
-    // 报表
+    // 销售报表、访问统计
     case ReportsView = 'reports.view';
     case StatisticsView = 'statistics.view';
     case StatisticsExport = 'statistics.export';
 
-    // 系统设置
+    // 店铺设置、支付方式、管理员账号、角色
     case SettingsView = 'settings.view';
     case SettingsUpdate = 'settings.update';
     case PaymentsView = 'payments.view';
@@ -118,16 +118,16 @@ enum AdminPermission: string
     public const CRUD = ['view', 'create', 'update', 'delete'];
 
     /**
-     * 分组 => [模块 => 模块名]，权限表按这个顺序显示。
+     * 分组 => [模块 => 模块名]，权限表按这个顺序显示。分组和顺序与后台菜单（Navigation）一致。
      */
     public const MODULES = [
-        '销售管理' => ['orders' => '订单', 'quotes' => '报价单', 'customers' => '顾客', 'contact_messages' => '询盘管理'],
-        '商品目录' => ['products' => '商品', 'categories' => '分类与参数模板', 'brands' => '品牌', 'reviews' => '商品评价'],
-        '营销推广' => ['coupons' => '优惠券与促销'],
-        '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
-        '内容管理' => ['media' => '文件管理器', 'banners' => '首页轮播图', 'project_cases' => '工程案例', 'menus' => '导航菜单', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类'],
-        '报表' => ['reports' => '销售报表', 'statistics' => '访问统计'],
-        '系统设置' => ['settings' => '店铺设置', 'payments' => '支付方式', 'admins' => '管理员账号', 'roles' => '角色与权限'],
+        '工作台' => ['reports' => '销售报表', 'statistics' => '访问统计'],
+        '待处理' => ['orders' => '订单', 'quotes' => '报价单', 'contact_messages' => '询盘管理', 'reviews' => '商品评价'],
+        '商品' => ['products' => '商品', 'categories' => '分类与参数模板', 'brands' => '品牌'],
+        '客户与营销' => ['customers' => '顾客', 'coupons' => '优惠券与促销'],
+        '网站内容' => ['banners' => '首页轮播图', 'project_cases' => '工程案例', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类', 'menus' => '导航菜单', 'media' => '文件管理器'],
+        '设置' => ['settings' => '店铺设置', 'payments' => '支付方式'],
+        '高级设置' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率', 'admins' => '管理员账号', 'roles' => '角色与权限'],
     ];
 
     public function module(): string

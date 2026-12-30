@@ -16,7 +16,7 @@ class UpdateGeoIpDatabase extends Command
     public function handle(GeoIpUpdater $updater, StatisticsSettings $settings): int
     {
         if (! $settings->hasCredentials()) {
-            $this->info('No MaxMind account saved (报表 → 访问统计 → 设置); skipped.');
+            $this->info('No MaxMind account saved (工作台 → 访问统计 → 设置); skipped.');
 
             return self::SUCCESS;
         }

@@ -74,7 +74,7 @@ class ProjectCaseRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'title' => '英文标题', 'title_zh' => '中文标题', 'slug' => 'URL 别名', 'location' => '项目地点', 'country' => '国家/地区',
+            'title' => '英文标题', 'title_zh' => '中文标题', 'slug' => '网址名称', 'location' => '项目地点', 'country' => '国家/地区',
             'year' => '年份', 'application' => '应用场景', 'screen_spec' => '屏幕规格', 'cover' => '封面图', 'images' => '项目图集',
             'images.*' => '项目图集', 'summary' => '摘要', 'content' => '正文', 'product_ids' => '相关商品', 'sort_order' => '排序',
         ];

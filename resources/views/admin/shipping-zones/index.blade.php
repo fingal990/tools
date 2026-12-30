@@ -6,7 +6,7 @@
 @endphp
 <x-layouts.admin title="运费区域">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="运费区域" description="按收货国家分区域设置配送方式和运费。同一国家出现在多个区域时，优先匹配数字更小的区域。">
+        <x-admin.page-header title="运费区域" description="按收货国家分区域设置配送方式和运费。同一国家出现在多个区域时，用「匹配优先级」数字更小的区域。">
             <x-slot:actions>
                 @can('create', App\Models\ShippingZone::class)
                     <a href="{{ route('admin.shipping-zones.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 新增运费区域</a>
@@ -16,7 +16,12 @@
 
         <x-admin.filter-bar placeholder="搜索区域名称…" />
 
-        <x-admin.table :paginator="$zones" empty="还没有运费区域" empty-hint="没有运费区域时，顾客无法结算。">
+        <x-admin.table :paginator="$zones" empty="还没有运费区域" empty-hint="没有运费区域时，顾客无法结算。先添加一个区域，并在里面启用至少一种配送方式。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\ShippingZone::class)
+                    <a href="{{ route('admin.shipping-zones.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个运费区域</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="name" label="区域名称" :current="$sort" /></th>
                 <th>包含国家/地区</th>

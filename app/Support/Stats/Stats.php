@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Shared constants of the visit statistics (报表 → 访问统计).
+ * Shared constants of the visit statistics (工作台 → 访问统计).
  * Days, weeks and months are counted in config('shop.stats_timezone') (default Asia/Shanghai);
  * the rest of the site keeps app.timezone.
  */

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One anonymous page view or action (报表 → 访问统计). Kept for 90 days, then only the daily
+ * One anonymous page view or action (工作台 → 访问统计). Kept for 90 days, then only the daily
  * totals in stat_daily remain. Never holds an IP address.
  */
 class StatEvent extends Model

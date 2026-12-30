@@ -55,7 +55,7 @@ class PageRequest extends FormRequest
             'title_zh' => '中文标题',
             'content' => '英文内容',
             'content_zh' => '中文内容',
-            'slug' => 'URL 别名',
+            'slug' => '网址名称',
             'footer_group' => '页脚分栏',
             'template' => '页面模板',
         ];

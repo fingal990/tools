@@ -23,7 +23,12 @@
             </select>
         </x-admin.filter-bar>
 
-        <x-admin.table :paginator="$customers" empty="没有符合条件的顾客">
+        <x-admin.table :paginator="$customers" empty="还没有客户" empty-hint="顾客在网站注册账号后会出现在这里，也可以在后台添加客户。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\User::class)
+                    <a href="{{ route('admin.customers.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="user-plus" class="h-4 w-4" /> 添加第一个客户</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="name" label="顾客" :current="$sort" /></th>
                 <th>状态</th>

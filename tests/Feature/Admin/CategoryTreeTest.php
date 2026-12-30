@@ -138,6 +138,27 @@ class CategoryTreeTest extends TestCase
         $this->get('/admin/categories')->assertForbidden();
     }
 
+    public function test_deleting_from_the_tree_submits_the_shared_delete_form(): void
+    {
+        $c = $this->tree();
+
+        $response = $this->get('/admin/categories')->assertOk();
+        // category-tree.js 的 remove() 把分类的 destroy_url 填进这个表单再提交
+        $this->assertMatchesRegularExpression(
+            '#<form id="category-delete-form" method="POST"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#',
+            $response->getContent(),
+        );
+        $destroyUrl = collect($response->viewData('items'))->firstWhere('id', $c['rental']->id)['destroy_url'];
+
+        $this->delete($destroyUrl)->assertRedirect('/admin/categories')->assertSessionHas('success', '分类已删除。');
+
+        $this->assertModelMissing($c['rental']);
+        $this->assertNull($c['indoor']->fresh()->parent_id);
+
+        $this->actingAs(Admin::factory()->withPermissions([AdminPermission::CategoriesView])->create(), 'admin');
+        $this->get('/admin/categories')->assertOk()->assertDontSee('id="category-delete-form"', false);
+    }
+
     public function test_save_and_continue_keeps_the_parent_and_appends_at_the_end(): void
     {
         $c = $this->tree();

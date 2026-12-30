@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * 参数模板（后台 商品目录 → 参数模板）。uses_led_specs：商品编辑页显示 LED 核心参数（点间距、箱体尺寸等
+ * 参数模板（后台 商品 → 参数模板）。uses_led_specs：商品编辑页显示 LED 核心参数（点间距、箱体尺寸等
  * product_specs 的固定字段，报价器要用）；uses_quote_components：显示报价配套。fields 是模板自己的参数，
  * 商品填写的值存在 product_spec_values。分类和商品各自选用模板（spec_template_id）。
  */

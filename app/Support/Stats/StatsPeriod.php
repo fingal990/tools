@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Throwable;
 
 /**
- * The date range of 报表 → 访问统计, in statistics days (Beijing time by default).
+ * The date range of 工作台 → 访问统计, in statistics days (Beijing time by default).
  * Up to 31 days are shown by day, up to six months by week (Monday to Sunday), longer
  * ranges by month.
  */

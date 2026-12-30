@@ -13,11 +13,7 @@
 
         <x-admin.page-header :title="$editing ? '编辑客户：'.$customer->name : '添加客户'"
                              :description="$editing ? '修改客户资料和账号状态。管理员看不到、也不能修改客户密码；需要时在客户详情页发送重置密码邮件。' : '给客户开一个前台账号，例如展会上认识的经销商或线下成交的老客户。客户登录后可以查看订单和报价单，结账更快。'"
-                             :back="$editing ? route('admin.customers.show', $customer) : route('admin.customers.index')">
-            <x-slot:actions>
-                <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加客户' }}</button>
-            </x-slot:actions>
-        </x-admin.page-header>
+                             :back="$editing ? route('admin.customers.show', $customer) : route('admin.customers.index')" />
 
         <x-admin.settings-panel title="客户资料" description="姓名、邮箱、电话、公司和国家在客户详情页显示，邮箱是客户登录用的账号。内部备注只有后台能看到。">
             <x-admin.settings-group number="1" title="基本信息">
@@ -92,9 +88,6 @@
             @endif
         </x-admin.settings-panel>
 
-        <div class="flex justify-end gap-2">
-            <a href="{{ $editing ? route('admin.customers.show', $customer) : route('admin.customers.index') }}" class="adm-btn adm-btn-secondary">取消</a>
-            <button type="submit" class="adm-btn adm-btn-primary">{{ $editing ? '保存修改' : '添加客户' }}</button>
-        </div>
+        <x-admin.form-actions :submit="$editing ? '保存修改' : '添加客户'" :cancel="$editing ? route('admin.customers.show', $customer) : route('admin.customers.index')" />
     </form>
 </x-layouts.admin>

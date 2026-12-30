@@ -20,7 +20,7 @@
             <x-slot:actions>
                 <x-admin.badge :color="$order->status->getColor()" class="px-3 py-1 text-xs">{{ $order->status->getLabel() }}</x-admin.badge>
                 @if ($canConfirmPayment)
-                    <button type="button" class="adm-btn adm-btn-success" @click="$dispatch('open-modal', 'confirm-payment')"><x-admin.icon name="money" class="h-4 w-4" /> 确认收款</button>
+                    <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'confirm-payment')"><x-admin.icon name="money" class="h-4 w-4" /> 确认收款</button>
                 @endif
                 @if ($canShip)
                     <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'ship')"><x-admin.icon name="truck" class="h-4 w-4" /> 标记为已发货</button>
@@ -28,20 +28,20 @@
                 @if ($canComplete)
                     <form method="POST" action="{{ route('admin.orders.complete', $order) }}" x-data x-confirm="{ title: '标记为已完成', message: '确认顾客已收到货物？' }">
                         @csrf
-                        <button type="submit" class="adm-btn adm-btn-success"><x-admin.icon name="check-circle" class="h-4 w-4" /> 标记为已完成</button>
+                        <button type="submit" class="adm-btn adm-btn-primary"><x-admin.icon name="check-circle" class="h-4 w-4" /> 标记为已完成</button>
                     </form>
                 @endif
                 @if ($canRefund)
-                    <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('open-modal', 'refund')"><x-admin.icon name="undo" class="h-4 w-4" /> 记录退款</button>
+                    <button type="button" class="adm-btn adm-btn-secondary text-rose-600 hover:text-rose-700" @click="$dispatch('open-modal', 'refund')"><x-admin.icon name="undo" class="h-4 w-4" /> 记录退款</button>
                 @endif
                 @if ($canCancel)
-                    <button type="button" class="adm-btn adm-btn-secondary text-rose-600" @click="$dispatch('open-modal', 'cancel')"><x-admin.icon name="x-circle" class="h-4 w-4" /> 取消订单</button>
+                    <button type="button" class="adm-btn adm-btn-secondary text-rose-600 hover:text-rose-700" @click="$dispatch('open-modal', 'cancel')"><x-admin.icon name="x-circle" class="h-4 w-4" /> 取消订单</button>
                 @endif
             </x-slot:actions>
         </x-admin.page-header>
 
-        <div class="grid gap-6 xl:grid-cols-3">
-            <div class="space-y-6 xl:col-span-2">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div class="min-w-0 space-y-6 xl:col-span-2">
                 <x-admin.card title="订单信息">
                     <dl class="grid gap-x-6 gap-y-4 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
                         <div><dt class="text-[11px] font-bold text-slate-400">付款时间</dt><dd class="mt-0.5 font-semibold">{{ $order->paid_at?->format('Y-m-d H:i') ?? '未付款' }}</dd></div>
@@ -181,7 +181,7 @@
                     </x-admin.field>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'confirm-payment')">返回</button>
-                        <button type="submit" class="adm-btn adm-btn-success">确认收款</button>
+                        <button type="submit" class="adm-btn adm-btn-primary">确认收款</button>
                     </div>
                 </form>
             </x-admin.modal>
@@ -196,7 +196,7 @@
                     </x-admin.field>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'refund')">取消</button>
-                        <button type="submit" class="adm-btn adm-btn-dark">记录退款</button>
+                        <button type="submit" class="adm-btn adm-btn-danger">记录退款</button>
                     </div>
                 </form>
             </x-admin.modal>

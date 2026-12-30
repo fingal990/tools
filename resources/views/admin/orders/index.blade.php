@@ -1,6 +1,6 @@
 <x-layouts.admin title="订单管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="订单管理" description="顾客在店铺结算后生成订单。已付款的订单在这里发货，取消或记录退款。">
+        <x-admin.page-header title="订单管理" description="顾客在网站结账后生成订单，先是「待付款」。点订单号打开订单，确认收款、发货、取消或记录退款。">
             <x-slot:actions>
                 @can('export', App\Models\Order::class)
                     <a href="{{ route('admin.orders.export', request()->except('page')) }}" class="adm-btn adm-btn-secondary" title="按当前筛选导出">
@@ -16,7 +16,7 @@
             <x-admin.combobox name="status" :options="App\Http\Controllers\Admin\OrderController::statusOptions()" :value="request('status', [])" multiple placeholder="全部状态" wrapper-class="min-w-[200px]" />
         </x-admin.filter-bar>
 
-        <x-admin.table :paginator="$orders" empty="没有符合条件的订单">
+        <x-admin.table :paginator="$orders" empty="还没有订单" empty-hint="顾客在网站结账后，订单会出现在这里。">
             <x-slot:head>
                 <th><x-admin.sort-link column="created" label="订单号 / 时间" :current="$sort" /></th>
                 <th>顾客邮箱</th>

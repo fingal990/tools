@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Bank transfer (T/T): the order waits for payment for a few days (系统设置 → 支付方式) while the
+ * Bank transfer (T/T): the order waits for payment for a few days (设置 → 支付方式) while the
  * customer wires the money; an admin confirms it on the order page (确认收款).
  * Bank details come from 店铺设置 → 报价单 → 银行信息.
  */

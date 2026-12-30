@@ -15,6 +15,8 @@
 }
 
 @custom-variant collapsed (&:where(html.adm-collapsed *));
+/* 仪表盘开店清单点了「暂时隐藏」（components/setup-checklist.js） */
+@custom-variant setup-hidden (&:where(html.adm-setup-hidden *));
 
 @layer base {
     html {
@@ -30,6 +32,16 @@
 
     [x-cloak] {
         display: none !important;
+    }
+
+    /* 侧栏收成图标时，可折叠分组（高级设置）的菜单项也全部显示。x-collapse 收起时会加 hidden 属性，
+       Tailwind 的 [hidden] 规则在 base 层带 !important，所以这条覆盖也要放在 base 层（选择器更具体）。 */
+    @media (min-width: 1024px) {
+        html.adm-collapsed .adm-nav-collapse {
+            display: block !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
     }
 
     button:not(:disabled),
@@ -84,6 +96,7 @@
     position: relative;
 }
 
+
 .adm-nav-link.is-active::before {
     content: "";
     position: absolute;
@@ -115,8 +128,18 @@
 
 .adm-hint {
     font-size: 11px;
-    color: #94a3b8;
+    color: #64748b;
     margin-top: 4px;
+}
+
+/* 底部保存栏（x-admin.form-actions）：表单撑满 .adm-main，内容很短时保存栏也贴在窗口底边 */
+.adm-main > form:has(> .adm-form-actions) {
+    display: flex;
+    flex-grow: 1;
+    flex-direction: column;
+}
+.adm-form-actions {
+    margin-top: auto;
 }
 
 .adm-error {
@@ -245,6 +268,17 @@ select.adm-input:not([multiple]) {
 .adm-btn-ghost:hover:not(:disabled) {
     color: #0f172a;
     background: #f1f5f9;
+}
+
+/* 深色背景上的次要按钮（仪表盘欢迎横幅） */
+.adm-btn-on-dark {
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.adm-btn-on-dark:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.2);
 }
 
 .adm-btn-sm {

@@ -12,7 +12,7 @@
         ['id' => 'variants', 'label' => '规格'],
         $showQuote ? ['id' => 'quote', 'label' => '报价配套'] : null,
         ['id' => 'organize', 'label' => '分类与品牌'],
-        ['id' => 'seo', 'label' => 'SEO'],
+        ['id' => 'seo', 'label' => '搜索引擎优化'],
     ]));
     // 这次提交的区块：模板不需要的报价配套不提交，保存时保持不变
     $formSections = [...array_column($sections, 'id'), 'description', 'status'];
@@ -31,11 +31,7 @@
 
 <x-layouts.admin :title="$editing ? '编辑商品' : '新建商品'">
     @if ($editing && auth('admin')->user()->can('delete', $product))
-        <form id="delete-product" method="POST" action="{{ route('admin.products.destroy', $product) }}" x-data
-              x-confirm="{ title: '删除商品', message: '删除后无法恢复。已下单的订单不受影响。', danger: true }">
-            @csrf
-            @method('DELETE')
-        </form>
+        <x-admin.delete-form id="delete-product" :action="route('admin.products.destroy', $product)" title="删除商品" message="删除后无法恢复。已下单的订单不受影响。" />
     @endif
 
     @if ($editing && auth('admin')->user()->can('create', App\Models\Product::class))
@@ -177,7 +173,7 @@
                             <div>评分 {{ number_format($product->rating_avg, 1) }}（{{ $product->rating_count }} 条评价）</div>
                         @endif
                         @can('delete', $product)
-                            <button type="submit" form="delete-product" class="adm-btn adm-btn-secondary mt-3 w-full text-rose-600"><x-admin.icon name="trash" class="h-4 w-4" /> 删除商品</button>
+                            <button type="submit" form="delete-product" class="adm-btn adm-btn-ghost mt-3 w-full text-rose-600 hover:bg-rose-50"><x-admin.icon name="trash" class="h-4 w-4" /> 删除商品</button>
                         @endcan
                     </div>
                 @endif

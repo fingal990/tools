@@ -342,7 +342,7 @@ class ProductRequest extends FormRequest
         return [
             'name' => '英文名称',
             'name_zh' => '中文名称',
-            'slug' => 'URL 别名',
+            'slug' => '网址名称',
             'sku' => 'SKU',
             'price' => '销售价格',
             'compare_at_price' => '划线原价',

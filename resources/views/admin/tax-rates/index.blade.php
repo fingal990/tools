@@ -6,7 +6,7 @@
 @endphp
 <x-layouts.admin title="税率">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="税率" description="按国家/地区（可细到州/省）设置税率。价格不含税，结算时按收货地址加税。">
+        <x-admin.page-header title="税率" description="商品价格不含税。顾客结账时，按收货地址的国家/地区（和州/省）找到这里的税率加税。">
             <x-slot:actions>
                 @can('create', App\Models\TaxRate::class)
                     <a href="{{ route('admin.tax-rates.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 新增税率</a>
@@ -16,7 +16,12 @@
 
         <x-admin.filter-bar placeholder="搜索税种名称、国家或州/省…" />
 
-        <x-admin.table :paginator="$rates" empty="还没有税率" empty-hint="没有税率的国家/地区结算时不加税。">
+        <x-admin.table :paginator="$rates" empty="还没有税率" empty-hint="现在所有订单结账时都不加税。需要收税的国家/地区，各添加一个税率。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\TaxRate::class)
+                    <a href="{{ route('admin.tax-rates.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个税率</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="country" label="国家/地区" :current="$sort" /></th>
                 <th>州/省</th>
@@ -46,7 +51,7 @@
                         <div class="flex items-center justify-end gap-1">
                             <x-admin.edit-link :href="route('admin.tax-rates.edit', $rate)" :editable="$canUpdate" />
                             @if ($canDelete)
-                                <x-admin.delete-button :action="route('admin.tax-rates.destroy', $rate)" title="删除税率" :message="'删除「'.$rate->name.'」后，该地区结算时不再加这项税。'" />
+                                <x-admin.delete-button :action="route('admin.tax-rates.destroy', $rate)" title="删除税率" :message="'删除「'.$rate->name.'」后，该地区结账时不再加这项税。'" />
                             @endif
                         </div>
                     </td>

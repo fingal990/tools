@@ -20,7 +20,7 @@ use Tests\Concerns\CreatesOrders;
 use Tests\TestCase;
 
 /**
- * 系统设置 → 支付方式 的存储：开关、加密密钥、.env 作为默认值。
+ * 设置 → 支付方式 的存储：开关、加密密钥、.env 作为默认值。
  */
 class PaymentSettingsTest extends TestCase
 {

@@ -1,5 +1,19 @@
 @use('App\Support\Money')
+@php
+    $setupDone = count(array_filter(array_column($setup, 'done')));
+    $setupTotal = count($setup);
+    // 没有能看的步骤、或者都做完了，就不显示开店清单
+    $showSetup = $setupDone < $setupTotal;
+    $firstOpen = array_search(false, array_column($setup, 'done'), true);
+@endphp
 <x-layouts.admin title="仪表盘">
+    @if ($showSetup)
+        <x-slot:head>
+            {{-- 「暂时隐藏」过的话在页面显示前就藏起来，免得清单闪一下（components/setup-checklist.js） --}}
+            <script>try { if (localStorage.getItem('adm_setup_hidden') === '1') document.documentElement.classList.add('adm-setup-hidden'); } catch (e) {}</script>
+        </x-slot:head>
+    @endif
+
     <div class="flex w-full flex-1 flex-col space-y-6">
         {{-- 欢迎横幅 + 快捷入口 --}}
         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-sky-900 p-7 text-white shadow-xl sm:p-9">
@@ -8,7 +22,7 @@
             <div class="relative flex flex-wrap items-end justify-between gap-6">
                 <div>
                     <div class="mb-2 text-[11px] font-bold tracking-[.2em] text-sky-300 uppercase">{{ now()->format('Y-m-d') }}</div>
-                    <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">欢迎回来，{{ $admin->name }}</h2>
+                    <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">欢迎回来，{{ $admin->name }}</h1>
                     <p class="mt-1.5 max-w-xl text-sm text-slate-300">
                         @if ($toShipCount > 0)
                             有 {{ $toShipCount }} 笔已付款订单等待发货。
@@ -20,21 +34,82 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap gap-2.5">
+                    @if ($showSetup)
+                        <button type="button" id="setup-checklist-show" x-data="adminSetupChecklist" @click="show()" aria-controls="setup-checklist"
+                                class="hidden items-center gap-2 rounded-xl bg-sky-400/20 px-4 py-2.5 text-xs font-bold text-sky-100 ring-1 ring-sky-300/40 transition hover:bg-sky-400/30 setup-hidden:inline-flex">
+                            <x-admin.icon name="sparkles" class="h-4 w-4" /> 开店清单 <span class="tabular-nums">{{ $setupDone }}/{{ $setupTotal }}</span>
+                        </button>
+                    @endif
                     @can('create', App\Models\Product::class)
-                        <a href="{{ route('admin.products.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition hover:bg-sky-50"><x-admin.icon name="plus" class="h-4 w-4" /> 添加新商品</a>
+                        <a href="{{ route('admin.products.create') }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加新商品</a>
                     @endcan
                     @can('viewAny', App\Models\Order::class)
-                        <a href="{{ route('admin.orders.index', ['tab' => 'paid']) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="truck" class="h-4 w-4" /> 待发货订单 {{ $toShipCount }}</a>
+                        <a href="{{ route('admin.orders.index', ['tab' => 'paid']) }}" class="adm-btn adm-btn-on-dark"><x-admin.icon name="truck" class="h-4 w-4" /> 待发货订单 {{ $toShipCount }}</a>
                     @endcan
                     @if ($can['reviews'] && $pendingReviews > 0)
-                        <a href="{{ route('admin.reviews.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="star" class="h-4 w-4" /> 待审核评价 {{ $pendingReviews }}</a>
+                        <a href="{{ route('admin.reviews.index') }}" class="adm-btn adm-btn-on-dark"><x-admin.icon name="star" class="h-4 w-4" /> 待审核评价 {{ $pendingReviews }}</a>
                     @endif
                     @if ($admin->hasPermission(App\Enums\AdminPermission::SettingsView))
-                        <a href="{{ route('admin.settings.edit') }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="cog" class="h-4 w-4" /> 店铺设置</a>
+                        <a href="{{ route('admin.settings.edit') }}" class="adm-btn adm-btn-on-dark"><x-admin.icon name="cog" class="h-4 w-4" /> 店铺设置</a>
                     @endif
                 </div>
             </div>
         </div>
+
+        @if ($showSetup)
+            {{-- 开店清单：每一步按目标页面的权限显示（App\Support\Admin\SetupChecklist） --}}
+            <section id="setup-checklist" tabindex="-1" aria-labelledby="setup-checklist-title" x-data="adminSetupChecklist"
+                     class="adm-card overflow-hidden outline-none setup-hidden:hidden">
+                <div class="border-b border-slate-100 px-5 py-5 sm:px-6">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 flex-1 items-start gap-3">
+                            <div class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-100 sm:flex"><x-admin.icon name="sparkles" class="h-5 w-5" /></div>
+                            <div class="min-w-0">
+                                <h2 id="setup-checklist-title" class="text-sm font-extrabold text-slate-900">开店清单</h2>
+                                <p class="mt-0.5 text-xs text-slate-500">做完这些事，店铺就可以开门迎客了。做完的步骤会自动打勾。</p>
+                            </div>
+                        </div>
+                        <button type="button" @click="hide()" aria-controls="setup-checklist" class="adm-btn adm-btn-ghost adm-btn-sm shrink-0">
+                            <x-admin.icon name="x" class="h-3.5 w-3.5" /> 暂时隐藏
+                        </button>
+                    </div>
+                    <div class="mt-4 flex items-center gap-3">
+                        <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="开店清单进度"
+                             aria-valuemin="0" aria-valuemax="{{ $setupTotal }}" aria-valuenow="{{ $setupDone }}">
+                            <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-sky-600" style="width: {{ (int) round($setupDone / $setupTotal * 100) }}%"></div>
+                        </div>
+                        <span class="shrink-0 text-xs font-bold text-slate-600 tabular-nums">已完成 {{ $setupDone }} / {{ $setupTotal }}</span>
+                    </div>
+                </div>
+                <ol class="grid gap-2 p-4 sm:p-5 xl:grid-cols-2">
+                    @foreach ($setup as $i => $step)
+                        @if ($step['done'])
+                            <li class="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
+                                <x-admin.icon name="check-circle" class="h-5 w-5 shrink-0 text-emerald-500" />
+                                <span class="min-w-0 text-[13px] font-semibold text-slate-400">{{ $step['title'] }}<span class="sr-only">（已完成）</span></span>
+                            </li>
+                        @else
+                            <li @class([
+                                'flex items-start gap-3 rounded-xl border px-4 py-3',
+                                'border-sky-200 bg-sky-50/60' => $i === $firstOpen,
+                                'border-slate-200/80 bg-white' => $i !== $firstOpen,
+                            ])>
+                                <span class="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-slate-500 ring-1 ring-slate-300">{{ $i + 1 }}</span>
+                                <div class="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                    <div class="min-w-0">
+                                        <p class="text-[13px] font-bold text-slate-800">{{ $step['title'] }}</p>
+                                        <p class="mt-0.5 text-xs leading-relaxed text-slate-500">{{ $step['hint'] }}</p>
+                                    </div>
+                                    <a href="{{ $step['url'] }}" @class(['adm-btn adm-btn-sm shrink-0 self-start sm:self-center', 'adm-btn-primary' => $i === $firstOpen, 'adm-btn-secondary' => $i !== $firstOpen])>
+                                        去设置 <x-admin.icon name="arrow-right" class="h-3.5 w-3.5" />
+                                    </a>
+                                </div>
+                            </li>
+                        @endif
+                    @endforeach
+                </ol>
+            </section>
+        @endif
 
         @if ($can['statistics'])
             {{-- 访问统计：今天 --}}
