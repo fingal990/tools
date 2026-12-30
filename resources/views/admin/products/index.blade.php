@@ -85,9 +85,14 @@
                     @if ($canBulk)
                         <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
                     @endif
-                    {{-- 虚线下划线：鼠标停留看说明（title） --}}
-                    <th title="SKU：商品编号，每个商品都不一样"><x-admin.sort-link column="sku" label="SKU" :current="$sort" class="underline decoration-slate-300 decoration-dotted underline-offset-4" /></th>
-                    <th><x-admin.sort-link column="name" label="商品" :current="$sort" /></th>
+                    <th>
+                        <span class="inline-flex items-center gap-1.5">
+                            <x-admin.sort-link column="name" label="商品" :current="$sort" />
+                            <span class="text-slate-300">/</span>
+                            {{-- 虚线下划线：鼠标停留看说明（title） --}}
+                            <span title="SKU：商品编号，每个商品都不一样"><x-admin.sort-link column="sku" label="SKU" :current="$sort" class="underline decoration-slate-300 decoration-dotted underline-offset-4" /></span>
+                        </span>
+                    </th>
                     <th class="text-right"><x-admin.sort-link column="price" label="价格" :current="$sort" /></th>
                     <th class="text-right"><x-admin.sort-link column="stock" label="库存" :current="$sort" /></th>
                     <th title="在售：打开后顾客在前台能看到这个商品；精选：首页精选推荐"><span class="cursor-help underline decoration-slate-300 decoration-dotted underline-offset-4">在售 / 精选</span></th>
@@ -103,42 +108,45 @@
                         @if ($canBulk)
                             <td><input type="checkbox" x-model.number="selected" value="{{ $product->id }}" aria-label="选择 {{ $product->name }}"></td>
                         @endif
-                        <td class="whitespace-nowrap">
-                            @if ($product->missingSku())
-                                <a href="{{ route('admin.products.edit', $product) }}" class="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100" title="SKU 是必填项，点击去填写">
-                                    <x-admin.icon name="warn" class="h-3.5 w-3.5" /> 缺少 SKU
-                                </a>
-                            @else
-                                <span class="inline-flex max-w-full items-center gap-1">
-                                    <a href="{{ route('admin.products.edit', $product) }}" title="{{ $product->sku }}"
-                                       class="max-w-[170px] truncate rounded-lg bg-slate-100 px-2 py-1 font-mono text-[12px] font-bold tracking-tight text-slate-900 ring-1 ring-slate-200 transition hover:bg-sky-50 hover:text-sky-800 hover:ring-sky-200">{!! $highlight((string) $product->sku) !!}</a>
-                                    <button type="button" x-data @click="$copy(@js($product->sku), '已复制 SKU')"
-                                            class="adm-icon-btn h-6 w-6 shrink-0 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100" title="复制 SKU" aria-label="复制 SKU {{ $product->sku }}">
-                                        <x-admin.icon name="copy" class="h-3.5 w-3.5" />
-                                    </button>
-                                </span>
-                            @endif
-                        </td>
                         <td>
-                            <a href="{{ route('admin.products.edit', $product) }}" class="flex items-center gap-3">
-                                <span class="adm-checker flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
+                            @php($editUrl = route('admin.products.edit', $product))
+                            <div class="flex items-center gap-3">
+                                <a href="{{ $editUrl }}" tabindex="-1" aria-hidden="true" class="adm-checker flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200">
                                     @if ($product->imageUrl())
                                         <img src="{{ $product->imageUrl() }}" alt="" class="h-full w-full object-cover" loading="lazy">
                                     @else
                                         <x-admin.icon name="photo" class="h-5 w-5 text-slate-300" />
                                     @endif
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block max-w-[260px] truncate font-bold text-slate-800 hover:text-sky-700" title="{{ $product->name_zh ?: $product->name }}">{{ $product->name_zh ?: $product->name }}</span>
-                                    @if ($product->setup_step !== null)
-                                        <span class="mt-0.5 inline-block rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">未完成 · 第 {{ $product->setup_step }} 步</span>
-                                    @endif
-                                    @if ($product->name_zh)
-                                        <span class="block max-w-[260px] truncate text-[11px] text-slate-400">{{ $product->name }}</span>
-                                    @endif
+                                </a>
+                                <div class="w-[380px] min-w-0 space-y-1">
+                                    {{-- 第 1 行：名称；向导没走完的商品带步骤标记 --}}
+                                    <div class="flex min-w-0 items-center gap-2">
+                                        <a href="{{ $editUrl }}" class="truncate font-bold text-slate-800 hover:text-sky-700" title="{{ $product->name_zh ?: $product->name }}">{{ $product->name_zh ?: $product->name }}</a>
+                                        @if ($product->setup_step !== null)
+                                            <span class="shrink-0 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">未完成 · 第 {{ $product->setup_step }} 步</span>
+                                        @endif
+                                    </div>
+                                    {{-- 第 2 行：SKU（悬停出现复制按钮）和英文名 --}}
+                                    <div class="flex h-5 min-w-0 items-center gap-1 text-[11px]">
+                                        @if ($product->missingSku())
+                                            <a href="{{ $editUrl }}" class="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-50 px-1.5 py-0.5 font-bold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100" title="SKU 是必填项，点击去填写">
+                                                <x-admin.icon name="warn" class="h-3 w-3" /> 缺少 SKU
+                                            </a>
+                                        @else
+                                            <span class="max-w-[220px] shrink-0 truncate rounded-md bg-slate-100 px-1.5 py-0.5 font-mono font-bold tracking-tight text-slate-700 ring-1 ring-slate-200/80" title="SKU：{{ $product->sku }}">{!! $highlight((string) $product->sku) !!}</span>
+                                            <button type="button" x-data @click="$copy(@js($product->sku), '已复制 SKU')"
+                                                    class="adm-icon-btn h-5 w-5 shrink-0 rounded-md opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100" title="复制 SKU" aria-label="复制 SKU {{ $product->sku }}">
+                                                <x-admin.icon name="copy" class="h-3 w-3" />
+                                            </button>
+                                        @endif
+                                        @if ($product->name_zh)
+                                            <span class="ml-1 truncate text-slate-400" title="{{ $product->name }}">{{ $product->name }}</span>
+                                        @endif
+                                    </div>
+                                    {{-- 第 3 行：分类、参数模板、品牌 --}}
                                     @php($shownCategories = $product->categories->take(2))
                                     @if ($shownCategories->isNotEmpty() || $product->specTemplate || $product->brand)
-                                        <span class="mt-1 flex max-w-[260px] flex-wrap items-center gap-1 text-[10px] font-semibold">
+                                        <div class="flex min-w-0 flex-wrap items-center gap-1 text-[10px] font-semibold">
                                             @foreach ($shownCategories as $category)
                                                 <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-600">{{ $category->name_zh ?: $category->name }}</span>
                                             @endforeach
@@ -151,10 +159,10 @@
                                             @if ($product->brand)
                                                 <span class="text-slate-400">{{ $product->brand->name }}</span>
                                             @endif
-                                        </span>
+                                        </div>
                                     @endif
-                                </span>
-                            </a>
+                                </div>
+                            </div>
                         </td>
                         <td class="text-right">
                             <span class="font-mono font-bold text-slate-900">{{ Money::format($product->currentPrice()) }}</span>
