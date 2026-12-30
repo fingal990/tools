@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\CategoryRequest;
 use App\Http\Requests\Admin\CategoryTreeRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SpecTemplate;
 use App\Support\Admin\CategoryTree;
 use App\Support\MainMenu;
 use Illuminate\Http\JsonResponse;
@@ -29,13 +30,15 @@ class CategoryController extends AdminController
 
         $admin = $this->admin();
         $canViewProducts = $admin->can('viewAny', Product::class);
-        $categories = CategoryTree::query()->withCount('products')->get();
+        $categories = CategoryTree::query()->with('specTemplate:id,name')->withCount('products')->get();
 
         $items = array_map(function (array $row) use ($canViewProducts): array {
             /** @var Category $category */
             $category = $row['category'];
 
             return [
+                // 没选模板的分类沿用上级的（前端按当前的树计算，拖动后也对）
+                'template' => $category->specTemplate?->name,
                 'id' => $category->id,
                 'depth' => $row['depth'],
                 'name' => $category->name_zh ?: $category->name,
@@ -162,6 +165,8 @@ class CategoryController extends AdminController
         return view('admin.categories.form', [
             'category' => $category,
             'parentOptions' => CategoryTree::options($excluded),
+            'templateOptions' => SpecTemplate::options(),
+            'inheritedTemplate' => $category->parent_id ? Category::query()->find($category->parent_id)?->effectiveTemplate() : null,
             'productCount' => $category->exists ? $category->products()->count() : 0,
             'canViewProducts' => $this->admin()->can('viewAny', Product::class),
         ]);

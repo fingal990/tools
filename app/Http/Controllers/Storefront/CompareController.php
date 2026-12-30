@@ -18,7 +18,7 @@ class CompareController extends Controller
         $rows = [];
 
         foreach ($products as $product) {
-            foreach ($product->spec?->rows() ?? [] as $row) {
+            foreach ($product->specRows('compare') as $row) {
                 $rows[$row['label']][$product->id] = $row['value'];
             }
         }

@@ -118,6 +118,15 @@ export default function (Alpine) {
         hiddenByParent(index) {
             return this.items[index].active && this.ancestorIndexes(index).some((parent) => !this.items[parent].active);
         },
+        // 参数模板：自己选的，或者沿用最近的上级分类的
+        templateOf(index) {
+            const own = this.items[index].template;
+            if (own) {
+                return { name: own, inherited: false };
+            }
+            const parent = this.ancestorIndexes(index).find((i) => this.items[i].template);
+            return parent === undefined ? null : { name: this.items[parent].template, inherited: true };
+        },
         notInMenu(item) {
             return item.depth >= this.menuDepth;
         },

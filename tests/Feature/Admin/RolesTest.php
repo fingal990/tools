@@ -34,6 +34,8 @@ class RolesTest extends TestCase
             '/admin/products' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/products/create' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/categories' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/spec-templates' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
+            '/admin/spec-templates/create' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/brands/create' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/reviews' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/coupons' => [RolePreset::Owner, RolePreset::Manager],

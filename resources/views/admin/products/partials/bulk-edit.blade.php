@@ -6,7 +6,9 @@
 @endphp
 <x-admin.modal name="bulk-edit" title="批量设置商品" :show="$bag->any()" width="max-w-2xl"
                description="勾选要修改的项目，其余保持不变。LED 参数会写入每个商品的参数表。">
-    <form method="POST" action="{{ route('admin.products.bulk-update') }}" class="space-y-4" id="bulk-edit-form">
+    <form method="POST" action="{{ route('admin.products.bulk-update') }}" class="space-y-4" id="bulk-edit-form"
+          x-data="{ templateOn: @js(in_array('spec_template_id', $applied, true)), confirmed: false }"
+          @submit="if (templateOn && ! confirmed) { $event.preventDefault(); $store.confirm.ask({ title: '批量更换参数模板', message: '选中商品里新模板用不到的数据会被清除：LED 核心参数（模板不用时）、报价配套清单（模板不用时）和不属于新模板的参数值。附加参数和参数备注保留。', confirmText: '清除并更换', danger: true }).then((ok) => { if (ok) { confirmed = true; $el.requestSubmit(); } }) }">
         @csrf
         <template x-for="id in selected" :key="id">
             <input type="hidden" name="ids[]" :value="id">
@@ -35,6 +37,22 @@
         @endphp
 
         <div class="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            <div class="grid items-center gap-3 px-4 py-3 sm:grid-cols-[150px_1fr]">
+                <label class="flex items-center gap-2 text-[13px] font-bold text-slate-700">
+                    <input type="checkbox" name="apply[]" value="spec_template_id" x-model="templateOn"> 参数模板
+                </label>
+                <div :class="templateOn ? '' : 'opacity-40'">
+                    <select name="spec_template_id" class="adm-input" :disabled="! templateOn" aria-label="参数模板">
+                        @foreach ($specTemplates as $value => $text)
+                            <option value="{{ $value }}" @selected((string) old('spec_template_id') === (string) $value)>{{ $text }}</option>
+                        @endforeach
+                    </select>
+                    <p class="adm-hint">会清除新模板用不到的数据（LED 核心参数、报价配套、别的模板的参数值），保存前再确认一次。</p>
+                    @if ($bag->has('spec_template_id'))
+                        <p class="adm-error">{{ $bag->first('spec_template_id') }}</p>
+                    @endif
+                </div>
+            </div>
             @foreach ($fields as $field => [$label, $type, $extra])
                 <div class="grid items-center gap-3 px-4 py-3 sm:grid-cols-[150px_1fr]" x-data="{ on: @js(in_array($field, $applied, true)) }">
                     <label class="flex items-center gap-2 text-[13px] font-bold text-slate-700">

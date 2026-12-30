@@ -132,6 +132,11 @@
                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                     <a :href="item.edit_url" class="truncate text-[14px] font-bold hover:text-sky-700"
                                        :class="item.active && ! hiddenByParent(index) ? 'text-slate-800' : 'text-slate-400'" x-text="item.name"></a>
+                                    <span x-show="templateOf(index)" class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1"
+                                          :class="templateOf(index)?.inherited ? 'bg-white text-slate-400 ring-slate-200' : 'bg-indigo-50 text-indigo-600 ring-indigo-100'"
+                                          :title="templateOf(index)?.inherited ? '没有单独选择，沿用上级分类的参数模板' : '参数模板'">
+                                        <x-admin.icon name="adjustments" class="h-3 w-3" /> <span x-text="templateOf(index) ? templateOf(index).name + (templateOf(index).inherited ? '（沿用）' : '') : ''"></span>
+                                    </span>
                                     <span x-show="! item.active" class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">已隐藏</span>
                                     <span x-show="hiddenByParent(index)" class="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">上级已隐藏，前台不显示</span>
                                     <span x-show="notInMenu(item)" class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500"

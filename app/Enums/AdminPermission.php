@@ -122,7 +122,7 @@ enum AdminPermission: string
      */
     public const MODULES = [
         '销售管理' => ['orders' => '订单', 'quotes' => '报价单', 'customers' => '顾客', 'contact_messages' => '客户留言与询盘'],
-        '商品目录' => ['products' => '商品', 'categories' => '分类', 'brands' => '品牌', 'reviews' => '商品评价'],
+        '商品目录' => ['products' => '商品', 'categories' => '分类与参数模板', 'brands' => '品牌', 'reviews' => '商品评价'],
         '营销推广' => ['coupons' => '优惠券与促销'],
         '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
         '内容管理' => ['media' => '文件管理器', 'banners' => '首页轮播图', 'project_cases' => '工程案例', 'menus' => '导航菜单', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类'],

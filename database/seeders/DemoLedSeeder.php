@@ -7,6 +7,7 @@ use App\Enums\QuantityRule;
 use App\Enums\StockStatus;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SpecTemplate;
 use App\Support\StoreSettings;
 use Illuminate\Database\Seeder;
 
@@ -54,16 +55,21 @@ class DemoLedSeeder extends Seeder
             'brightness' => '500-700 cd/sqm, adjustable', 'refresh_rate' => '>3840 Hz',
             'ip_rating' => 'IP30', 'service_access' => 'Module magnets front service or cabinet back service',
             'extra' => [
-                ['label' => 'Module max power consumption', 'value' => '< 5V 7.5A'],
-                ['label' => 'Cabinet material', 'value' => 'Die-casting aluminium cabinet with aviation power plugs and signal plugs'],
-                ['label' => 'Screen input voltage', 'value' => '110-220V, 50/60Hz AC input'],
-                ['label' => 'Pixel out of control rate', 'value' => '≤0.1‰'],
-                ['label' => 'Working temperature / humidity', 'value' => '-10℃ ~ +50℃ / 10%~85%'],
-                ['label' => 'Default receiving card', 'value' => 'Huidu HD-R708'],
+                ['label' => 'Connectors', 'value' => 'Aviation power plugs and signal plugs'],
             ],
             'note' => 'The main controller is not included in our price; select a sending card or video processor according to the required LAN cables.',
         ]);
 
+        // 「LED 箱体」模板的参数（参考报价单里的数值）
+        $this->params($p481, [
+            'Cabinet material' => 'Die-casting aluminium',
+            'Screen input voltage' => '110-220V, 50/60Hz AC input',
+            'Module max power consumption' => '< 5V 7.5A',
+            'Control system' => 'Huidu',
+            'Default receiving card' => 'Huidu HD-R708',
+            'Pixel out of control rate' => '≤0.1‰',
+            'Working temperature / humidity' => '-10℃ ~ +50℃ / 10%~85%',
+        ]);
         $this->components($p481, $parts);
 
         $p26 = $this->product('ISR-P2.6-500x500-GOB', [
@@ -82,6 +88,7 @@ class DemoLedSeeder extends Seeder
             ['min_quantity' => 24, 'price' => 30500, 'sort_order' => 0],
             ['min_quantity' => 60, 'price' => 29000, 'sort_order' => 1],
         ]);
+        $this->params($p26, ['Cabinet material' => 'Die-casting aluminium', 'Control system' => 'Novastar', 'Default receiving card' => 'Novastar A5s Plus']);
         $this->components($p26, $parts);
 
         $p391 = $this->product('OSR-P3.91-500x1000', [
@@ -95,6 +102,7 @@ class DemoLedSeeder extends Seeder
             'cabinet_weight' => '13.5', 'max_power' => 800, 'avg_power' => 280,
             'brightness' => '5000 cd/sqm', 'refresh_rate' => '>3840 Hz', 'ip_rating' => 'IP65',
         ]);
+        $this->params($p391, ['Cabinet material' => 'Aluminium', 'Control system' => 'Colorlight', 'Default receiving card' => 'Colorlight 5A-75B']);
         $this->components($p391, $parts);
 
         $this->quoteSettings();
@@ -118,11 +126,34 @@ class DemoLedSeeder extends Seeder
 
         $product->categories()->syncWithoutDetaching(Category::query()->whereIn('slug', $categories)->pluck('id'));
 
+        // 箱体用「LED 箱体」模板，配件用「模组及配件」
+        $template = SpecTemplate::preset($spec !== null ? SpecTemplate::LED_CABINET : SpecTemplate::MODULE_ACCESSORY);
+
+        if ($template && $product->spec_template_id === null) {
+            $product->update(['spec_template_id' => $template->id]);
+        }
+
         if ($spec !== null) {
             $product->spec()->updateOrCreate([], $spec);
         }
 
         return $product;
+    }
+
+    /**
+     * Template parameter values by English parameter name.
+     *
+     * @param  array<string, string>  $values
+     */
+    private function params(Product $product, array $values): void
+    {
+        $fields = $product->specTemplate()->first()?->fields()->get()->keyBy('label') ?? collect();
+
+        foreach ($values as $label => $value) {
+            if ($field = $fields->get($label)) {
+                $product->specValues()->updateOrCreate(['spec_template_field_id' => $field->id], ['value' => $value]);
+            }
+        }
     }
 
     /**

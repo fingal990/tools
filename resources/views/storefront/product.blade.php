@@ -181,7 +181,7 @@
             </div>
         </div>
 
-        @if ($specRows = $product->spec?->rows())
+        @if ($specRows = $product->specRows())
             <section id="specifications" class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
                 <h2 class="text-xl font-bold text-slate-900">{{ __('Specifications') }}</h2>
                 <div class="mt-4 overflow-hidden rounded-xl border border-slate-200">
@@ -196,7 +196,7 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($product->spec->note)
+                @if ($product->spec?->note)
                     <p class="mt-3 text-xs leading-relaxed text-slate-500"><strong>{{ __('Note') }}:</strong> {{ $product->spec->note }}</p>
                 @endif
             </section>

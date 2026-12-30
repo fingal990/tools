@@ -17,7 +17,7 @@ class ProductController extends Controller
     {
         abort_unless($product->is_active, 404);
 
-        $product->load(['brand', 'variants', 'spec', 'priceTiers', 'quoteComponents', 'categories' => fn ($q) => $q->active()]);
+        $product->load(['brand', 'variants', 'spec', 'specTemplate.fields', 'specValues', 'priceTiers', 'quoteComponents', 'categories' => fn ($q) => $q->active()]);
 
         $category = $product->categories->first();
 
@@ -63,7 +63,7 @@ class ProductController extends Controller
             'description' => $product->short_description,
             'image' => $product->imageUrls(),
             'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
-            'additionalProperty' => collect($product->spec?->rows() ?? [])->map(fn (array $row) => [
+            'additionalProperty' => collect($product->specRows())->map(fn (array $row) => [
                 '@type' => 'PropertyValue',
                 'name' => $row['label'],
                 'value' => $row['value'],

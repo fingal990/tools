@@ -10,15 +10,54 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Models\SpecTemplate;
+use App\Models\SpecTemplateField;
 use App\Rules\MediaPath;
 use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/**
+ * 商品表单。表单按区块提交：_sections[] 列出这次提交了哪些区块，只校验和保存这些区块，
+ * 没提交的区块（例如模板不需要的报价配套、分步向导里别的步骤）保持不变。不带 _sections 时等于全部区块。
+ */
 class ProductRequest extends FormRequest
 {
     public const MAX_IMAGES = 10;
+
+    /**
+     * 区块 => 中文名。
+     */
+    public const SECTIONS = [
+        'basic' => '基本信息',
+        'media' => '商品图片',
+        'specs' => '参数',
+        'pricing' => '价格与促销',
+        'inventory' => '库存与物流',
+        'variants' => '规格',
+        'quote' => '报价配套',
+        'organize' => '分类与品牌',
+        'seo' => 'SEO',
+        'status' => '上架状态',
+    ];
+
+    /**
+     * 每个区块写入的商品字段。
+     */
+    private const COLUMNS = [
+        'basic' => ['name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh'],
+        'media' => ['images', 'image_alts'],
+        'pricing' => ['price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at'],
+        'inventory' => ['quantity', 'stock_status', 'lead_time', 'weight'],
+        'organize' => ['brand_id'],
+        'seo' => ['meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh'],
+        'status' => ['is_active', 'is_featured'],
+    ];
+
+    private ?SpecTemplate $resolvedTemplate = null;
+
+    private bool $templateResolved = false;
 
     public function authorize(): bool
     {
@@ -29,13 +68,41 @@ class ProductRequest extends FormRequest
             : (bool) $this->user('admin')?->can('create', Product::class);
     }
 
+    /**
+     * 这次提交的区块。
+     *
+     * @return list<string>
+     */
+    public function sections(): array
+    {
+        if (! $this->has('_sections')) {
+            return array_keys(self::SECTIONS);
+        }
+
+        $requested = array_map('strval', array_filter((array) $this->input('_sections', []), 'is_scalar'));
+
+        return array_values(array_intersect(array_keys(self::SECTIONS), $requested));
+    }
+
+    public function hasSection(string $section): bool
+    {
+        return in_array($section, $this->sections(), true);
+    }
+
     protected function prepareForValidation(): void
     {
         // 图片选择器全部移除时会提交一个空值
-        $this->merge([
-            'images' => array_values(array_filter((array) $this->input('images', []), fn ($path) => is_string($path) && $path !== '')),
-            'categories' => array_values(array_filter((array) $this->input('categories', []), fn ($id) => $id !== null && $id !== '')),
-        ]);
+        $merge = [];
+
+        if ($this->hasSection('media')) {
+            $merge['images'] = array_values(array_filter((array) $this->input('images', []), fn ($path) => is_string($path) && $path !== ''));
+        }
+
+        if ($this->hasSection('organize')) {
+            $merge['categories'] = array_values(array_filter((array) $this->input('categories', []), fn ($id) => $id !== null && $id !== ''));
+        }
+
+        $this->merge($merge);
     }
 
     /**
@@ -43,73 +110,154 @@ class ProductRequest extends FormRequest
      */
     public function rules(): array
     {
+        $bySection = $this->sectionRules();
+        $rules = ['_sections' => ['sometimes', 'array'], '_sections.*' => ['string']];
+
+        foreach ($this->sections() as $section) {
+            $rules = [...$rules, ...($bySection[$section] ?? [])];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function sectionRules(): array
+    {
         $product = $this->product();
         $money = ['numeric', 'min:0', 'max:1000000', 'decimal:0,2'];
 
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'name_zh' => ['nullable', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Product::class)->ignore($product?->id)],
-            'sku' => ['nullable', 'string', 'max:64', Rule::unique(Product::class)->ignore($product?->id)],
-            'short_description' => ['nullable', 'string', 'max:1000'],
-            'short_description_zh' => ['nullable', 'string', 'max:1000'],
-            'description' => ['nullable', 'string', 'max:500000'],
-            'description_zh' => ['nullable', 'string', 'max:500000'],
-            'price' => ['required', ...$money],
-            'compare_at_price' => ['nullable', ...$money],
-            'sale_percent' => ['nullable', 'integer', 'min:1', 'max:90'],
-            'sale_starts_at' => ['nullable', 'date'],
-            'sale_ends_at' => ['nullable', 'date', Rule::when($this->filled('sale_starts_at'), 'after:sale_starts_at')],
-            'quantity' => ['nullable', 'integer', 'min:-100000', 'max:10000000'],
-            'stock_status' => ['nullable', Rule::enum(StockStatus::class)],
-            'lead_time' => ['nullable', 'string', 'max:150'],
-            'weight' => ['nullable', 'integer', 'min:0', 'max:10000000'],
-            'images' => ['array', 'max:'.self::MAX_IMAGES],
-            'images.*' => ['string', new MediaPath],
-            'brand_id' => ['nullable', 'integer', Rule::exists(Brand::class, 'id')],
-            'categories' => ['array'],
-            'categories.*' => ['integer', Rule::exists(Category::class, 'id')],
-            'is_active' => ['boolean'],
-            'is_featured' => ['boolean'],
-            'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_title_zh' => ['nullable', 'string', 'max:255'],
-            'meta_keywords' => ['nullable', 'string', 'max:500'],
-            'meta_keywords_zh' => ['nullable', 'string', 'max:500'],
-            'meta_description' => ['nullable', 'string', 'max:500'],
-            'meta_description_zh' => ['nullable', 'string', 'max:500'],
-            'image_alts' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
-            'image_alts.*' => ['nullable', 'string', 'max:255'],
-            'variants' => ['array', 'max:100'],
-            'variants.*.id' => ['nullable', 'integer'],
-            'variants.*.name' => ['required', 'string', 'max:255'],
-            'variants.*.name_zh' => ['nullable', 'string', 'max:255'],
-            'variants.*.sku' => ['nullable', 'string', 'max:64', 'distinct:ignore_case'],
-            'variants.*.price' => ['nullable', ...$money],
-            'variants.*.quantity' => ['required', 'integer', 'min:-100000', 'max:10000000'],
-            'variants.*.options' => ['array', 'max:10'],
-            'variants.*.options.*.key' => ['nullable', 'string', 'max:50'],
-            'variants.*.options.*.value' => ['nullable', 'string', 'max:100'],
-            'tiers' => ['array', 'max:20'],
-            'tiers.*.id' => ['nullable', 'integer'],
-            'tiers.*.min_quantity' => ['required', 'integer', 'min:1', 'max:1000000', 'distinct'],
-            'tiers.*.price' => ['required', ...$money],
-            'components' => ['array', 'max:30'],
-            'components.*.id' => ['nullable', 'integer'],
-            'components.*.name' => ['required', 'string', 'max:255'],
-            'components.*.name_zh' => ['nullable', 'string', 'max:255'],
-            'components.*.component_sku' => ['nullable', 'string', 'max:64', Rule::exists(Product::class, 'sku')],
-            'components.*.quantity_rule' => ['required', Rule::enum(QuantityRule::class)],
-            'components.*.rule_value' => ['nullable', 'integer', 'min:1', 'max:100000000'],
-            'components.*.price_mode' => ['required', Rule::enum(PriceMode::class)],
-            'components.*.unit' => ['nullable', 'string', 'max:20'],
-            'components.*.note' => ['nullable', 'string', 'max:500'],
-            'spec' => ['nullable', 'array'],
-            ...collect(ProductSpec::rules())->mapWithKeys(fn ($rules, $field) => ["spec.{$field}" => $rules])->all(),
-            'spec.extra' => ['nullable', 'array', 'max:30'],
-            'spec.extra.*.label' => ['nullable', 'string', 'max:100'],
-            'spec.extra.*.value' => ['nullable', 'string', 'max:255'],
-            'spec.note' => ['nullable', 'string', 'max:2000'],
+            'basic' => [
+                'name' => ['required', 'string', 'max:255'],
+                'name_zh' => ['nullable', 'string', 'max:255'],
+                'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Product::class)->ignore($product?->id)],
+                'sku' => ['nullable', 'string', 'max:64', Rule::unique(Product::class)->ignore($product?->id)],
+                'short_description' => ['nullable', 'string', 'max:1000'],
+                'short_description_zh' => ['nullable', 'string', 'max:1000'],
+                'description' => ['nullable', 'string', 'max:500000'],
+                'description_zh' => ['nullable', 'string', 'max:500000'],
+            ],
+            'media' => [
+                'images' => ['array', 'max:'.self::MAX_IMAGES],
+                'images.*' => ['string', new MediaPath],
+                'image_alts' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
+                'image_alts.*' => ['nullable', 'string', 'max:255'],
+            ],
+            'specs' => [
+                'spec' => ['nullable', 'array'],
+                ...collect(ProductSpec::rules())->mapWithKeys(fn ($rules, $field) => ["spec.{$field}" => $rules])->all(),
+                'spec.extra' => ['nullable', 'array', 'max:30'],
+                'spec.extra.*.label' => ['nullable', 'string', 'max:100'],
+                'spec.extra.*.value' => ['nullable', 'string', 'max:255'],
+                'spec.note' => ['nullable', 'string', 'max:2000'],
+                'params' => ['nullable', 'array'],
+                ...collect($this->specTemplate()?->fields ?? [])->mapWithKeys(fn (SpecTemplateField $field) => ["params.{$field->id}" => $field->rules()])->all(),
+            ],
+            'pricing' => [
+                'price' => ['required', ...$money],
+                'compare_at_price' => ['nullable', ...$money],
+                'sale_percent' => ['nullable', 'integer', 'min:1', 'max:90'],
+                'sale_starts_at' => ['nullable', 'date'],
+                'sale_ends_at' => ['nullable', 'date', Rule::when($this->filled('sale_starts_at'), 'after:sale_starts_at')],
+                'tiers' => ['array', 'max:20'],
+                'tiers.*.id' => ['nullable', 'integer'],
+                'tiers.*.min_quantity' => ['required', 'integer', 'min:1', 'max:1000000', 'distinct'],
+                'tiers.*.price' => ['required', ...$money],
+            ],
+            'inventory' => [
+                'quantity' => ['nullable', 'integer', 'min:-100000', 'max:10000000'],
+                'stock_status' => ['nullable', Rule::enum(StockStatus::class)],
+                'lead_time' => ['nullable', 'string', 'max:150'],
+                'weight' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            ],
+            'variants' => [
+                'variants' => ['array', 'max:100'],
+                'variants.*.id' => ['nullable', 'integer'],
+                'variants.*.name' => ['required', 'string', 'max:255'],
+                'variants.*.name_zh' => ['nullable', 'string', 'max:255'],
+                'variants.*.sku' => ['nullable', 'string', 'max:64', 'distinct:ignore_case'],
+                'variants.*.price' => ['nullable', ...$money],
+                'variants.*.quantity' => ['required', 'integer', 'min:-100000', 'max:10000000'],
+                'variants.*.options' => ['array', 'max:10'],
+                'variants.*.options.*.key' => ['nullable', 'string', 'max:50'],
+                'variants.*.options.*.value' => ['nullable', 'string', 'max:100'],
+            ],
+            'quote' => [
+                'components' => ['array', 'max:30'],
+                'components.*.id' => ['nullable', 'integer'],
+                'components.*.name' => ['required', 'string', 'max:255'],
+                'components.*.name_zh' => ['nullable', 'string', 'max:255'],
+                'components.*.component_sku' => ['nullable', 'string', 'max:64', Rule::exists(Product::class, 'sku')],
+                'components.*.quantity_rule' => ['required', Rule::enum(QuantityRule::class)],
+                'components.*.rule_value' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+                'components.*.price_mode' => ['required', Rule::enum(PriceMode::class)],
+                'components.*.unit' => ['nullable', 'string', 'max:20'],
+                'components.*.note' => ['nullable', 'string', 'max:500'],
+            ],
+            'organize' => [
+                'brand_id' => ['nullable', 'integer', Rule::exists(Brand::class, 'id')],
+                'categories' => ['array'],
+                'categories.*' => ['integer', Rule::exists(Category::class, 'id')],
+                // 新建时选模板；已有商品换模板走「更换模板」（会清除数据，要确认）
+                'spec_template_id' => $product ? ['exclude'] : ['nullable', 'integer', Rule::exists(SpecTemplate::class, 'id')],
+            ],
+            'seo' => [
+                'meta_title' => ['nullable', 'string', 'max:255'],
+                'meta_title_zh' => ['nullable', 'string', 'max:255'],
+                'meta_keywords' => ['nullable', 'string', 'max:500'],
+                'meta_keywords_zh' => ['nullable', 'string', 'max:500'],
+                'meta_description' => ['nullable', 'string', 'max:500'],
+                'meta_description_zh' => ['nullable', 'string', 'max:500'],
+            ],
+            'status' => [
+                'is_active' => ['boolean'],
+                'is_featured' => ['boolean'],
+            ],
         ];
+    }
+
+    /**
+     * 用来校验和保存模板参数的模板：已有商品用它自己的模板，新建时用选择的模板。
+     */
+    public function specTemplate(): ?SpecTemplate
+    {
+        if ($this->templateResolved) {
+            return $this->resolvedTemplate;
+        }
+
+        $this->templateResolved = true;
+        $product = $this->product();
+        $id = $product ? $product->spec_template_id : ($this->filled('spec_template_id') && is_numeric($this->input('spec_template_id')) ? (int) $this->input('spec_template_id') : null);
+
+        return $this->resolvedTemplate = $id ? SpecTemplate::query()->with('fields')->find($id) : null;
+    }
+
+    /**
+     * 新建商品时选择的模板 id。
+     */
+    public function templateId(): ?int
+    {
+        return $this->product() === null ? $this->specTemplate()?->id : null;
+    }
+
+    /**
+     * 模板参数的值：参数 id => 去掉首尾空格的值（空值为 null）。
+     *
+     * @return array<int, string|null>
+     */
+    public function paramValues(): array
+    {
+        $input = (array) $this->input('params', []);
+        $values = [];
+
+        foreach ($this->specTemplate()?->fields ?? [] as $field) {
+            $value = $input[$field->id] ?? null;
+            $values[$field->id] = is_scalar($value) && trim((string) $value) !== '' ? trim((string) $value) : null;
+        }
+
+        return $values;
     }
 
     /**
@@ -194,6 +342,7 @@ class ProductRequest extends FormRequest
             'components.*.note' => '说明',
             'tiers.*.min_quantity' => '起订数量',
             'tiers.*.price' => '阶梯单价',
+            ...collect($this->specTemplate()?->fields ?? [])->mapWithKeys(fn (SpecTemplateField $f) => ["params.{$f->id}" => $f->label_zh ?: $f->label])->all(),
             'spec.extra.*.label' => '附加参数名称',
             'spec.extra.*.value' => '附加参数值',
             'spec.note' => '参数备注',
@@ -277,9 +426,21 @@ class ProductRequest extends FormRequest
     }
 
     /**
+     * 这次提交的区块对应的商品字段。
+     *
      * @return array<string, mixed>
      */
     public function productData(): array
+    {
+        $columns = array_merge(...array_map(fn (string $section) => self::COLUMNS[$section] ?? [], $this->sections()));
+
+        return array_intersect_key($this->allProductData(), array_flip($columns));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function allProductData(): array
     {
         $text = fn (string $key) => filled($this->input($key)) ? (string) $this->input($key) : null;
 

@@ -60,6 +60,9 @@
                     <div class="space-y-5">
                         <x-admin.switch name="is_active" label="在前台显示" :checked="(bool) $category->is_active" />
                         <x-admin.combobox name="parent_id" label="上级分类" :options="$parentOptions" :value="$category->parent_id" placeholder="无（顶级分类）" />
+                        <x-admin.select name="spec_template_id" label="参数模板" :options="$templateOptions" :value="$category->spec_template_id"
+                                        :placeholder="$inheritedTemplate ? '沿用上级分类（'.$inheritedTemplate->name.'）' : '不选择'"
+                                        hint="在这个分类里新建商品时自动套用，决定商品要填哪些参数。子分类没选时沿用上级分类的模板。" />
                         <x-admin.input name="sort_order" label="排序" type="number" min="0" max="65535" :value="$category->sort_order" hint="数字小的排在前面；留空时排在同级最后。也可以在分类列表里直接拖动排序。" />
                         <x-admin.input name="slug" label="URL 别名" :value="$category->slug" maxlength="255" hint="留空时根据英文名称自动生成。" class="font-mono" />
                     </div>

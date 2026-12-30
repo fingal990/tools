@@ -82,7 +82,7 @@ class CompareList
             return new Collection;
         }
 
-        $products = Product::query()->active()->with(['spec', 'priceTiers', 'variants'])->whereKey($ids)->get()->keyBy('id');
+        $products = Product::query()->active()->with(['spec', 'specTemplate.fields', 'specValues', 'priceTiers', 'variants'])->whereKey($ids)->get()->keyBy('id');
         $visible = array_values(array_filter($ids, fn (int $id) => $products->has($id)));
 
         if ($visible !== $ids) {

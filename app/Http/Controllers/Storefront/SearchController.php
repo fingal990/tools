@@ -19,7 +19,7 @@ class SearchController extends Controller
 
         $products = null;
         $sort = 'newest';
-        $filters = ['pitch' => [], 'encapsulation' => [], 'environment' => []];
+        $filters = ['pitch' => [], 'encapsulation' => [], 'environment' => [], 'attr' => []];
         $filterOptions = $filters;
 
         if ($term !== '') {

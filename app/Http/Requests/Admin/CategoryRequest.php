@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Category;
+use App\Models\SpecTemplate;
 use App\Rules\MediaPath;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ class CategoryRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Category::class)->ignore($current?->id)],
             // 不能把分类移到它自己或它的子分类下面
             'parent_id' => ['nullable', 'integer', Rule::exists(Category::class, 'id'), Rule::notIn($current ? $current->descendantIds() : [])],
+            'spec_template_id' => ['nullable', 'integer', Rule::exists(SpecTemplate::class, 'id')],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'is_active' => ['boolean'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -59,7 +61,7 @@ class CategoryRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['name' => '英文名称', 'name_zh' => '中文名称', 'slug' => 'URL 别名', 'parent_id' => '上级分类', 'sort_order' => '排序', 'image' => '分类配图'];
+        return ['name' => '英文名称', 'name_zh' => '中文名称', 'slug' => 'URL 别名', 'parent_id' => '上级分类', 'spec_template_id' => '参数模板', 'sort_order' => '排序', 'image' => '分类配图'];
     }
 
     /**
@@ -68,12 +70,13 @@ class CategoryRequest extends FormRequest
     public function categoryData(): array
     {
         $data = $this->safe()->only([
-            'name', 'name_zh', 'slug', 'parent_id', 'description', 'description_zh', 'image',
+            'name', 'name_zh', 'slug', 'parent_id', 'spec_template_id', 'description', 'description_zh', 'image',
             'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
         ]);
 
         $values = array_map(fn ($value) => $value === '' ? null : $value, $data);
         $values['parent_id'] = filled($values['parent_id'] ?? null) ? (int) $values['parent_id'] : null;
+        $values['spec_template_id'] = filled($values['spec_template_id'] ?? null) ? (int) $values['spec_template_id'] : null;
 
         return [
             ...$values,

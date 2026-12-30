@@ -108,6 +108,17 @@
 - 商品列表勾选后「批量设置」：`ProductController::bulkUpdate()`，只改勾选的项目（库存状态、交期、上下架、点间距、箱体宽高、封装、环境、阶梯价），错误包 `bulk`。
 - `LedCatalogSeeder` 建 LED 分类树，`DemoLedSeeder` 建参考 PDF 里的 P4.81 箱体、两款箱体、配件、配套清单和报价条款示例，并调用 `DemoLedContentSeeder`（轮播图、工程案例和生成的占位图片）。
 
+## 参数模板
+
+- 表：`spec_templates`（`key` 是预设模板的固定标识：`led_cabinet`、`module_accessory`、`other`，迁移 `2027_01_13_000000` 创建）、`spec_template_fields`（分组、英文名 `label`、中文名 `label_zh`、`type` = text / number / select、单位、下拉选项 `options`、填写提示、`show_in_compare`、`is_filterable`）、`product_spec_values`（商品 + 参数唯一，按 `(参数, 值)` 建索引供筛选）。`categories.spec_template_id` 和 `products.spec_template_id` 都是 nullOnDelete。
+- 模板的两个开关决定商品编辑页显示哪些区块：`uses_led_specs`（`product_specs` 的 16 个固定字段，报价器、点间距筛选、PDF 用）、`uses_quote_components`（报价配套）。没有模板的商品（`Product::usesLedSpecs()` / `usesQuoteComponents()` 都为真）和以前一样显示全部区块。附加参数 `extra` 和参数备注 `note` 所有商品都有。
+- 分类选模板，子分类没选时沿用上级（`Category::effectiveTemplate()`，分类树里显示「沿用」）。`LedCatalogSeeder` 和迁移 `2027_01_13_000001` 按 slug 给 LED 顶级分类绑定预设模板；迁移还把已有的箱体商品（点间距和箱体宽高都有）设为「LED 箱体」。
+- 清除数据统一走 `App\Services\Catalog\ProductTemplateSwitcher`：`switch()` 换单个商品的模板，`clean()` 按模板当前的状态清理一批商品（模板不用 LED 核心参数时清空固定字段、都空了删除参数行；不用报价配套时删除配套清单；删除不属于模板、或在参数现在的类型和选项下无效的值），`impact()` 先算出会清除多少给界面确认，`describe()` 生成说明文字。用在：商品编辑页「更换模板」（`PATCH products/{id}/template`）、批量设置、CSV 导入、保存模板（`SpecTemplateRequest` 发现会清除数据时要求勾选 `confirm_clear`）。
+- 商品表单按区块提交（`ProductRequest::SECTIONS`，表单里 `_sections[]`，不带时等于全部区块）：只校验、只保存提交了的区块，模板隐藏的区块（报价配套）和向导里其他步骤的数据保持不变。区块对应的字段见 `ProductRequest::COLUMNS`；分类、规格、阶梯价、报价配套、参数在 `ProductController::saveSections()` 里按区块同步。表单区块的 Blade 在 `resources/views/admin/products/sections/*`，完整编辑页和分步向导共用。
+- 模板参数的值：`params[参数 id]`，按参数类型校验（`SpecTemplateField::rules()`），空值删除记录。前台参数表用 `Product::specRows($context)`：固定参数 → 模板参数（按模板顺序，数字加单位）→ 附加参数；`compare` 只取「在对比页显示」的模板参数，`pdf`（报价单快照）用英文名。列表页要预加载 `spec`、`specTemplate.fields`、`specValues`。
+- 筛选：「在分类页筛选」的下拉参数出现在分类页、`/products` 和搜索页的筛选栏（`?attr[参数 id][]=值`，同一参数内「或」、不同参数「且」；只接受可筛选参数和它的选项，可选值取当前列表里商品实际填过的值）。
+- 权限和分类共用（`SpecTemplatePolicy` 的模块是 `categories`，权限表里显示「分类与参数模板」）。
+
 ## 分类树
 
 - 后台分类列表 `Admin\CategoryController::index()` 不分页，用 `App\Support\Admin\CategoryTree::flatten()` 把全部分类按前台顺序（`sort_order`、`name`）展开成带 `depth` 的扁平列表，交给 Alpine 组件 `adminCategoryTree`（`resources/js/admin/components/category-tree.js`）。拖动、按钮移动的树操作在 `resources/js/admin/lib/tree.js`（扁平列表 + depth，按子树移动；和导航菜单编辑器同样的放置规则，但不限层级），可以给别的树形列表复用。

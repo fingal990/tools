@@ -10,7 +10,10 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Models\SpecTemplate;
 use App\Services\Catalog\CatalogCsv;
+use App\Services\Catalog\ProductTemplateSwitcher;
+use App\Support\Admin\CategoryTree;
 use App\Support\Admin\HasManySync;
 use App\Support\Admin\ListQuery;
 use App\Support\Money;
@@ -63,6 +66,7 @@ class ProductController extends AdminController
             ],
             'brands' => Brand::query()->orderBy('name')->pluck('name', 'id'),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'name_zh']),
+            'specTemplates' => SpecTemplate::options(),
         ]);
     }
 
@@ -76,10 +80,13 @@ class ProductController extends AdminController
     public function store(ProductRequest $request): RedirectResponse
     {
         $product = DB::transaction(function () use ($request): Product {
-            $product = Product::query()->create($request->productData());
-            $product->categories()->sync($request->categoryIds());
-            HasManySync::sync($product->variants(), $request->variantRows());
-            $this->saveRelated($request, $product);
+            // 只提交了部分区块时（例如分步向导的第一步），其余字段用默认值：价格 0、未上架
+            $product = Product::query()->create([
+                'price' => 0, 'quantity' => 0, 'images' => [], 'is_active' => false,
+                ...$request->productData(),
+                'spec_template_id' => $request->templateId(),
+            ]);
+            $this->saveSections($request, $product);
 
             return $product;
         });
@@ -98,9 +105,7 @@ class ProductController extends AdminController
     {
         DB::transaction(function () use ($request, $product): void {
             $product->update($request->productData());
-            $product->categories()->sync($request->categoryIds());
-            HasManySync::sync($product->variants(), $request->variantRows());
-            $this->saveRelated($request, $product);
+            $this->saveSections($request, $product);
         });
 
         return redirect()->route('admin.products.edit', $product)->with('success', '商品已保存。');
@@ -125,13 +130,13 @@ class ProductController extends AdminController
     /**
      * 批量设置：只改 apply[] 里勾选的项目（库存状态、交期、上架、LED 参数、阶梯价）。
      */
-    public function bulkUpdate(Request $request): RedirectResponse
+    public function bulkUpdate(Request $request, ProductTemplateSwitcher $switcher): RedirectResponse
     {
         $this->authorize('update', Product::class);
 
         $productFields = ['stock_status', 'lead_time', 'is_active'];
         $specFields = ['pixel_pitch', 'cabinet_width', 'cabinet_height', 'encapsulation', 'environment'];
-        $allowed = [...$productFields, ...$specFields, 'price_tiers'];
+        $allowed = [...$productFields, ...$specFields, 'price_tiers', 'spec_template_id'];
         $apply = array_values(array_intersect((array) $request->input('apply', []), $allowed));
         $specRules = ProductSpec::rules();
         // 勾选了的项目必填并按规则校验；没勾选的忽略
@@ -152,6 +157,7 @@ class ProductController extends AdminController
             'cabinet_height' => $required('cabinet_height', $specRules['cabinet_height']),
             'encapsulation' => $required('encapsulation', $specRules['encapsulation']),
             'environment' => $required('environment', $specRules['environment']),
+            'spec_template_id' => $required('spec_template_id', ['integer', Rule::exists(SpecTemplate::class, 'id')]),
             'price_tiers' => ['nullable', 'string', 'max:500', 'regex:/^\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*(;\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*)*;?\s*$/'],
         ], [
             'apply.required' => '请至少勾选一项要修改的内容。',
@@ -159,7 +165,7 @@ class ProductController extends AdminController
             'price_tiers.regex' => '阶梯价格式为「起订数量:单价」，用分号分隔，例如 1:155;10:149。',
         ], [
             'stock_status' => '库存状态', 'is_active' => '上架状态', 'pixel_pitch' => '点间距', 'cabinet_width' => '箱体宽度',
-            'cabinet_height' => '箱体高度', 'encapsulation' => '封装工艺', 'environment' => '使用环境', 'price_tiers' => '阶梯价格',
+            'cabinet_height' => '箱体高度', 'encapsulation' => '封装工艺', 'environment' => '使用环境', 'price_tiers' => '阶梯价格', 'spec_template_id' => '参数模板',
         ]);
 
         $productValues = [];
@@ -175,16 +181,28 @@ class ProductController extends AdminController
         $specValues = ProductSpec::attributesFrom(array_intersect_key($data, array_flip(array_intersect($specFields, $apply))));
         $tiers = in_array('price_tiers', $apply, true) ? CatalogCsv::parseTiers((string) ($data['price_tiers'] ?? '')) : null;
 
-        $products = Product::query()->whereKey($data['ids'])->get();
+        $products = Product::query()->with('specTemplate')->whereKey($data['ids'])->get();
+        $template = in_array('spec_template_id', $apply, true) ? SpecTemplate::query()->find((int) $data['spec_template_id']) : null;
+        $skipped = 0;
 
-        DB::transaction(function () use ($products, $productValues, $specValues, $tiers): void {
+        DB::transaction(function () use ($products, $productValues, $specValues, $tiers, $template, $switcher, &$skipped): void {
             foreach ($products as $product) {
                 if ($productValues !== []) {
                     $product->update($productValues);
                 }
 
+                // 先换模板（清除新模板用不到的数据），再写 LED 参数
+                if ($template && $template->id !== $product->spec_template_id) {
+                    $switcher->switch($product, $template);
+                    $product->setRelation('specTemplate', $template);
+                }
+
                 if ($specValues !== []) {
-                    $product->spec()->updateOrCreate([], $specValues);
+                    if ($product->usesLedSpecs()) {
+                        $product->spec()->updateOrCreate([], $specValues);
+                    } else {
+                        $skipped++;
+                    }
                 }
 
                 if ($tiers !== null) {
@@ -193,7 +211,7 @@ class ProductController extends AdminController
             }
         });
 
-        return back()->with('success', "已批量设置 {$products->count()} 个商品。");
+        return back()->with('success', "已批量设置 {$products->count()} 个商品。".($skipped > 0 ? "其中 {$skipped} 个商品的参数模板不用 LED 核心参数，没有写入 LED 参数。" : ''));
     }
 
     public function bulkDestroy(Request $request): RedirectResponse
@@ -221,20 +239,62 @@ class ProductController extends AdminController
     }
 
     /**
-     * LED 参数等附属数据，和商品在同一个事务里保存。
+     * 分类、规格、阶梯价、报价配套、参数等附属数据：只保存这次提交了的区块，和商品在同一个事务里。
      */
-    private function saveRelated(ProductRequest $request, Product $product): void
+    private function saveSections(ProductRequest $request, Product $product): void
     {
-        HasManySync::sync($product->priceTiers(), $request->tierRows());
-        HasManySync::sync($product->quoteComponents(), $request->componentRows());
+        $product->load('specTemplate');
 
-        $spec = $request->specData();
+        if ($request->hasSection('organize')) {
+            $product->categories()->sync($request->categoryIds());
+        }
 
-        if ($spec === null) {
+        if ($request->hasSection('variants')) {
+            HasManySync::sync($product->variants(), $request->variantRows());
+        }
+
+        if ($request->hasSection('pricing')) {
+            HasManySync::sync($product->priceTiers(), $request->tierRows());
+        }
+
+        if ($request->hasSection('quote') && $product->usesQuoteComponents()) {
+            HasManySync::sync($product->quoteComponents(), $request->componentRows());
+        }
+
+        if ($request->hasSection('specs')) {
+            $this->saveSpecs($request, $product);
+        }
+    }
+
+    /**
+     * LED 核心参数（模板不用时不保存）、附加参数、参数备注和模板参数值。
+     */
+    private function saveSpecs(ProductRequest $request, Product $product): void
+    {
+        $spec = $request->specData() ?? [];
+
+        if (! $product->usesLedSpecs()) {
+            $spec = array_diff_key($spec, array_flip(ProductSpec::FIELDS));
+        }
+
+        if (array_filter($spec, fn ($value) => $value !== null) === []) {
             $product->spec()->delete();
         } else {
             $product->spec()->updateOrCreate([], $spec);
         }
+
+        $values = $request->paramValues();
+
+        foreach ($values as $fieldId => $value) {
+            if ($value === null) {
+                $product->specValues()->where('spec_template_field_id', $fieldId)->delete();
+            } else {
+                $product->specValues()->updateOrCreate(['spec_template_field_id' => $fieldId], ['value' => $value]);
+            }
+        }
+
+        // 不属于现在模板的值（例如以前的模板留下的）
+        $product->specValues()->whereNotIn('spec_template_field_id', array_keys($values))->delete();
     }
 
     private function studio(Product $product): View
@@ -287,9 +347,68 @@ class ProductController extends AdminController
                 : [])),
             'brands' => Brand::query()->orderBy('name')->get(['id', 'name', 'name_zh'])
                 ->mapWithKeys(fn (Brand $b) => [$b->id => $b->name_zh ? "{$b->name_zh} / {$b->name}" : $b->name])->all(),
-            'categoryOptions' => Category::query()->orderBy('name')->get(['id', 'name', 'name_zh'])
-                ->mapWithKeys(fn (Category $c) => [$c->id => $c->name_zh ? "{$c->name_zh} / {$c->name}" : $c->name])->all(),
+            // 树形缩进的分类选项
+            'categoryOptions' => CategoryTree::options(),
             'price' => $product->price === null ? null : Money::fromCents($product->price),
+            ...$this->templateData($product),
         ]);
+    }
+
+    /**
+     * 参数模板：当前模板和参数值、换模板弹窗的选项和会清除的内容、分类的模板和商品不一致的提示。
+     *
+     * @return array<string, mixed>
+     */
+    private function templateData(Product $product): array
+    {
+        $product->loadMissing(['specTemplate.fields', 'specValues']);
+        $templates = SpecTemplate::query()->with('fields')->orderBy('sort_order')->orderBy('name')->get();
+        $switcher = app(ProductTemplateSwitcher::class);
+
+        $categoryTemplates = $product->exists
+            ? $product->categories->mapWithKeys(fn (Category $c) => [$c->name_zh ?: $c->name => $c->effectiveTemplate()])->filter()
+            : collect();
+        $mismatch = $categoryTemplates->filter(fn (SpecTemplate $t) => $t->id !== $product->spec_template_id)
+            ->map(fn (SpecTemplate $t) => $t->name)->all();
+
+        return [
+            'template' => $product->specTemplate,
+            'paramValues' => $product->specValues->pluck('value', 'spec_template_field_id')->all(),
+            'templates' => $templates->map(fn (SpecTemplate $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'description' => $t->description,
+                'uses_led_specs' => $t->uses_led_specs,
+                'uses_quote_components' => $t->uses_quote_components,
+                'fields' => $t->fields->count(),
+                'clears' => $product->exists && $t->id !== $product->spec_template_id
+                    ? ProductTemplateSwitcher::describe($switcher->impact([$product->id], $t->uses_led_specs, $t->uses_quote_components, $t->fields), true)
+                    : [],
+            ])->all(),
+            'categoryTemplateMismatch' => $mismatch,
+        ];
+    }
+
+    /**
+     * 更换参数模板：清除新模板用不到的数据（LED 核心参数、报价配套、不属于新模板的参数值）。
+     */
+    public function switchTemplate(Request $request, Product $product, ProductTemplateSwitcher $switcher): RedirectResponse
+    {
+        $this->authorize('update', $product);
+
+        $data = $request->validate(
+            ['spec_template_id' => ['required', 'integer', Rule::exists(SpecTemplate::class, 'id')]],
+            [], ['spec_template_id' => '参数模板'],
+        );
+        $template = SpecTemplate::query()->findOrFail((int) $data['spec_template_id']);
+
+        if ($template->id === $product->spec_template_id) {
+            return redirect()->route('admin.products.edit', $product)->with('success', "已经是「{$template->name}」模板。");
+        }
+
+        $cleared = ProductTemplateSwitcher::describe($switcher->switch($product, $template), true);
+
+        return redirect()->route('admin.products.edit', $product)
+            ->with('success', "已换成「{$template->name}」模板".($cleared === [] ? '。' : '，已清除：'.implode('、', $cleared).'。'));
     }
 }

@@ -91,7 +91,7 @@ class QuoteCalculator
      */
     private function build(Product $product, int $columns, int $rows, array $input): ScreenQuote
     {
-        $product->loadMissing(['spec', 'priceTiers', 'quoteComponents.component.priceTiers']);
+        $product->loadMissing(['spec', 'specTemplate.fields', 'specValues', 'priceTiers', 'quoteComponents.component.priceTiers']);
         $spec = $product->spec;
 
         [$dotsW, $dotsH] = $spec->cabinetResolution();
@@ -128,7 +128,7 @@ class QuoteCalculator
             'max_power' => $spec->max_power ? (int) round($area * $spec->max_power) : null,
             'avg_power' => $spec->avg_power ? (int) round($area * $spec->avg_power) : null,
             // Kept with the quotation so the PDF shows what was quoted, even after the product changes.
-            'spec_rows' => $spec->rows(),
+            'spec_rows' => $product->specRows('pdf'),
             'spec_note' => $spec->note,
             'images' => array_slice(array_values($product->images ?? []), 0, 6),
         ];
