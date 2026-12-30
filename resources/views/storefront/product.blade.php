@@ -133,6 +133,13 @@
                     <x-policy-links class="justify-center" />
                 </form>
 
+                {{-- 询盘：打开弹窗；没有 JavaScript 时跳到页面底部的询盘表单 --}}
+                <a href="#product-inquiry" x-data @click.prevent="$dispatch('open-inquiry')"
+                   class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/10 transition hover:bg-slate-800">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+                    {{ __('Inquiry Now') }}
+                </a>
+
                 @auth('web')
                     <form method="post" action="{{ route('wishlist.toggle', $product) }}" class="mt-4">
                         @csrf
@@ -158,8 +165,6 @@
                         </ul>
                     </div>
                 @endif
-
-                <a href="#product-inquiry" class="mt-4 inline-block text-sm font-medium text-slate-600 hover:text-sky-600">✉ {{ __('Send an inquiry') }}</a>
 
                 @php($inCompare = app(\App\Support\CompareList::class)->has($product))
                 <form method="post" action="{{ route('compare.toggle', $product) }}" class="mt-2">
@@ -210,6 +215,7 @@
         @endif
 
         @include('storefront.partials.product-inquiry', ['product' => $product])
+        @include('storefront.partials.product-inquiry-modal', ['product' => $product])
 
         <section id="reviews" class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
             <h2 class="text-xl font-bold text-slate-900">{{ __('Customer Reviews') }}</h2>

@@ -128,6 +128,41 @@
                         @endif
                     </div>
 
+                    @if (($inquiries ?? null) !== null)
+                        <div class="adm-card p-5" id="product-inquiries">
+                            <div class="flex items-center justify-between gap-3">
+                                <h3 class="text-sm font-extrabold text-slate-900">询盘 <span class="font-mono text-slate-400">{{ $inquiries['total'] }}</span></h3>
+                                @if ($inquiries['total'] > 0)
+                                    <a href="{{ route('admin.contact-messages.index', ['product' => $product->id]) }}" class="text-[12px] font-bold text-sky-700 hover:underline">查看全部 →</a>
+                                @endif
+                            </div>
+                            @if ($inquiries['total'] === 0)
+                                <p class="mt-2 text-[12px] text-slate-500">还没有顾客询问这个商品。</p>
+                            @else
+                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                    @foreach ($inquiries['counts'] as $row)
+                                        <a href="{{ route('admin.contact-messages.index', ['product' => $product->id, 'status' => $row['status']->value]) }}">
+                                            <x-admin.badge :color="$row['status']->color()">{{ $row['status']->label() }} {{ $row['count'] }}</x-admin.badge>
+                                        </a>
+                                    @endforeach
+                                </div>
+                                <ul class="mt-4 divide-y divide-slate-100 text-[12px]">
+                                    @foreach ($inquiries['recent'] as $inquiry)
+                                        <li class="py-2">
+                                            <a href="{{ route('admin.contact-messages.show', $inquiry) }}" class="group block">
+                                                <span class="flex items-center justify-between gap-2">
+                                                    <span class="truncate font-bold text-slate-700 group-hover:text-sky-700">{{ $inquiry->name }}</span>
+                                                    <x-admin.badge :color="$inquiry->status->color()">{{ $inquiry->status->label() }}</x-admin.badge>
+                                                </span>
+                                                <span class="mt-0.5 block text-[11px] text-slate-400">{{ $inquiry->created_at?->format('Y-m-d H:i') }}{{ $inquiry->quantity ? ' · '.$inquiry->quantity : '' }}</span>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    @endif
+
                     <div class="adm-card space-y-2 p-5 text-xs text-slate-500">
                         <div>创建于 {{ $product->created_at?->format('Y-m-d H:i') }}</div>
                         <div>更新于 {{ $product->updated_at?->format('Y-m-d H:i') }}</div>

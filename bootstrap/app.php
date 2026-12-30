@@ -8,6 +8,7 @@ use App\Http\Middleware\SetStorefrontLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -43,4 +44,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // 询盘附件超过服务器的 post_max_size：请求内容被丢弃、会话还没启动，带参数回到商品页显示提示
+        $exceptions->render(function (PostTooLargeException $e, Request $request) {
+            if ($request->expectsJson() || ! $request->is('contact')) {
+                return null;
+            }
+
+            $referer = (string) $request->headers->get('referer');
+            $back = $referer !== '' && str_starts_with($referer, url('/').'/') ? strtok($referer, '#') : url('/');
+            $back .= (str_contains($back, '?') ? '&' : '?').'inquiry_error=too_large#product-inquiry';
+
+            return redirect()->to($back);
+        });
     })->create();

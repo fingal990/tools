@@ -121,7 +121,7 @@ enum AdminPermission: string
      * 分组 => [模块 => 模块名]，权限表按这个顺序显示。
      */
     public const MODULES = [
-        '销售管理' => ['orders' => '订单', 'quotes' => '报价单', 'customers' => '顾客', 'contact_messages' => '客户留言与询盘'],
+        '销售管理' => ['orders' => '订单', 'quotes' => '报价单', 'customers' => '顾客', 'contact_messages' => '询盘管理'],
         '商品目录' => ['products' => '商品', 'categories' => '分类与参数模板', 'brands' => '品牌', 'reviews' => '商品评价'],
         '营销推广' => ['coupons' => '优惠券与促销'],
         '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
@@ -155,7 +155,7 @@ enum AdminPermission: string
             'create' => '新增',
             'update' => match ($this) {
                 self::MediaUpdate => '编辑（重命名、移动、文件夹）',
-                self::ContactMessagesUpdate => '编辑（标记已处理）',
+                self::ContactMessagesUpdate => '编辑（状态、跟进、指派）',
                 self::QuotesUpdate => '编辑（状态、备注）',
                 self::CustomersUpdate => '编辑（资料、停用）',
                 self::PaymentsUpdate => '编辑（开关、密钥、测试）',

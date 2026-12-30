@@ -91,8 +91,8 @@ class Navigation
                 ],
                 ['label' => '客户管理', 'icon' => 'users', 'route' => 'admin.customers.index', 'active' => 'admin.customers.*', 'can' => $can('viewAny', User::class)],
                 [
-                    'label' => '客户留言与询盘', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
-                    'badge' => fn (): int => ContactMessage::query()->unhandled()->count(),
+                    'label' => '询盘管理', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
+                    'badge' => fn (): int => ContactMessage::query()->awaitingReply()->count(),
                 ],
             ],
             '商品目录' => [

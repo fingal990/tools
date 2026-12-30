@@ -89,6 +89,8 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
 
         Route::get('/contact-messages/export', [ContactMessageController::class, 'export'])->middleware('throttle:10,1')->name('contact-messages.export');
         Route::post('/contact-messages/bulk-destroy', [ContactMessageController::class, 'bulkDestroy'])->name('contact-messages.bulk-destroy');
+        Route::post('/contact-messages/bulk-status', [ContactMessageController::class, 'bulkStatus'])->name('contact-messages.bulk-status');
+        Route::get('/contact-messages/{contact_message}/attachments/{attachment}', [ContactMessageController::class, 'attachment'])->whereNumber(['contact_message', 'attachment'])->name('contact-messages.attachment');
         Route::resource('contact-messages', ContactMessageController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('contact_message');
 
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');

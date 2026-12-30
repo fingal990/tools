@@ -39,7 +39,7 @@
   - 文件管理器 `media`：`upload` 上传；`update` 是重命名、移动和文件夹
   - 管理员账号 `admins`：`reset_2fa` 重置别人的两步验证
   - 博客文章 `blog_posts`、博客分类 `blog_categories`：只有增删改查
-  - 客户留言与询盘 `contact_messages`：查看、编辑（标记已处理 / 未处理）、删除、`export` 导出 CSV；留言只由前台表单创建，没有新增
+  - 询盘管理 `contact_messages`：查看（含下载附件）、编辑（改状态、指派负责人、写跟进记录）、删除、`export` 导出 CSV；询盘只由前台表单创建，没有新增
   - 报价单 `quotes`：查看、编辑（状态、内部备注）、删除、`export` 导出 CSV；报价单只由前台报价器生成，没有新增
   - 首页轮播图 `banners`、工程案例 `project_cases`：只有增删改查
 - 有任何一项权限时自动带上同一模块的「查看」（`AdminPermission::normalize()`，保存角色时调用）。
@@ -81,8 +81,10 @@
 - `Page` 的 `footer_group`（`service` 客户服务 / `company` 关于我们 / `legal` 政策条款，见 `Page::FOOTER_GROUPS`）决定页脚分栏，`show_in_header` 加到顶部导航，`template`（`default` / `contact`）为 `contact` 时页面下方显示留言表单（`storefront/partials/contact-form.blade.php`）。
 - 前台页脚、顶部导航、政策链接都来自 `Page::menus()`：一次查询所有已发布页面，缓存在 `Page::MENU_CACHE_KEY`，页面保存或删除时清除。`Page::urlFor()` 和 `Page::policyLinks()` 也走这个缓存。商品页和结算页用 `<x-policy-links />` 显示配送说明、退货退款、支付方式。
 - 预设页面在 `App\Support\PagePresets`（网址别名、中英文标题、分栏、模板），内容是 `database/seeders/pages/{slug}.html` 和 `{slug}.zh.html`。`PageSeeder` 创建已发布的页面；后台「一键生成」（`admin.pages.presets`，需要 `pages.create`）创建草稿。两者都只补缺少的，不覆盖已有页面。
-- 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到店铺设置的联系邮箱（没有时用新订单通知邮箱），回复地址是顾客邮箱。
-- 后台客户留言：`Admin\ContactMessageController`，菜单角标是未处理数量。留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
+- 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存、不存附件、不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到店铺设置的联系邮箱（没有时用新订单通知邮箱），回复地址是顾客邮箱；同时给顾客发英文确认邮件 `InquiryConfirmation`（提交内容摘要和店铺联系方式，回复地址是店铺联系邮箱），同一邮箱 24 小时内最多 `ContactController::CONFIRMATIONS_PER_DAY`（3）封，用 `RateLimiter` 按邮箱计数。
+- 后台询盘管理：`Admin\ContactMessageController`（网址和路由名仍是 `contact-messages`）。`contact_messages.status` 是 `App\Enums\InquiryStatus`（new 新询盘 / following 跟进中 / quoted 已报价 / won 成交 / invalid 无效），菜单角标是新询盘数量（`awaitingReply()`）；`assigned_admin_id` 负责人，`last_activity_at` 最后跟进时间。升级迁移 `2027_01_14_000000` 把未处理改为新询盘、已处理改为跟进中，并删除 `handled_at`（回滚时按状态恢复）。
+- 跟进：`App\Services\Inquiries\InquiryFollowUp::apply()` 改状态、负责人、写备注，每个变化在 `inquiry_notes` 记一条（type = status / assign / note，详情页时间线），指派给别人时排队发 `InquiryAssigned` 给负责人（指派给自己不发）。可指派的人：启用的、有 `contact_messages.view` 的管理员（`InquiryFollowUp::assignees()`）。列表按状态分标签，可按来源、负责人（mine / none / id）、商品（`?product=ID`，商品编辑页侧栏「询盘」卡片链接到这里）筛选，批量改状态 `POST contact-messages/bulk-status`。
+- 留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
 
 ## 博客
 
@@ -144,7 +146,9 @@
 
 ## 询盘、客服、轮播图、工程案例、SEO
 
-- `contact_messages.source`：`contact` 联系页、`product` 商品页「Send an inquiry」（带 `product_id`，错误包 `inquiry`）、`widget` 悬浮客服的邮件表单（错误包 `widget`）。都提交到 `contact.store`，`ContactRequest::source()` / `anchor()` 决定回跳位置。后台可按来源筛选、导出 CSV（`contact_messages.export`）。
+- `contact_messages.source`：`contact` 联系页、`product` 商品页询盘（带 `product_id`，错误包 `inquiry`）、`widget` 悬浮客服的邮件表单（错误包 `widget`）。都提交到 `contact.store`，`ContactRequest::source()` / `anchor()` 决定回跳位置。后台可按来源筛选、导出 CSV（`contact_messages.export`，含状态、负责人、跟进次数和需求字段）。
+- 商品页有两个询盘表单，共用 `storefront/partials/product-inquiry-form.blade.php`：页面底部（`_form=inline`）和价格下方「Inquiry Now」按钮打开的弹窗（`product-inquiry-modal.blade.php`，`_form=modal`，Esc / 点外面关闭）。两个表单共用错误包 `inquiry`，按 `old('_form')` 和 flash `inquiry_form` 只在提交的那个表单里显示错误、填过的内容和成功提示，弹窗提交后回到页面自动重新打开。只有 `source=product` 接受需求字段（`quantity`、`screen_size`、`application` 必须是 `ContactMessage::APPLICATIONS` 之一、`expected_lead_time`）和附件，其他来源用 `exclude_unless` 忽略。
+- 询盘附件：最多 3 个，PDF / JPG / PNG，每个 5 MB（`File::types()` 按文件内容判断），存在私有磁盘 `local` 的 `inquiries/{询盘 id}/随机名`，表 `inquiry_attachments`。后台详情页列出，`GET contact-messages/{id}/attachments/{attachment}` 授权后下载；删除询盘（包括批量删除，逐条删除触发模型事件）时删除文件。请求超过 PHP 的 `post_max_size` 时（`PostTooLargeException`，`bootstrap/app.php`）带 `?inquiry_error=too_large` 回到商品页显示英文提示；前端选文件时先检查数量、大小和类型。服务器配置见 docs/DEPLOYMENT.md。
 - 悬浮客服：`components/service-widget.blade.php` + `resources/js/storefront/service-widget.js`，配置读 `App\Support\CustomerService`。只接受号码和账号 ID，不接受嵌入代码。Tawk.to / Crisp 脚本在访客第一次点「Live chat」时才加载，并隐藏服务商自带的气泡。
 - 轮播图：`Banner`（`showing()` 只取启用且在时间段内的），首页 `storefront/partials/banner-carousel.blade.php`，没有轮播图时显示默认横幅。链接只接受站内路径或 http(s) 网址。
 - 工程案例：`ProjectCase`（图集 `images` + `image_alts`，相关商品 `project_case_product`），前台 `/projects`（按应用场景筛选）、`/projects/{slug}`，首页显示「首页推荐」的 3 个，sitemap 包含案例。

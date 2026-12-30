@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\InquiryStatus;
 use App\Models\ContactMessage;
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,8 +27,13 @@ class ContactMessageFactory extends Factory
         ];
     }
 
-    public function handled(): static
+    public function status(InquiryStatus $status): static
     {
-        return $this->state(fn () => ['handled_at' => now()->subHour()]);
+        return $this->state(fn () => ['status' => $status, 'last_activity_at' => $status === InquiryStatus::New ? null : now()->subHour()]);
+    }
+
+    public function product(?Product $product = null): static
+    {
+        return $this->state(fn () => ['source' => ContactMessage::SOURCE_PRODUCT, 'product_id' => $product?->id ?? Product::factory()]);
     }
 }

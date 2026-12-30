@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\InquiryStatus;
 use App\Enums\StockStatus;
 use App\Http\Controllers\Admin\Concerns\TogglesFields;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ContactMessage;
 use App\Models\Product;
 use App\Models\ProductSpec;
 use App\Models\ProductVariant;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -240,7 +243,30 @@ class ProductController extends AdminController
 
     private function studio(Product $product): View
     {
-        return view('admin.products.studio', ProductFormData::for($product));
+        return view('admin.products.studio', [...ProductFormData::for($product), 'inquiries' => $this->inquiries($product)]);
+    }
+
+    /**
+     * 编辑页侧栏「询盘」：这个商品收到的询盘数、各状态数量和最近 5 条。没有查看询盘权限时为 null。
+     *
+     * @return array{total: int, counts: list<array{status: InquiryStatus, count: int}>, recent: Collection<int, ContactMessage>}|null
+     */
+    private function inquiries(Product $product): ?array
+    {
+        if (! $product->exists || ! $this->admin()->can('viewAny', ContactMessage::class)) {
+            return null;
+        }
+
+        $counts = ContactMessage::query()->where('product_id', $product->id)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+
+        return [
+            'total' => (int) $counts->sum(),
+            'counts' => collect(InquiryStatus::cases())
+                ->filter(fn (InquiryStatus $s) => (int) $counts->get($s->value, 0) > 0)
+                ->map(fn (InquiryStatus $s) => ['status' => $s, 'count' => (int) $counts->get($s->value)])
+                ->values()->all(),
+            'recent' => ContactMessage::query()->where('product_id', $product->id)->latest()->latest('id')->limit(5)->get(),
+        ];
     }
 
     /**
