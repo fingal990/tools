@@ -49,4 +49,30 @@ export default function registerShell(Alpine) {
             }
         },
     }));
+
+    // 侧栏里可折叠的菜单分组（高级设置）。展开状态存 localStorage；分组里有当前页时总是展开。
+    Alpine.data('adminNavGroup', (key, active) => ({
+        open: active || readFlag(`adm_nav_open_${key}`),
+
+        toggle() {
+            this.open = !this.open;
+            writeFlag(`adm_nav_open_${key}`, this.open);
+        },
+    }));
+}
+
+function readFlag(name) {
+    try {
+        return localStorage.getItem(name) === '1';
+    } catch (e) {
+        return false;
+    }
+}
+
+function writeFlag(name, value) {
+    try {
+        localStorage.setItem(name, value ? '1' : '0');
+    } catch (e) {
+        /* 隐私模式下无法保存，忽略 */
+    }
 }

@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PaymentSettings::class);
         $this->app->scoped(Currencies::class);
         $this->app->scoped(Analytics::class);
-        // 报表 → 访问统计: visitor country from GeoLite2 (`php artisan stats:update-geoip`).
+        // 工作台 → 访问统计: visitor country from GeoLite2 (`php artisan stats:update-geoip`).
         // Without the file every country is "unknown".
         $this->app->singleton(MaxMindGeoIp::class, fn (): MaxMindGeoIp => new MaxMindGeoIp(storage_path('app/geoip/GeoLite2-Country.mmdb')));
         $this->app->singleton(GeoIp::class, fn ($app): GeoIp => $app->make(MaxMindGeoIp::class));
@@ -79,12 +79,12 @@ class AppServiceProvider extends ServiceProvider
         URL::forceHttps($this->app->isProduction());
 
         $this->app->make(StoreSettings::class)->applyToConfig();
-        // Payment keys saved in 系统设置 → 支付方式 (encrypted) win over .env.
+        // Payment keys saved in 设置 → 支付方式 (encrypted) win over .env.
         $this->app->make(PaymentSettings::class)->apply();
 
         Str::macro('sanitizeHtml', fn (string $html): string => app(HtmlSanitizerInterface::class)->sanitize($html));
 
-        // 报表 → 访问统计. Named limiters: plain throttle:x,y routes share one counter per IP
+        // 工作台 → 访问统计. Named limiters: plain throttle:x,y routes share one counter per IP
         // (or per admin), so a page left open would otherwise use up the quote inquiry limit.
         RateLimiter::for('stats-ping', fn (Request $request) => Limit::perMinute(4)->by($request->ip()));
         RateLimiter::for('stats-geoip', fn (Request $request) => Limit::perMinute(10)->by((string) $request->user('admin')?->getAuthIdentifier()));
@@ -109,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('footerColumns', Page::menus()['footer']);
             $view->with('layout', app(SiteLayout::class));
-            // 主导航：内容管理 → 导航菜单（最多三级）
+            // 主导航：网站内容 → 导航菜单（最多三级）
             $view->with('mainMenu', app(MainMenu::class)->tree());
         });
 

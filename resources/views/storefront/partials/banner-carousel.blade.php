@@ -1,4 +1,4 @@
-{{-- Homepage carousel from 内容管理 → 首页轮播图. The first slide shows without JavaScript. --}}
+{{-- Homepage carousel from 网站内容 → 首页轮播图. The first slide shows without JavaScript. --}}
 <section class="relative overflow-hidden bg-slate-950 text-white" aria-roledescription="carousel" aria-label="{{ __('Featured') }}"
          x-data="bannerCarousel({ count: {{ $banners->count() }} })"
          @mouseenter="paused = true" @mouseleave="paused = false" @focusin="paused = true" @focusout="paused = false"

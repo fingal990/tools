@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * 保存一种支付方式（系统设置 → 支付方式）。字段在 {code}[...] 下，例如 stripe[secret_key]，
+ * 保存一种支付方式（设置 → 支付方式）。字段在 {code}[...] 下，例如 stripe[secret_key]，
  * 这样同一页面上其他支付方式的表单不会带上这次的旧值和错误。
  * 密钥留空表示不修改；修改或清除密钥要输入自己的后台密码。
  */

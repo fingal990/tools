@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * 内容管理 → 导航菜单：前台顶部的主导航（最多三级），整个菜单一起编辑和保存。
+ * 网站内容 → 导航菜单：前台顶部的主导航（最多三级），整个菜单一起编辑和保存。
  */
 class MenuController extends AdminController
 {

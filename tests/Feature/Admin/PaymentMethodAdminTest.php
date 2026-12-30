@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * 系统设置 → 支付方式：开关、密钥、测试连接、测试付款和权限。
+ * 设置 → 支付方式：开关、密钥、测试连接、测试付款和权限。
  */
 class PaymentMethodAdminTest extends TestCase
 {

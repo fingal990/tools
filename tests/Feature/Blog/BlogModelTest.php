@@ -85,7 +85,7 @@ class BlogModelTest extends TestCase
 
     public function test_blog_permissions_are_in_the_catalogue(): void
     {
-        $content = collect(AdminPermission::groups())->firstWhere('title', '内容管理');
+        $content = collect(AdminPermission::groups())->firstWhere('title', '网站内容');
         $modules = collect($content['modules'])->pluck('label', 'key');
 
         $this->assertSame('博客文章', $modules['blog_posts']);

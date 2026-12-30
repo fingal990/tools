@@ -186,7 +186,7 @@
 - 停用：`LoginRequest::authenticate()` 用 `attemptWhen` 检查 `isActive()`（密码正确才提示「已停用」）；中间件 `EnsureCustomerIsActive`（web 组，后台路由跳过）退出已登录的停用账号；停用时轮换 `remember_token`。
 - 迁移 `2027_01_11_000002` 给已有站点的运营经理补上 `orders.confirm_payment`、`customers.create`、`customers.update`。
 
-## 访问统计（报表 → 访问统计）
+## 访问统计（工作台 → 访问统计）
 
 - 表：`stat_events`（每次浏览/操作一行，`day` 是统计时区的日期，保留 90 天）、`stat_online_visitors`（访客最后动作，判断在线和新的一次访问）、`stat_daily`（按天汇总，一直保留；`metric` / `dimension` / `key` → `count`、`visitors`，`key` 在 MySQL 上是 `utf8mb4_bin`）。只用 COUNT / COUNT(DISTINCT) 和存好的 `day` 列，MySQL 和 SQLite 都能跑。
 - 访客编号 `App\Support\Stats\VisitorId`：`sha256(HMAC(日期, APP_KEY) | IP | User-Agent)` 前 32 位，每天更换，不存 IP、不设 Cookie。统计时区 `config('shop.stats_timezone')`（`SHOP_STATS_TIMEZONE`，默认 Asia/Shanghai），`app.timezone` 不变。

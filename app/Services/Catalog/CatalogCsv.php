@@ -277,7 +277,7 @@ class CatalogCsv
             $template = SpecTemplate::query()->with('fields')->whereRaw('lower(name) = ?', [mb_strtolower($row['spec_template'])])->first();
 
             if (! $template) {
-                throw new RuntimeException("Unknown parameter template \u{201C}{$row['spec_template']}\u{201D}. Create it under 商品目录 → 参数模板 first.");
+                throw new RuntimeException("Unknown parameter template \u{201C}{$row['spec_template']}\u{201D}. Create it under 商品 → 参数模板 first.");
             }
         }
 

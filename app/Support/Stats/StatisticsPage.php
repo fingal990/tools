@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The tabs of 报表 → 访问统计: turns StatsReport numbers into rows, cards and charts for the
+ * The tabs of 工作台 → 访问统计: turns StatsReport numbers into rows, cards and charts for the
  * page and the CSV export.
  */
 class StatisticsPage

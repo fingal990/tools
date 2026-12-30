@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * 内容管理 → 导航菜单：编辑、校验、权限和恢复默认。
+ * 网站内容 → 导航菜单：编辑、校验、权限和恢复默认。
  */
 class MenuEditorTest extends TestCase
 {

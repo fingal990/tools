@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
- * 系统设置 → 支付方式：开关、密钥（加密保存）、测试连接和测试付款。
+ * 设置 → 支付方式：开关、密钥（加密保存）、测试连接和测试付款。
  */
 class PaymentMethodController extends AdminController
 {

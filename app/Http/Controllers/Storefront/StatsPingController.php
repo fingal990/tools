@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * 报表 → 访问统计: an open storefront page reports once a minute that the visitor is still
+ * 工作台 → 访问统计: an open storefront page reports once a minute that the visitor is still
  * there, so "online now" and visits do not end while someone reads a long page. Only updates
  * the visitor's last activity; nothing is counted.
  */

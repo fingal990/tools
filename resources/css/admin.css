@@ -32,6 +32,16 @@
         display: none !important;
     }
 
+    /* 侧栏收成图标时，可折叠分组（高级设置）的菜单项也全部显示。x-collapse 收起时会加 hidden 属性，
+       Tailwind 的 [hidden] 规则在 base 层带 !important，所以这条覆盖也要放在 base 层（选择器更具体）。 */
+    @media (min-width: 1024px) {
+        html.adm-collapsed .adm-nav-collapse {
+            display: block !important;
+            height: auto !important;
+            overflow: visible !important;
+        }
+    }
+
     button:not(:disabled),
     [role="button"]:not(:disabled) {
         cursor: pointer;
@@ -83,6 +93,7 @@
 .adm-nav-link {
     position: relative;
 }
+
 
 .adm-nav-link.is-active::before {
     content: "";

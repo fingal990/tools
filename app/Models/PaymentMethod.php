@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Settings of one payment method (系统设置 → 支付方式). Credentials are encrypted with APP_KEY.
+ * Settings of one payment method (设置 → 支付方式). Credentials are encrypted with APP_KEY.
  * Read them through App\Payments\PaymentSettings, which falls back to .env.
  */
 #[Fillable(['code', 'is_enabled', 'mode', 'credentials', 'options', 'updated_by'])]

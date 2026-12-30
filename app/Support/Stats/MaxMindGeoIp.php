@@ -81,7 +81,7 @@ class MaxMindGeoIp implements GeoIp
     }
 
     /**
-     * For 报表 → 访问统计 → 设置. state: missing, broken, ok, stale (warning) or expired (not used).
+     * For 工作台 → 访问统计 → 设置. state: missing, broken, ok, stale (warning) or expired (not used).
      *
      * @return array{state: string, built_at: ?CarbonImmutable, age_days: ?int, type: ?string, error: ?string}
      */

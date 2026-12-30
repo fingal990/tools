@@ -194,7 +194,7 @@
         {{-- ───────────── 导航菜单 ───────────── --}}
         <div role="tabpanel" id="settings-panel-navigation" aria-labelledby="settings-tab-navigation" class="space-y-6"
              x-show="tab === 'navigation'" @if ($tab !== 'navigation') x-cloak @endif>
-            <x-admin.settings-panel title="顶部导航菜单与顶部栏" description="前台顶部的主导航（最多三级）和顶部栏的搜索框、币种切换。菜单在 内容管理 → 导航菜单 里编辑，运营经理也可以修改。">
+            <x-admin.settings-panel title="顶部导航菜单与顶部栏" description="前台顶部的主导航（最多三级）和顶部栏的搜索框、币种切换。菜单在 网站内容 → 导航菜单 里编辑，运营经理也可以修改。">
                 <x-admin.settings-group number="1" title="主导航菜单" description="当前保存的菜单。Products 的分类大菜单会自动列出全部启用的分类和子分类。">
                     <x-slot:actions>
                         @if ($canEditMenu && $menuInstalled)
@@ -244,7 +244,7 @@
                     </div>
                 </x-admin.settings-group>
 
-                <x-admin.settings-group number="2" title="栏目标题" description="页脚右侧三栏的标题。每栏显示哪些页面，在 内容管理 → 页面 里给页面选择「页脚栏目」。">
+                <x-admin.settings-group number="2" title="栏目标题" description="页脚右侧三栏的标题。每栏显示哪些页面，在 网站内容 → 页面管理 里给页面选择「页脚栏目」。">
                     <div class="grid gap-5 sm:grid-cols-3">
                         @foreach (SiteLayout::FOOTER_TITLES as $group => $default)
                             <x-admin.input name="footer_title_{{ $group }}" :label="['service' => '客户服务栏', 'company' => '关于公司栏', 'legal' => '条款政策栏'][$group]" :value="$settings['footer_title_'.$group]" maxlength="40" :placeholder="$default" />
@@ -374,7 +374,7 @@
         {{-- ───────────── 在线客服 ───────────── --}}
         <div role="tabpanel" id="settings-panel-service" aria-labelledby="settings-tab-service" class="space-y-6"
              x-show="tab === 'service'" @if ($tab !== 'service') x-cloak @endif>
-            <x-admin.settings-panel title="在线客服" description="前台每页右下角的悬浮联系按钮。没填的方式不显示；「Email us」表单总是显示，留言进入 销售管理 → 询盘管理。">
+            <x-admin.settings-panel title="在线客服" description="前台每页右下角的悬浮联系按钮。没填的方式不显示；「Email us」表单总是显示，留言进入 待处理 → 询盘管理。">
                 <x-admin.settings-group number="1" title="WhatsApp 与微信" description="顾客点击后打开 WhatsApp 对话，或弹出微信二维码。没填的方式不显示。">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.input name="whatsapp_number" label="WhatsApp 号码" type="tel" :value="$settings['whatsapp_number']" maxlength="25" placeholder="+86 133 0246 3931" hint="带国家区号。顾客点击后打开 WhatsApp 对话。" />

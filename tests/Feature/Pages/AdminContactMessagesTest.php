@@ -176,7 +176,7 @@ class AdminContactMessagesTest extends TestCase
 
     public function test_the_permission_catalogue(): void
     {
-        $sales = collect(AdminPermission::groups())->firstWhere('title', '销售管理');
+        $sales = collect(AdminPermission::groups())->firstWhere('title', '待处理');
 
         $this->assertSame('询盘管理', collect($sales['modules'])->firstWhere('key', 'contact_messages')['label']);
         $this->assertSame('编辑（状态、跟进、指派）', AdminPermission::ContactMessagesUpdate->label());

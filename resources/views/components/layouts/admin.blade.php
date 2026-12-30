@@ -51,7 +51,7 @@
                     </span>
                     <span class="truncate text-sm font-extrabold tracking-tight text-white lg:collapsed:hidden">{{ config('app.name') }}</span>
                 </a>
-                <span class="shrink-0 rounded-md bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 ring-1 ring-sky-400/20 lg:collapsed:hidden">Admin</span>
+                <span class="shrink-0 rounded-md bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 ring-1 ring-sky-400/20 lg:collapsed:hidden">后台</span>
             </div>
 
             @if ($canCreateProduct)
@@ -68,9 +68,20 @@
 
             <nav class="flex-1 space-y-5 overflow-y-auto px-4 py-4 text-[13px] lg:collapsed:px-3">
                 @foreach ($navGroups as $group)
-                    <div>
-                        <div class="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[.12em] text-slate-500 lg:collapsed:hidden">{{ $group['title'] }}</div>
-                        <div class="space-y-0.5">
+                    <div @if ($group['collapsible']) x-data="adminNavGroup(@js($group['key']), @js($group['open']))" @endif>
+                        @if ($group['collapsible'])
+                            {{-- 可折叠分组（高级设置）：默认收起，打开其中一页时展开；侧栏收成图标时全部显示 --}}
+                            <button type="button" @click="toggle()" aria-controls="adm-nav-{{ $group['key'] }}"
+                                    aria-expanded="{{ $group['open'] ? 'true' : 'false' }}" :aria-expanded="open.toString()"
+                                    class="mb-1.5 flex w-full items-center justify-between rounded-md px-3 text-[10px] font-bold tracking-[.12em] text-slate-500 uppercase transition hover:text-slate-300 lg:collapsed:hidden">
+                                {{ $group['title'] }}
+                                <span class="inline-flex transition-transform duration-200" :class="open && 'rotate-180'"><x-admin.icon name="down" class="h-3 w-3" stroke="2" /></span>
+                            </button>
+                        @else
+                            <div class="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[.12em] text-slate-500 lg:collapsed:hidden">{{ $group['title'] }}</div>
+                        @endif
+                        <div id="adm-nav-{{ $group['key'] }}" @class(['space-y-0.5', 'adm-nav-collapse' => $group['collapsible']])
+                             @if ($group['collapsible']) x-show="open" x-collapse @unless ($group['open']) style="display: none" @endunless @endif>
                             @foreach ($group['items'] as $item)
                                 <a href="{{ $item['url'] }}" title="{{ $item['label'] }}" @if ($item['active']) aria-current="page" @endif
                                    class="adm-nav-link {{ $item['active'] ? 'is-active bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100' }} flex items-center justify-between gap-3 rounded-lg px-3 py-2 font-semibold transition lg:collapsed:justify-center lg:collapsed:px-0">

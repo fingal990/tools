@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use PDOException;
 
 /**
- * Payment method settings from 系统设置 → 支付方式, with .env as the fallback.
+ * Payment method settings from 设置 → 支付方式, with .env as the fallback.
  *
  * Credentials saved in the admin are encrypted with APP_KEY (PaymentMethod::credentials) and
  * win over the .env values; apply() writes the effective values into config('payments.*'),

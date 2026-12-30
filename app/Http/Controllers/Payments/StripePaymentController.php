@@ -58,12 +58,12 @@ class StripePaymentController extends Controller
             return response('Invalid signature.', 400);
         }
 
-        // Shown in 系统设置 → 支付方式, so the admin can see the webhook works.
+        // Shown in 设置 → 支付方式, so the admin can see the webhook works.
         Cache::forever(PaymentSettings::STRIPE_WEBHOOK_KEY, now()->toIso8601String());
 
         $session = $event['data']['object'] ?? [];
 
-        // The admin's test payment (系统设置 → 支付方式 → 测试付款) belongs to no order.
+        // The admin's test payment (设置 → 支付方式 → 测试付款) belongs to no order.
         if (($session['metadata']['admin_test'] ?? null) === '1') {
             return response('OK');
         }

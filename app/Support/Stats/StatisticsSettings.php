@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
 /**
- * Settings of 报表 → 访问统计: the MaxMind account for the country database (the licence key
+ * Settings of 工作台 → 访问统计: the MaxMind account for the country database (the licence key
  * is encrypted with APP_KEY) and the result of the last database update.
  *
  * Read straight from the settings table, never cached: only the admin page and the update

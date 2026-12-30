@@ -155,7 +155,7 @@
                 </nav>
             </div>
 
-            {{-- Main menu (内容管理 → 导航菜单): up to three levels. A top-level item set to "分类大菜单"
+            {{-- Main menu (网站内容 → 导航菜单): up to three levels. A top-level item set to "分类大菜单"
                  opens a full-width panel (categories on the left, their sub-categories on the right). --}}
             @if ($mainMenu !== [])
                 <nav aria-label="{{ __('Main') }}" class="hidden border-t border-white/10 bg-slate-900/90 md:block">

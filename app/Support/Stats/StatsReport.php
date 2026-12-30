@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Numbers for 报表 → 访问统计. Finished days come from stat_daily (rolled up every night);
+ * Numbers for 工作台 → 访问统计. Finished days come from stat_daily (rolled up every night);
  * days that are not rolled up yet (today, or when the cron job did not run) are added up
  * from stat_events on the fly and cached for a minute.
  *

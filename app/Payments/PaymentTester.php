@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * 系统设置 → 支付方式 的「测试连接」和「测试付款」。结果是给管理员看的中文说明，从不包含密钥。
+ * 设置 → 支付方式 的「测试连接」和「测试付款」。结果是给管理员看的中文说明，从不包含密钥。
  * 测试付款不创建订单，也不写 payments 表。
  */
 class PaymentTester
