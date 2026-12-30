@@ -27,7 +27,11 @@ class ContactMessageReceived extends Mailable implements ShouldQueue
     {
         return new Envelope(
             replyTo: [new Address($this->contactMessage->email, $this->contactMessage->name)],
-            subject: "新的客户留言：{$this->contactMessage->name}",
+            subject: match ($this->contactMessage->source) {
+                ContactMessage::SOURCE_PRODUCT => "新的商品询盘：{$this->contactMessage->name}",
+                ContactMessage::SOURCE_WIDGET => "新的在线客服询盘：{$this->contactMessage->name}",
+                default => "新的客户留言：{$this->contactMessage->name}",
+            },
         );
     }
 

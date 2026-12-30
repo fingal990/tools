@@ -47,7 +47,7 @@
                                 @csrf
                                 @method('patch')
                                 <label for="qty-{{ $item->id }}" class="sr-only">{{ __('Quantity') }}</label>
-                                <input id="qty-{{ $item->id }}" type="number" name="quantity" value="{{ $item->quantity }}" min="1" max="{{ \App\Services\CartService::MAX_LINE_QUANTITY }}" class="w-20 rounded-xl border border-slate-200 px-2.5 py-1.5 text-sm">
+                                <input id="qty-{{ $item->id }}" type="number" name="quantity" value="{{ $item->quantity }}" min="1" max="{{ \App\Services\CartService::maxLineQuantity() }}" class="w-20 rounded-xl border border-slate-200 px-2.5 py-1.5 text-sm">
                                 <button type="submit" class="text-xs font-semibold text-sky-600 hover:underline">{{ __('Update') }}</button>
                             </form>
 

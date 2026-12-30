@@ -1,6 +1,7 @@
 <x-layouts.storefront
     :title="$product->localized('meta_title') ?: $product->localized('name')"
     :description="$product->localized('meta_description') ?: $product->localized('short_description')"
+    :keywords="$product->localized('meta_keywords')"
     :image="$product->imageUrl()"
     type="product"
 >
@@ -17,7 +18,7 @@
 
                 <div class="aspect-square overflow-hidden rounded-2xl bg-slate-100">
                     @if ($images !== [])
-                        <img src="{{ $images[0] }}" alt="{{ $product->localized('name') }}" class="h-full w-full object-cover">
+                        <img src="{{ $images[0] }}" alt="{{ $product->imageAlt(0) }}" fetchpriority="high" class="h-full w-full object-cover">
                     @else
                         <div class="flex h-full items-center justify-center text-slate-400">{{ __('No image') }}</div>
                     @endif
@@ -28,7 +29,7 @@
                         @foreach ($images as $index => $url)
                             <li>
                                 <a href="{{ $url }}" target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-sky-400">
-                                    <img src="{{ $url }}" alt="{{ $product->localized('name') }} image {{ $index + 1 }}" loading="lazy" class="h-full w-full object-cover">
+                                    <img src="{{ $url }}" alt="{{ $product->imageAlt($index) }}" loading="lazy" class="h-full w-full object-cover">
                                 </a>
                             </li>
                         @endforeach
@@ -56,6 +57,23 @@
                     <p class="mt-1 text-xs text-slate-500">Approximate price in {{ $displayCurrency }}. You pay in {{ config('shop.currency') }}.</p>
                 @endif
 
+                @if ($tierTable = $product->tierTable())
+                    <div class="mt-4 overflow-hidden rounded-xl border border-slate-200" id="volume-pricing">
+                        <table class="w-full text-sm">
+                            <caption class="bg-slate-50 px-4 py-2 text-left text-xs font-bold uppercase tracking-wider text-slate-600">{{ __('Volume pricing') }}</caption>
+                            <thead class="sr-only"><tr><th scope="col">{{ __('Quantity') }}</th><th scope="col">{{ __('Unit price') }}</th></tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @foreach ($tierTable as $tier)
+                                    <tr>
+                                        <td class="px-4 py-2 text-slate-600">{{ $tier['to'] === null ? number_format($tier['from']).'+' : ($tier['from'] === $tier['to'] ? number_format($tier['from']) : number_format($tier['from']).' – '.number_format($tier['to'])) }} pcs</td>
+                                        <td class="px-4 py-2 text-right font-bold text-slate-900"><x-price :cents="$tier['price']" /></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
                 @if ($product->saleIsActive())
                     <p class="mt-2 inline-block rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700">
                         -{{ $product->sale_percent }}% {{ __('Sale') }}{{ $product->sale_ends_at ? ' · '.$product->sale_ends_at->format('Y-m-d') : '' }}
@@ -77,8 +95,8 @@
                             <label for="variant" class="block text-xs font-bold uppercase tracking-wider text-slate-600">Option</label>
                             <select id="variant" name="variant_id" required class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-sky-500 focus:bg-white focus:outline-none">
                                 @foreach ($product->variants as $variant)
-                                    <option value="{{ $variant->id }}" @disabled($variant->quantity <= 0) @selected((int) old('variant_id') === $variant->id)>
-                                        {{ $variant->localized('name') }} — {{ $variant->formattedPrice() }}{{ $variant->quantity <= 0 ? ' ('.__('Out of stock').')' : '' }}
+                                    <option value="{{ $variant->id }}" @disabled(! $product->variantAvailable($variant)) @selected((int) old('variant_id') === $variant->id)>
+                                        {{ $variant->localized('name') }} — {{ $variant->formattedPrice() }}{{ $product->variantAvailable($variant) ? '' : ' ('.__('Out of stock').')' }}
                                     </option>
                                 @endforeach
                             </select>
@@ -87,7 +105,7 @@
 
                     <div>
                         <label for="quantity" class="block text-xs font-bold uppercase tracking-wider text-slate-600">{{ __('Quantity') }}</label>
-                        <input id="quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="{{ \App\Services\CartService::MAX_LINE_QUANTITY }}" class="mt-1.5 w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none">
+                        <input id="quantity" type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="{{ \App\Services\CartService::maxLineQuantity() }}" class="mt-1.5 w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none">
                     </div>
 
                     @if ($errors->any())
@@ -95,7 +113,11 @@
                     @endif
 
                     <p class="text-xs font-semibold {{ $product->inStock() ? 'text-emerald-600' : 'text-rose-600' }}">
-                        {{ $product->inStock() ? __('In stock') : __('Out of stock') }}
+                        @if ($product->tracksStock())
+                            {{ $product->inStock() ? __('In stock') : __('Out of stock') }}
+                        @else
+                            {{ __('Made to order') }}@if ($product->lead_time) · <span class="font-normal text-slate-600">{{ $product->lead_time }}</span>@endif
+                        @endif
                     </p>
 
                     <button
@@ -122,11 +144,63 @@
                     <a href="{{ route('wishlist.sign-in', $product) }}" class="mt-4 inline-block text-sm font-medium text-slate-600 hover:text-rose-600">♡ {{ __('Save to wishlist') }}</a>
                 @endauth
 
+                @php($included = $product->quoteComponents->where('price_mode', \App\Enums\PriceMode::Included))
+                @if ($included->isNotEmpty())
+                    <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4" id="included">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-800">{{ __("What's included in the price") }}</h2>
+                        <ul class="mt-2 space-y-1 text-sm text-emerald-900">
+                            @foreach ($included as $component)
+                                <li class="flex justify-between gap-3">
+                                    <span>✓ {{ $component->localized('name') }}</span>
+                                    <span class="text-xs text-emerald-700">{{ $component->ruleLabel() }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <a href="#product-inquiry" class="mt-4 inline-block text-sm font-medium text-slate-600 hover:text-sky-600">✉ {{ __('Send an inquiry') }}</a>
+
+                @php($inCompare = app(\App\Support\CompareList::class)->has($product))
+                <form method="post" action="{{ route('compare.toggle', $product) }}" class="mt-2">
+                    @csrf
+                    <button type="submit" class="text-sm font-medium {{ $inCompare ? 'text-sky-600' : 'text-slate-600 hover:text-sky-600' }}" aria-pressed="{{ $inCompare ? 'true' : 'false' }}">
+                        {{ $inCompare ? '✓ '.__('Added to compare') : '⇄ '.__('Add to compare') }}
+                    </button>
+                </form>
+
+                @if ($product->spec?->isCabinet())
+                    <a href="{{ route('quote.create', ['product' => $product->slug]) }}" class="mt-6 flex items-center justify-center gap-2 rounded-xl border-2 border-sky-500 px-6 py-3 text-sm font-bold text-sky-700 transition hover:bg-sky-50">
+                        {{ __('Get a quote for your screen size') }} →
+                    </a>
+                @endif
+
                 @if ($product->sku)
                     <p class="mt-6 font-mono text-xs text-slate-400">{{ __('SKU') }}: {{ $product->sku }}</p>
                 @endif
             </div>
         </div>
+
+        @if ($specRows = $product->spec?->rows())
+            <section id="specifications" class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
+                <h2 class="text-xl font-bold text-slate-900">{{ __('Specifications') }}</h2>
+                <div class="mt-4 overflow-hidden rounded-xl border border-slate-200">
+                    <table class="w-full text-left text-sm">
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($specRows as $row)
+                                <tr class="odd:bg-slate-50/60">
+                                    <th scope="row" class="w-2/5 px-4 py-2.5 font-semibold text-slate-600">{{ $row['label'] }}</th>
+                                    <td class="px-4 py-2.5 text-slate-900">{{ $row['value'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @if ($product->spec->note)
+                    <p class="mt-3 text-xs leading-relaxed text-slate-500"><strong>{{ __('Note') }}:</strong> {{ $product->spec->note }}</p>
+                @endif
+            </section>
+        @endif
 
         @if ($description !== '')
             <section class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
@@ -134,6 +208,8 @@
                 <div class="mt-4 max-w-none space-y-4 text-slate-700 [&_a]:text-sky-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">{!! $description !!}</div>
             </section>
         @endif
+
+        @include('storefront.partials.product-inquiry', ['product' => $product])
 
         <section id="reviews" class="mt-10 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:p-8">
             <h2 class="text-xl font-bold text-slate-900">{{ __('Customer Reviews') }}</h2>

@@ -67,6 +67,14 @@ class Order extends Model
             ->whereNotIn('status', [OrderStatus::Canceled, OrderStatus::Refunded]);
     }
 
+    /**
+     * Unpaid bank transfer order: an admin can confirm the payment (确认收款).
+     */
+    public function awaitsManualPayment(): bool
+    {
+        return $this->status === OrderStatus::Pending && $this->paid_at === null && $this->payment_method === 'bank_transfer';
+    }
+
     public function isAwaitingPayment(): bool
     {
         return $this->status === OrderStatus::Pending

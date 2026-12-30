@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -34,7 +35,25 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::guard('web')->attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Only checked once the password is right, so it reveals nothing to someone guessing.
+        $disabled = false;
+        $signedIn = Auth::guard('web')->attemptWhen(
+            $this->only('email', 'password'),
+            function (User $user) use (&$disabled): bool {
+                $disabled = ! $user->isActive();
+
+                return ! $disabled;
+            },
+            $this->boolean('remember'),
+        );
+
+        if ($disabled) {
+            throw ValidationException::withMessages([
+                'email' => 'This account has been disabled. Please contact us.',
+            ]);
+        }
+
+        if (! $signedIn) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

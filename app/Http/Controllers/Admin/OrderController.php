@@ -149,6 +149,29 @@ class OrderController extends AdminController
         return $this->change($order, OrderStatus::Refunded, fn () => $orders->refund($order, $data['note'] ?? null, $this->admin()), '已记录退款。');
     }
 
+    /**
+     * 银行转账到账：把订单改成已付款，顾客收到订单确认邮件。
+     */
+    public function confirmPayment(Request $request, Order $order, OrderService $orders): RedirectResponse
+    {
+        $this->authorize('confirmPayment', $order);
+
+        $data = $request->validateWithBag('confirmPayment', [
+            'reference' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], [], ['reference' => '银行水单号', 'note' => '备注']);
+
+        $back = redirect()->route('admin.orders.show', $order);
+
+        try {
+            $orders->confirmManualPayment($order, $data['reference'] ?? null, $data['note'] ?? null, $this->admin());
+        } catch (InvalidArgumentException) {
+            return $back->with('error', '只能确认还在待付款的银行转账订单。订单可能已经付款、过期取消，或者顾客改用了其他支付方式，请刷新页面查看。');
+        }
+
+        return $back->with('success', '已确认收款，订单已变为已付款，顾客会收到付款确认邮件。');
+    }
+
     public function cancel(Request $request, Order $order, OrderService $orders): RedirectResponse
     {
         $this->authorize('cancel', $order);

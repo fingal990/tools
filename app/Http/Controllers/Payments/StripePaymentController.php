@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Payments\PaymentException;
+use App\Payments\PaymentSettings;
 use App\Payments\StripeGateway;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class StripePaymentController extends Controller
@@ -56,8 +58,17 @@ class StripePaymentController extends Controller
             return response('Invalid signature.', 400);
         }
 
+        // Shown in 系统设置 → 支付方式, so the admin can see the webhook works.
+        Cache::forever(PaymentSettings::STRIPE_WEBHOOK_KEY, now()->toIso8601String());
+
+        $session = $event['data']['object'] ?? [];
+
+        // The admin's test payment (系统设置 → 支付方式 → 测试付款) belongs to no order.
+        if (($session['metadata']['admin_test'] ?? null) === '1') {
+            return response('OK');
+        }
+
         if (in_array($event['type'] ?? null, self::PAID_EVENTS, true)) {
-            $session = $event['data']['object'] ?? [];
             $order = Order::query()->find($session['metadata']['order_id'] ?? null);
 
             if ($order) {

@@ -43,7 +43,7 @@ class AdminContactMessagesTest extends TestCase
 
         $this->get('/admin')->assertSee(route('admin.contact-messages.index'));
         $groups = app(Navigation::class)->groups(auth('admin')->user());
-        $item = collect($groups)->flatMap(fn ($g) => $g['items'])->firstWhere('label', '客户留言');
+        $item = collect($groups)->flatMap(fn ($g) => $g['items'])->firstWhere('label', '客户留言与询盘');
         $this->assertSame(2, $item['badge']);
     }
 
@@ -108,7 +108,7 @@ class AdminContactMessagesTest extends TestCase
     public function test_the_permission_catalogue(): void
     {
         $sales = collect(AdminPermission::groups())->firstWhere('title', '销售管理');
-        $this->assertSame('客户留言', collect($sales['modules'])->firstWhere('key', 'contact_messages')['label']);
+        $this->assertSame('客户留言与询盘', collect($sales['modules'])->firstWhere('key', 'contact_messages')['label']);
         $this->assertSame('编辑（标记已处理）', AdminPermission::ContactMessagesUpdate->label());
         $this->assertTrue(RolePreset::Manager->role()->allows(AdminPermission::ContactMessagesDelete));
         $this->assertFalse(RolePreset::Fulfillment->role()->allows(AdminPermission::ContactMessagesView));

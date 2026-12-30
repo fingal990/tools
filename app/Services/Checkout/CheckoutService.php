@@ -148,6 +148,9 @@ class CheckoutService
             $order->update(['number' => (string) (Order::NUMBER_OFFSET + $order->id)]);
 
             foreach ($items as $item) {
+                // Made-to-order products have no stock to reserve.
+                $reserve = $item->product->tracksStock();
+
                 $order->items()->create([
                     'product_id' => $item->product_id,
                     'product_variant_id' => $item->product_variant_id,
@@ -157,9 +160,12 @@ class CheckoutService
                     'unit_price' => $item->unitPrice(),
                     'quantity' => $item->quantity,
                     'line_total' => $item->lineTotal(),
+                    'stock_reserved' => $reserve,
                 ]);
 
-                ($item->variant ?? $item->product)->decrement('quantity', $item->quantity);
+                if ($reserve) {
+                    ($item->variant ?? $item->product)->decrement('quantity', $item->quantity);
+                }
             }
 
             $order->history()->create(['to_status' => OrderStatus::Pending, 'note' => 'Order placed.']);
@@ -207,6 +213,7 @@ class CheckoutService
             ->whereIn('id', $items->pluck('product_id'))
             ->orderBy('id')
             ->lockForUpdate()
+            ->with('priceTiers')
             ->get()
             ->keyBy('id');
 

@@ -9,13 +9,13 @@ class PaymentGatewayManager
      */
     private array $gateways;
 
-    public function __construct(StripeGateway $stripe, PayPalGateway $paypal, FakeGateway $fake)
+    public function __construct(StripeGateway $stripe, PayPalGateway $paypal, BankTransferGateway $bankTransfer, FakeGateway $fake)
     {
-        $this->gateways = [$stripe, $paypal, $fake];
+        $this->gateways = [$stripe, $paypal, $bankTransfer, $fake];
     }
 
     /**
-     * Configured gateways, keyed by ID.
+     * Gateways shown to customers (configured and switched on), keyed by ID.
      *
      * @return array<string, PaymentGateway>
      */
@@ -35,5 +35,21 @@ class PaymentGatewayManager
     public function get(string $id): ?PaymentGateway
     {
         return $this->available()[$id] ?? null;
+    }
+
+    /**
+     * Every gateway, switched on or not (admin pages).
+     *
+     * @return array<string, PaymentGateway>
+     */
+    public function all(): array
+    {
+        $all = [];
+
+        foreach ($this->gateways as $gateway) {
+            $all[$gateway->id()] = $gateway;
+        }
+
+        return $all;
     }
 }

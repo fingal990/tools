@@ -210,7 +210,10 @@ class PermissionMatrixTest extends TestCase
             ->assertDontSee('低库存商品');
 
         $this->as(['reports.view']);
-        $this->get('/admin')->assertSee('营业额')->assertDontSee('订单管理');
+        $this->get('/admin')->assertSee('营业额')->assertDontSee('订单管理')->assertDontSee('访问统计');
+
+        $this->as(['statistics.view']);
+        $this->get('/admin')->assertSee('访问统计')->assertSee('今天的访客')->assertDontSee('营业额');
     }
 
     public function test_roles_without_any_permissions_only_see_the_dashboard(): void

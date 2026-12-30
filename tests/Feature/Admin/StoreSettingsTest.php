@@ -30,7 +30,7 @@ class StoreSettingsTest extends TestCase
             'address' => "1 Main St\nPortland, OR",
             'low_stock_threshold' => 3,
             'display_currencies' => ['EUR', 'AUD'],
-        ])->assertRedirect('/admin/store-settings')->assertSessionHas('success');
+        ])->assertRedirect('/admin/store-settings?tab=basic')->assertSessionHas('success');
 
         $this->assertSame('Northwind Goods', config('app.name'));
         $this->assertSame(3, app(StoreSettings::class)->lowStockThreshold());

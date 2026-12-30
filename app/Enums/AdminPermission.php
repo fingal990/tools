@@ -15,11 +15,19 @@ enum AdminPermission: string
     case OrdersCancel = 'orders.cancel';
     case OrdersRefund = 'orders.refund';
     case OrdersExport = 'orders.export';
+    case OrdersConfirmPayment = 'orders.confirm_payment';
     case CustomersView = 'customers.view';
+    case CustomersCreate = 'customers.create';
+    case CustomersUpdate = 'customers.update';
     case CustomersPasswordReset = 'customers.password_reset';
     case ContactMessagesView = 'contact_messages.view';
     case ContactMessagesUpdate = 'contact_messages.update';
     case ContactMessagesDelete = 'contact_messages.delete';
+    case ContactMessagesExport = 'contact_messages.export';
+    case QuotesView = 'quotes.view';
+    case QuotesUpdate = 'quotes.update';
+    case QuotesDelete = 'quotes.delete';
+    case QuotesExport = 'quotes.export';
 
     // 商品目录
     case ProductsView = 'products.view';
@@ -73,13 +81,27 @@ enum AdminPermission: string
     case BlogCategoriesCreate = 'blog_categories.create';
     case BlogCategoriesUpdate = 'blog_categories.update';
     case BlogCategoriesDelete = 'blog_categories.delete';
+    case BannersView = 'banners.view';
+    case BannersCreate = 'banners.create';
+    case BannersUpdate = 'banners.update';
+    case BannersDelete = 'banners.delete';
+    case ProjectCasesView = 'project_cases.view';
+    case ProjectCasesCreate = 'project_cases.create';
+    case ProjectCasesUpdate = 'project_cases.update';
+    case ProjectCasesDelete = 'project_cases.delete';
+    case MenusView = 'menus.view';
+    case MenusUpdate = 'menus.update';
 
     // 报表
     case ReportsView = 'reports.view';
+    case StatisticsView = 'statistics.view';
+    case StatisticsExport = 'statistics.export';
 
     // 系统设置
     case SettingsView = 'settings.view';
     case SettingsUpdate = 'settings.update';
+    case PaymentsView = 'payments.view';
+    case PaymentsUpdate = 'payments.update';
     case AdminsView = 'admins.view';
     case AdminsCreate = 'admins.create';
     case AdminsUpdate = 'admins.update';
@@ -99,13 +121,13 @@ enum AdminPermission: string
      * 分组 => [模块 => 模块名]，权限表按这个顺序显示。
      */
     public const MODULES = [
-        '销售管理' => ['orders' => '订单', 'customers' => '顾客', 'contact_messages' => '客户留言'],
+        '销售管理' => ['orders' => '订单', 'quotes' => '报价单', 'customers' => '顾客', 'contact_messages' => '客户留言与询盘'],
         '商品目录' => ['products' => '商品', 'categories' => '分类', 'brands' => '品牌', 'reviews' => '商品评价'],
         '营销推广' => ['coupons' => '优惠券与促销'],
         '物流与税率' => ['shipping_zones' => '运费区域', 'tax_rates' => '税率'],
-        '内容管理' => ['media' => '文件管理器', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类'],
-        '报表' => ['reports' => '销售报表'],
-        '系统设置' => ['settings' => '店铺设置', 'admins' => '管理员账号', 'roles' => '角色与权限'],
+        '内容管理' => ['media' => '文件管理器', 'banners' => '首页轮播图', 'project_cases' => '工程案例', 'menus' => '导航菜单', 'pages' => '页面', 'blog_posts' => '博客文章', 'blog_categories' => '博客分类'],
+        '报表' => ['reports' => '销售报表', 'statistics' => '访问统计'],
+        '系统设置' => ['settings' => '店铺设置', 'payments' => '支付方式', 'admins' => '管理员账号', 'roles' => '角色与权限'],
     ];
 
     public function module(): string
@@ -134,6 +156,9 @@ enum AdminPermission: string
             'update' => match ($this) {
                 self::MediaUpdate => '编辑（重命名、移动、文件夹）',
                 self::ContactMessagesUpdate => '编辑（标记已处理）',
+                self::QuotesUpdate => '编辑（状态、备注）',
+                self::CustomersUpdate => '编辑（资料、停用）',
+                self::PaymentsUpdate => '编辑（开关、密钥、测试）',
                 default => '编辑',
             },
             'delete' => '删除',
@@ -141,6 +166,7 @@ enum AdminPermission: string
             'complete' => '完成',
             'cancel' => '取消',
             'refund' => '退款',
+            'confirm_payment' => '确认收款（银行转账）',
             'export' => '导出 CSV',
             'import' => '导入 CSV',
             'password_reset' => '发送重置密码邮件',

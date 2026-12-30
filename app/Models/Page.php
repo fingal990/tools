@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
  * 可以显示在页脚的某一栏和顶部导航；联系我们模板会显示留言表单。
  */
 #[Fillable([
-    'title', 'title_zh', 'slug', 'content', 'content_zh', 'meta_description', 'meta_description_zh',
+    'title', 'title_zh', 'slug', 'content', 'content_zh', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
     'is_published', 'show_in_footer', 'footer_group', 'show_in_header', 'template', 'sort_order',
 ])]
 class Page extends Model

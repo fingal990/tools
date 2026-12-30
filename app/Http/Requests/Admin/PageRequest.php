@@ -29,6 +29,10 @@ class PageRequest extends FormRequest
             'title_zh' => ['nullable', 'string', 'max:255'],
             'content' => ['required', 'string', 'max:500000'],
             'content_zh' => ['nullable', 'string', 'max:500000'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_title_zh' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
+            'meta_keywords_zh' => ['nullable', 'string', 'max:500'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_description_zh' => ['nullable', 'string', 'max:500'],
             'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Page::class)->ignore($page instanceof Page ? $page->id : null)],
@@ -69,7 +73,7 @@ class PageRequest extends FormRequest
      */
     public function pageData(): array
     {
-        $data = $this->safe()->only(['title', 'title_zh', 'content', 'content_zh', 'meta_description', 'meta_description_zh', 'slug']);
+        $data = $this->safe()->only(['title', 'title_zh', 'content', 'content_zh', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh', 'slug']);
 
         return [
             ...array_map(fn ($value) => $value === '' ? null : $value, $data),

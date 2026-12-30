@@ -27,7 +27,7 @@ class HomeLatestPostsTest extends TestCase
             ->assertDontSee('Draft post')
             ->assertSee('href="'.route('blog.index').'"', false);
 
-        $this->withSession(['locale' => 'zh_CN'])->get('/')->assertSee('最新文章')->assertSee('查看全部');
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN'])->get('/')->assertSee('最新文章')->assertSee('查看全部');
     }
 
     public function test_the_section_is_hidden_without_posts(): void

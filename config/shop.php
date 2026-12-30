@@ -54,6 +54,32 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Storefront Languages
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated: "en" (English only) or "en,zh_CN" (English + Chinese
+    | with a language switcher). With English only, the admin forms hide the
+    | Chinese fields; saved Chinese content is kept.
+    |
+    */
+
+    'storefront_locales' => array_values(array_filter(array_map('trim', explode(',', (string) env('STOREFRONT_LOCALES', 'en'))))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cart Line Limit
+    |--------------------------------------------------------------------------
+    |
+    | Most units of one product (or variant) in a single cart line. LED
+    | screens are bought by the cabinet, so this is much higher than in a
+    | typical retail store.
+    |
+    */
+
+    'max_line_quantity' => (int) env('SHOP_MAX_LINE_QUANTITY', 9999),
+
+    /*
+    |--------------------------------------------------------------------------
     | Storefront Pagination
     |--------------------------------------------------------------------------
     */
@@ -71,5 +97,17 @@ return [
     */
 
     'order_notification_email' => env('SHOP_ORDER_NOTIFICATION_EMAIL'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Statistics Time Zone
+    |--------------------------------------------------------------------------
+    |
+    | Days, weeks and months of 报表 → 访问统计 are counted in this time zone.
+    | The rest of the site keeps APP_TIMEZONE.
+    |
+    */
+
+    'stats_timezone' => env('SHOP_STATS_TIMEZONE', 'Asia/Shanghai'),
 
 ];

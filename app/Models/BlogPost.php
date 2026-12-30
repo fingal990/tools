@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'blog_category_id', 'title', 'title_zh', 'slug', 'excerpt', 'excerpt_zh', 'content', 'content_zh',
-    'cover_image', 'meta_description', 'meta_description_zh', 'is_published', 'published_at',
+    'cover_image', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh', 'is_published', 'published_at',
 ])]
 class BlogPost extends Model
 {

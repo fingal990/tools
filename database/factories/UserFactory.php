@@ -34,6 +34,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * A disabled account (cannot sign in).
+     */
+    public function disabled(): static
+    {
+        return $this->state(fn () => ['is_active' => false]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

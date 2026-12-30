@@ -1,8 +1,15 @@
-@props(['title' => null, 'description' => null, 'image' => null, 'type' => 'website', 'noindex' => false])
+@props(['title' => null, 'description' => null, 'keywords' => null, 'image' => null, 'type' => 'website', 'noindex' => false, 'fullTitle' => false])
 
-@php($pageTitle = ($title ? $title.' | ' : '').config('app.name'))
-@php($canonical = url()->current().(request()->integer('page') > 1 ? '?page='.request()->integer('page') : ''))
-@php($currentLocale = app()->getLocale())
+{{-- fullTitle: the title is used as is, without " | store name" (homepage TDK setting). --}}
+@php
+    $pageTitle = $layout->title($title, (bool) $fullTitle);
+    $canonical = url()->current().(request()->integer('page') > 1 ? '?page='.request()->integer('page') : '');
+    $currentLocale = app()->getLocale();
+    // 店铺设置 → SEO 优化 →「禁止搜索引擎收录」（测试站用）
+    $noindex = $noindex || $layout->noindex();
+    $image = $image ?: $layout->defaultShareImage();
+    $logoUrl = $layout->logoUrl();
+@endphp
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', $currentLocale) }}">
@@ -12,6 +19,9 @@
 
         <title>{{ $pageTitle }}</title>
         <meta name="description" content="{{ Str::limit(strip_tags($description ?? config('app.name')), 160) }}">
+        @if (filled($keywords))
+            <meta name="keywords" content="{{ Str::limit(strip_tags((string) $keywords), 255, '') }}">
+        @endif
 
         @if ($noindex)
             <meta name="robots" content="noindex, nofollow">
@@ -27,20 +37,49 @@
             @endif
         @endif
 
+        @if ($faviconUrl = $layout->faviconUrl())
+            <link rel="icon" href="{{ $faviconUrl }}">
+        @endif
+        @if ($verification = $layout->googleVerification())
+            <meta name="google-site-verification" content="{{ $verification }}">
+        @endif
+        @if ($verification = $layout->bingVerification())
+            <meta name="msvalidate.01" content="{{ $verification }}">
+        @endif
+
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
         {{ $head ?? '' }}
     </head>
-    <body class="flex min-h-screen flex-col bg-slate-50/70 text-slate-900 antialiased selection:bg-sky-500 selection:text-white">
-        <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/95 text-slate-100 backdrop-blur-md">
+    <body class="flex min-h-screen flex-col bg-slate-50/70 text-slate-900 antialiased selection:bg-sky-500 selection:text-white"
+          data-stats-ping="{{ route('stats.ping') }}" data-stats-token="{{ csrf_token() }}">
+        <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/95 text-slate-100 backdrop-blur-md" x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false">
             <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3.5">
+                @if ($mainMenu !== [])
+                    <button type="button" class="-ml-1 flex h-9 w-9 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 md:hidden"
+                            @click="menuOpen = ! menuOpen" :aria-expanded="menuOpen" aria-controls="mobile-menu" aria-label="{{ __('Menu') }}">
+                        <svg x-show="! menuOpen" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                        <svg x-show="menuOpen" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                    </button>
+                @endif
+
                 <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-sm font-black text-white shadow-lg shadow-sky-500/30">
-                        L
+                    @if ($logoUrl)
+                        <img src="{{ $logoUrl }}" alt="{{ config('app.name') }}" class="h-9 w-auto max-w-[180px] object-contain">
+                    @else
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-sm font-black text-white shadow-lg shadow-sky-500/30">
+                            L
+                        </span>
+                    @endif
+                    <span class="leading-tight">
+                        <span @class(['block text-lg font-extrabold tracking-tight text-white', 'sr-only' => $logoUrl])>{{ config('app.name') }}</span>
+                        @if ($tagline = $layout->tagline())
+                            <span class="hidden text-[11px] font-medium text-slate-400 lg:block">{{ $tagline }}</span>
+                        @endif
                     </span>
-                    <span class="text-lg font-extrabold tracking-tight text-white">{{ config('app.name') }}</span>
                 </a>
 
+                @if ($layout->showsSearch())
                 <form action="{{ route('search') }}" method="get" role="search" class="order-last w-full sm:order-none sm:ml-6 sm:w-auto sm:flex-1 sm:max-w-md">
                     <label for="site-search" class="sr-only">{{ __('Search products...') }}</label>
                     <div class="relative">
@@ -57,23 +96,27 @@
                         >
                     </div>
                 </form>
+                @endif
 
                 <nav class="ml-auto flex items-center gap-3 sm:gap-5 text-sm">
-                    <form method="post" action="{{ route('locale') }}">
-                        @csrf
-                        <label for="locale-switcher" class="sr-only">{{ __('Language') }}</label>
-                        <select
-                            id="locale-switcher"
-                            name="locale"
-                            onchange="this.form.submit()"
-                            class="rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 focus:border-sky-400 focus:outline-none"
-                        >
-                            <option value="en" @selected($currentLocale === 'en')>English</option>
-                            <option value="zh_CN" @selected($currentLocale === 'zh_CN')>中文</option>
-                        </select>
-                    </form>
+                    @if (\App\Support\Locales::switchable())
+                        <form method="post" action="{{ route('locale') }}">
+                            @csrf
+                            <label for="locale-switcher" class="sr-only">{{ __('Language') }}</label>
+                            <select
+                                id="locale-switcher"
+                                name="locale"
+                                onchange="this.form.submit()"
+                                class="rounded-lg border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 focus:border-sky-400 focus:outline-none"
+                            >
+                                @foreach (\App\Support\Locales::storefront() as $localeOption)
+                                    <option value="{{ $localeOption }}" @selected($currentLocale === $localeOption)>{{ ['en' => 'English', 'zh_CN' => '中文'][$localeOption] }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
 
-                    @if ($currencies->available() !== [])
+                    @if ($layout->showsCurrency() && $currencies->available() !== [])
                         <form method="post" action="{{ route('currency') }}">
                             @csrf
                             <label for="currency-switcher" class="sr-only">{{ __('Show prices in') }}</label>
@@ -92,14 +135,12 @@
                         </form>
                     @endif
 
-                    <a href="{{ route('blog.index') }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif
-                       @class(['font-medium transition hover:text-sky-400', 'text-sky-400' => request()->routeIs('blog.*'), 'text-slate-200' => ! request()->routeIs('blog.*')])>{{ __('Blog') }}</a>
-
-                    @foreach ($headerPages as $headerPage)
-                        @php($onPage = request()->routeIs('pages.show') && request()->route('page')?->is($headerPage))
-                        <a href="{{ route('pages.show', $headerPage) }}" @if ($onPage) aria-current="page" @endif
-                           @class(['hidden font-medium transition hover:text-sky-400 md:inline', 'text-sky-400' => $onPage, 'text-slate-200' => ! $onPage])>{{ $headerPage->localized('title') }}</a>
-                    @endforeach
+                    @if ($compareCount > 0)
+                        <a href="{{ route('compare.index') }}" @if (request()->routeIs('compare.*')) aria-current="page" @endif
+                           @class(['font-medium transition hover:text-sky-400', 'text-sky-400' => request()->routeIs('compare.*'), 'text-slate-200' => ! request()->routeIs('compare.*')])>
+                            {{ __('Compare') }} <span class="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-bold">{{ $compareCount }}</span>
+                        </a>
+                    @endif
 
                     @auth('web')
                         <a href="{{ route('account.index') }}" class="font-medium text-slate-200 transition hover:text-sky-400">{{ __('My Account') }}</a>
@@ -114,22 +155,116 @@
                 </nav>
             </div>
 
-            @if ($navCategories->isNotEmpty())
-                <nav aria-label="Categories" class="border-t border-white/10 bg-slate-900/90">
-                    <ul class="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-4 text-sm">
-                        @foreach ($navCategories as $navCategory)
-                            <li class="group relative">
-                                <a href="{{ route('categories.show', $navCategory) }}" class="block py-2.5 text-xs font-semibold tracking-wide text-slate-300 transition hover:text-sky-400">
-                                    {{ $navCategory->localized('name') }}
+            {{-- Main menu (内容管理 → 导航菜单): up to three levels. A top-level item set to "分类大菜单"
+                 opens a full-width panel (categories on the left, their sub-categories on the right). --}}
+            @if ($mainMenu !== [])
+                <nav aria-label="{{ __('Main') }}" class="hidden border-t border-white/10 bg-slate-900/90 md:block">
+                    <ul class="relative mx-auto flex max-w-7xl flex-wrap gap-x-6 px-4 text-sm">
+                        @foreach ($mainMenu as $level1)
+                            @php
+                                $active1 = \App\Support\MainMenu::isActive($level1);
+                                $mega = ($level1['dropdown'] ?? 'list') === 'mega' && $level1['children'] !== [];
+                                // Last items open their dropdowns to the left so they stay on screen.
+                                $openLeft = $loop->count > 3 && $loop->remaining < 2;
+                            @endphp
+                            <li @class(['group/l1', 'relative' => ! $mega])>
+                                <a href="{{ $level1['url'] }}"
+                                   @if ($active1) aria-current="page" @endif
+                                   @if ($level1['new_tab']) target="_blank" rel="noopener" @endif
+                                   @if ($level1['children'] !== []) aria-haspopup="true" @endif
+                                   @class(['flex items-center gap-1 py-2.5 text-xs font-semibold tracking-wide transition hover:text-sky-400', 'text-sky-400' => $active1, 'text-slate-300' => ! $active1])>
+                                    {{ $level1['label'] }}
+                                    @if ($level1['children'] !== [])
+                                        <svg class="h-3 w-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                                    @endif
                                 </a>
 
-                                @if ($navCategory->children->isNotEmpty())
-                                    <ul class="invisible absolute left-0 z-20 min-w-48 rounded-xl border border-slate-200/80 bg-white py-2 text-slate-800 shadow-xl group-focus-within:visible group-hover:visible">
-                                        @foreach ($navCategory->children as $child)
-                                            <li>
-                                                <a href="{{ route('categories.show', $child) }}" class="block px-4 py-2 text-xs font-medium transition hover:bg-sky-50 hover:text-sky-600">
-                                                    {{ $child->localized('name') }}
+                                @if ($mega)
+                                    @include('storefront.partials.mega-menu', ['node' => $level1])
+                                @elseif ($level1['children'] !== [])
+                                    <ul @class(['invisible absolute top-full z-20 min-w-52 rounded-xl border border-slate-200/80 bg-white py-2 text-slate-800 shadow-xl group-focus-within/l1:visible group-hover/l1:visible', 'right-0' => $openLeft, 'left-0' => ! $openLeft])>
+                                        @foreach ($level1['children'] as $level2)
+                                            @php $active2 = \App\Support\MainMenu::isActive($level2); @endphp
+                                            <li class="group/l2 relative">
+                                                <a href="{{ $level2['url'] }}"
+                                                   @if ($active2) aria-current="page" @endif
+                                                   @if ($level2['new_tab']) target="_blank" rel="noopener" @endif
+                                                   @class(['flex items-center justify-between gap-3 px-4 py-2 text-xs font-medium transition hover:bg-sky-50 hover:text-sky-600', 'text-sky-600' => $active2])>
+                                                    {{ $level2['label'] }}
+                                                    @if ($level2['children'] !== [])
+                                                        <svg @class(['h-3 w-3 opacity-50', 'rotate-180' => $openLeft]) fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
+                                                    @endif
                                                 </a>
+
+                                                @if ($level2['children'] !== [])
+                                                    <ul @class(['invisible absolute -top-2 z-30 min-w-52 rounded-xl border border-slate-200/80 bg-white py-2 shadow-xl group-focus-within/l2:visible group-hover/l2:visible', 'right-full' => $openLeft, 'left-full' => ! $openLeft])>
+                                                        @foreach ($level2['children'] as $level3)
+                                                            @php $active3 = \App\Support\MainMenu::isActive($level3); @endphp
+                                                            <li>
+                                                                <a href="{{ $level3['url'] }}"
+                                                                   @if ($active3) aria-current="page" @endif
+                                                                   @if ($level3['new_tab']) target="_blank" rel="noopener" @endif
+                                                                   @class(['block px-4 py-2 text-xs font-medium transition hover:bg-sky-50 hover:text-sky-600', 'text-sky-600' => $active3])>
+                                                                    {{ $level3['label'] }}
+                                                                </a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </nav>
+
+                {{-- Phones: the same menu as an accordion behind the menu button. --}}
+                <nav id="mobile-menu" aria-label="{{ __('Main') }}" x-show="menuOpen" x-cloak class="max-h-[75vh] overflow-y-auto border-t border-white/10 bg-slate-900 md:hidden">
+                    <ul class="divide-y divide-white/5 px-4 py-2 text-sm">
+                        @foreach ($mainMenu as $level1)
+                            <li x-data="{ open: false }">
+                                <div class="flex items-center justify-between">
+                                    <a href="{{ $level1['url'] }}"
+                                       @if (\App\Support\MainMenu::isActive($level1)) aria-current="page" @endif
+                                       @if ($level1['new_tab']) target="_blank" rel="noopener" @endif
+                                       class="block flex-1 py-3 font-semibold text-slate-200 aria-[current=page]:text-sky-400">{{ $level1['label'] }}</a>
+                                    @if ($level1['children'] !== [])
+                                        <button type="button" @click="open = ! open" :aria-expanded="open" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10" aria-label="{{ __('Show :name', ['name' => $level1['label']]) }}">
+                                            <svg class="h-4 w-4 transition" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                                        </button>
+                                    @endif
+                                </div>
+
+                                @if ($level1['children'] !== [])
+                                    <ul x-show="open" x-cloak class="mb-2 space-y-0.5 border-l border-white/10 pl-3">
+                                        @foreach ($level1['children'] as $level2)
+                                            <li x-data="{ open: false }">
+                                                <div class="flex items-center justify-between">
+                                                    <a href="{{ $level2['url'] }}"
+                                                       @if (\App\Support\MainMenu::isActive($level2)) aria-current="page" @endif
+                                                       @if ($level2['new_tab']) target="_blank" rel="noopener" @endif
+                                                       class="block flex-1 py-2 text-slate-300 aria-[current=page]:text-sky-400">{{ $level2['label'] }}</a>
+                                                    @if ($level2['children'] !== [])
+                                                        <button type="button" @click="open = ! open" :aria-expanded="open" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10" aria-label="{{ __('Show :name', ['name' => $level2['label']]) }}">
+                                                            <svg class="h-3.5 w-3.5 transition" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                                                        </button>
+                                                    @endif
+                                                </div>
+
+                                                @if ($level2['children'] !== [])
+                                                    <ul x-show="open" x-cloak class="mb-1 border-l border-white/10 pl-3">
+                                                        @foreach ($level2['children'] as $level3)
+                                                            <li>
+                                                                <a href="{{ $level3['url'] }}"
+                                                                   @if (\App\Support\MainMenu::isActive($level3)) aria-current="page" @endif
+                                                                   @if ($level3['new_tab']) target="_blank" rel="noopener" @endif
+                                                                   class="block py-1.5 text-xs text-slate-400 aria-[current=page]:text-sky-400">{{ $level3['label'] }}</a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
                                             </li>
                                         @endforeach
                                     </ul>
@@ -142,6 +277,15 @@
         </header>
 
         <main class="flex-1">
+            @if (session('compare_status'))
+                <div role="status" class="mx-auto mt-4 flex max-w-7xl items-center justify-between gap-3 px-4">
+                    <p class="w-full rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">
+                        {{ session('compare_status') }}
+                        <a href="{{ route('compare.index') }}" class="ml-2 font-semibold underline">{{ __('View comparison') }}</a>
+                    </p>
+                </div>
+            @endif
+
             {{ $slot }}
         </main>
 
@@ -149,11 +293,19 @@
             <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 text-sm md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
                 <div>
                     <div class="mb-3 flex items-center gap-2">
-                        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-sky-500 to-indigo-600 text-xs font-black text-white">L</span>
-                        <span class="font-bold text-white">{{ config('app.name') }}</span>
+                        @if ($logoUrl)
+                            <img src="{{ $logoUrl }}" alt="{{ config('app.name') }}" class="h-8 w-auto max-w-[160px] object-contain">
+                        @else
+                            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-sky-500 to-indigo-600 text-xs font-black text-white">L</span>
+                            <span class="font-bold text-white">{{ config('app.name') }}</span>
+                        @endif
                     </div>
 
-                    @if ($store->get('contact_email') || $store->get('phone') || $store->get('address'))
+                    @if ($footerAbout = $layout->footerAbout())
+                        <p class="mb-4 max-w-sm whitespace-pre-line text-xs leading-relaxed text-slate-400">{{ $footerAbout }}</p>
+                    @endif
+
+                    @if ($layout->showsContact() && ($store->get('contact_email') || $store->get('phone') || $store->get('address')))
                         <address class="mb-4 not-italic text-xs leading-relaxed text-slate-400">
                             @if ($store->get('address'))
                                 <span class="block whitespace-pre-line">{{ $store->get('address') }}</span>
@@ -167,8 +319,21 @@
                         </address>
                     @endif
 
+                    @if (($socialLinks = $layout->socialLinks()) !== [])
+                        <ul class="mb-4 flex flex-wrap gap-2" aria-label="{{ __('Follow us') }}">
+                            @foreach ($socialLinks as $network => $social)
+                                <li>
+                                    <a href="{{ $social['url'] }}" target="_blank" rel="noopener" aria-label="{{ $social['name'] }}" title="{{ $social['name'] }}"
+                                       class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-slate-300 transition hover:bg-sky-500 hover:text-white">
+                                        <x-social-icon :network="$network" class="h-4 w-4" />
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+
                     <p class="text-xs text-slate-500">
-                        &copy; {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
+                        {{ $layout->copyright() }}
                         @if ($analytics->measurementId())
                             <a href="#" data-cookie-settings hidden class="ml-3 hover:text-sky-400">Cookie settings</a>
                         @endif
@@ -179,7 +344,7 @@
                     <nav aria-label="{{ __('Store information') }}" class="grid gap-8 sm:grid-cols-3">
                         @foreach ($footerColumns as $group => $columnPages)
                             <div>
-                                <h2 class="mb-3 text-xs font-bold tracking-wider text-slate-200 uppercase">{{ __(['service' => 'Customer service', 'company' => 'Company', 'legal' => 'Legal'][$group]) }}</h2>
+                                <h2 class="mb-3 text-xs font-bold tracking-wider text-slate-200 uppercase">{{ $layout->footerTitle($group) }}</h2>
                                 <ul class="space-y-2">
                                     @foreach ($columnPages as $footerPage)
                                         <li><a href="{{ route('pages.show', $footerPage) }}" class="transition hover:text-sky-400">{{ $footerPage->localized('title') }}</a></li>
@@ -301,5 +466,7 @@
                 })();
             </script>
         @endif
+
+        <x-service-widget />
     </body>
 </html>

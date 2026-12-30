@@ -8,6 +8,8 @@ use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProjectCase;
+use App\Support\SiteLayout;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
@@ -27,6 +29,7 @@ class SeoController extends Controller
             'pages' => Page::query()->published()->get(['slug', 'updated_at']),
             'blogCategories' => BlogCategory::query()->active()->get(['slug', 'updated_at']),
             'blogPosts' => BlogPost::query()->published()->latest('published_at')->get(['slug', 'updated_at']),
+            'projects' => ProjectCase::query()->active()->ordered()->get(['slug', 'updated_at']),
         ])->render());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
@@ -36,8 +39,13 @@ class SeoController extends Controller
      * Keeps crawlers out of private and duplicate pages. The admin path is
      * deliberately not listed, because robots.txt is public.
      */
-    public function robots(): Response
+    public function robots(SiteLayout $layout): Response
     {
+        // 店铺设置 → SEO 优化 →「禁止搜索引擎收录整个网站」（测试站）
+        if ($layout->noindex()) {
+            return response("User-agent: *\nDisallow: /\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
+
         $lines = [
             'User-agent: *',
             'Disallow: /cart',
@@ -46,6 +54,8 @@ class SeoController extends Controller
             'Disallow: /orders/',
             'Disallow: /payments/',
             'Disallow: /search',
+            'Disallow: /compare',
+            'Disallow: /quotes/',
             '',
             'Sitemap: '.route('sitemap'),
         ];

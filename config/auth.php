@@ -110,6 +110,15 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Accounts created in the admin (客户管理 → 添加客户 → 发邀请邮件): the customer sets
+        // their own password. Separate tokens, valid for 7 days.
+        'invites' => [
+            'provider' => 'users',
+            'table' => 'customer_invitation_tokens',
+            'expire' => 60 * 24 * 7,
+            'throttle' => 60,
+        ],
     ],
 
     /*

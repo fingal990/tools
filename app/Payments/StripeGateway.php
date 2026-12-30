@@ -29,6 +29,8 @@ class StripeGateway implements PaymentGateway
      */
     private const WEBHOOK_TOLERANCE_SECONDS = 300;
 
+    public function __construct(private PaymentSettings $settings) {}
+
     public function id(): string
     {
         return 'stripe';
@@ -39,9 +41,19 @@ class StripeGateway implements PaymentGateway
         return 'Credit or debit card, Apple Pay, Google Pay';
     }
 
-    public function isAvailable(): bool
+    public function description(): ?string
+    {
+        return null;
+    }
+
+    public function isConfigured(): bool
     {
         return filled(config('payments.stripe.secret_key'));
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->isConfigured() && $this->settings->isEnabled($this->id());
     }
 
     public function start(Order $order): string
@@ -84,6 +96,46 @@ class StripeGateway implements PaymentGateway
         ]);
 
         return $session['url'];
+    }
+
+    /**
+     * The Stripe account the secret key belongs to (connection test in 系统设置 → 支付方式).
+     *
+     * @return array<string, mixed>
+     */
+    public function account(): array
+    {
+        return $this->send(fn (PendingRequest $http) => $http->get('account'));
+    }
+
+    /**
+     * A Checkout session for the admin's test payment: not linked to any order, marked
+     * metadata.admin_test so the webhook ignores it.
+     *
+     * @return array<string, mixed>
+     */
+    public function createTestSession(int $amount, string $currency, string $successUrl, string $cancelUrl): array
+    {
+        return $this->send(fn (PendingRequest $http) => $http->asForm()->post('checkout/sessions', [
+            'mode' => 'payment',
+            'metadata' => ['admin_test' => '1'],
+            'payment_intent_data' => [
+                'description' => config('app.name').' test payment',
+                'metadata' => ['admin_test' => '1'],
+            ],
+            'line_items' => [[
+                'quantity' => 1,
+                'price_data' => [
+                    'currency' => strtolower($currency),
+                    'unit_amount' => $amount,
+                    'product_data' => ['name' => config('app.name').' test payment'],
+                ],
+            ]],
+            'success_url' => $successUrl.(str_contains($successUrl, '?') ? '&' : '?').'session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $cancelUrl,
+            // Stripe's minimum session lifetime.
+            'expires_at' => now()->addMinutes(31)->timestamp,
+        ]));
     }
 
     /**

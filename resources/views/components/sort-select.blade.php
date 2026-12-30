@@ -4,6 +4,13 @@
     @foreach (request()->except(['sort', 'page']) as $key => $value)
         @if (is_string($value))
             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+        @elseif (is_array($value))
+            {{-- Filters such as pitch[]=2.6 --}}
+            @foreach ($value as $item)
+                @if (is_string($item))
+                    <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                @endif
+            @endforeach
         @endif
     @endforeach
 

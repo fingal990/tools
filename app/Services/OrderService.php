@@ -15,6 +15,7 @@ use App\Models\ProductVariant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -29,11 +30,11 @@ class OrderService
      *
      * @return bool false when the amount or currency does not match the order.
      */
-    public function markPaid(Order $order, string $gateway, ?string $reference, int $amount, string $currency): bool
+    public function markPaid(Order $order, string $gateway, ?string $reference, int $amount, string $currency, ?Admin $admin = null, ?string $note = null): bool
     {
         $currency = strtoupper($currency);
 
-        $result = DB::transaction(function () use ($order, $gateway, $reference, $amount, $currency): string {
+        $result = DB::transaction(function () use ($order, $gateway, $reference, $amount, $currency, $admin, $note): string {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
 
             if ($order->paid_at !== null) {
@@ -71,7 +72,7 @@ class OrderService
                 return 'late';
             }
 
-            $this->transition($order, OrderStatus::Paid, 'Paid with '.self::gatewayName($gateway).'.', null, [
+            $this->transition($order, OrderStatus::Paid, trim('Paid with '.self::gatewayName($gateway).'. '.$note), $admin, [
                 'paid_at' => now(),
                 'payment_method' => $gateway,
                 'expires_at' => null,
@@ -91,6 +92,26 @@ class OrderService
         }
 
         return $result !== 'mismatch';
+    }
+
+    /**
+     * Bank transfer arrived: an admin marks the order as paid (订单详情 → 确认收款).
+     * The customer gets the usual order confirmation.
+     *
+     * @throws InvalidArgumentException when the order is not an unpaid bank transfer order.
+     */
+    public function confirmManualPayment(Order $order, ?string $reference, ?string $note, Admin $admin): void
+    {
+        $order->refresh();
+
+        if (! $order->awaitsManualPayment()) {
+            throw new InvalidArgumentException("Order {$order->number} is not waiting for a bank transfer.");
+        }
+
+        $reference = filled($reference) ? trim((string) $reference) : 'manual-'.Str::lower(Str::random(10));
+        $details = 'Confirmed by staff, bank reference '.$reference.'.'.(filled($note) ? ' '.trim((string) $note) : '');
+
+        $this->markPaid($order, 'bank_transfer', $reference, $order->total, $order->currency, $admin, $details);
     }
 
     public function ship(Order $order, ?string $trackingNumber = null, ?string $trackingUrl = null, ?Admin $admin = null): void
@@ -171,6 +192,7 @@ class OrderService
         return match ($gateway) {
             'stripe' => 'Stripe',
             'paypal' => 'PayPal',
+            'bank_transfer' => 'Bank transfer (T/T)',
             'fake' => 'Test payment',
             default => (string) $gateway,
         };
@@ -203,6 +225,11 @@ class OrderService
     private function restock(Order $order): void
     {
         foreach ($order->items as $item) {
+            // Made-to-order lines did not take stock (null: older rows, before the column existed).
+            if ($item->stock_reserved === false) {
+                continue;
+            }
+
             if ($item->product_variant_id !== null) {
                 ProductVariant::query()->whereKey($item->product_variant_id)->increment('quantity', $item->quantity);
             } elseif ($item->product_id !== null) {

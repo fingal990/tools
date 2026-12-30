@@ -3,18 +3,17 @@
 namespace App\Services\Blog;
 
 use App\Models\BlogPost;
+use App\Support\Stats\BotDetector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * 文章浏览量：同一访客（IP + 浏览器）24 小时内只算一次。
- * 不计：已登录的后台管理员、没有 User-Agent 或像爬虫的请求、未公开的文章。
+ * 不计：已登录的后台管理员、没有 User-Agent 或像爬虫的请求（BotDetector，和访问统计共用）、未公开的文章。
  */
 class PostViewCounter
 {
     public const WINDOW_HOURS = 24;
-
-    private const BOT_PATTERN = '/bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|headless|lighthouse|pingdom|monitor|curl|wget|python-requests|httpclient|scrapy|feedfetcher|mediapartners/i';
 
     /**
      * @return bool 这次是否计入
@@ -42,11 +41,8 @@ class PostViewCounter
 
     private function countable(BlogPost $post, Request $request): bool
     {
-        $agent = trim((string) $request->userAgent());
-
         return $post->isPublic()
-            && $agent !== ''
-            && ! preg_match(self::BOT_PATTERN, $agent)
+            && ! BotDetector::isBot($request->userAgent())
             && ! auth('admin')->check();
     }
 }

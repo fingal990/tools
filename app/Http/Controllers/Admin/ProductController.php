@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\StockStatus;
 use App\Http\Controllers\Admin\Concerns\TogglesFields;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Services\Catalog\CatalogCsv;
 use App\Support\Admin\HasManySync;
 use App\Support\Admin\ListQuery;
 use App\Support\Money;
@@ -17,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductController extends AdminController
@@ -75,6 +79,7 @@ class ProductController extends AdminController
             $product = Product::query()->create($request->productData());
             $product->categories()->sync($request->categoryIds());
             HasManySync::sync($product->variants(), $request->variantRows());
+            $this->saveRelated($request, $product);
 
             return $product;
         });
@@ -86,7 +91,7 @@ class ProductController extends AdminController
     {
         $this->authorize('view', $product);
 
-        return $this->studio($product->load(['variants', 'categories']));
+        return $this->studio($product->load(['variants', 'categories', 'spec', 'priceTiers', 'quoteComponents.component']));
     }
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
@@ -95,6 +100,7 @@ class ProductController extends AdminController
             $product->update($request->productData());
             $product->categories()->sync($request->categoryIds());
             HasManySync::sync($product->variants(), $request->variantRows());
+            $this->saveRelated($request, $product);
         });
 
         return redirect()->route('admin.products.edit', $product)->with('success', '商品已保存。');
@@ -116,6 +122,80 @@ class ProductController extends AdminController
         return redirect()->route('admin.products.index')->with('success', '商品已删除。');
     }
 
+    /**
+     * 批量设置：只改 apply[] 里勾选的项目（库存状态、交期、上架、LED 参数、阶梯价）。
+     */
+    public function bulkUpdate(Request $request): RedirectResponse
+    {
+        $this->authorize('update', Product::class);
+
+        $productFields = ['stock_status', 'lead_time', 'is_active'];
+        $specFields = ['pixel_pitch', 'cabinet_width', 'cabinet_height', 'encapsulation', 'environment'];
+        $allowed = [...$productFields, ...$specFields, 'price_tiers'];
+        $apply = array_values(array_intersect((array) $request->input('apply', []), $allowed));
+        $specRules = ProductSpec::rules();
+        // 勾选了的项目必填并按规则校验；没勾选的忽略
+        $required = fn (string $field, array $rules) => in_array($field, $apply, true)
+            ? ['required', ...array_values(array_filter($rules, fn ($rule) => $rule !== 'nullable'))]
+            : ['nullable'];
+
+        $data = $request->validateWithBag('bulk', [
+            'ids' => ['required', 'array', 'max:1000'],
+            'ids.*' => ['integer'],
+            'apply' => ['required', 'array', 'min:1'],
+            'apply.*' => [Rule::in($allowed)],
+            'stock_status' => $required('stock_status', [Rule::enum(StockStatus::class)]),
+            'lead_time' => ['nullable', 'string', 'max:150'],
+            'is_active' => $required('is_active', ['boolean']),
+            'pixel_pitch' => $required('pixel_pitch', $specRules['pixel_pitch']),
+            'cabinet_width' => $required('cabinet_width', $specRules['cabinet_width']),
+            'cabinet_height' => $required('cabinet_height', $specRules['cabinet_height']),
+            'encapsulation' => $required('encapsulation', $specRules['encapsulation']),
+            'environment' => $required('environment', $specRules['environment']),
+            'price_tiers' => ['nullable', 'string', 'max:500', 'regex:/^\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*(;\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*)*;?\s*$/'],
+        ], [
+            'apply.required' => '请至少勾选一项要修改的内容。',
+            'ids.required' => '请先在列表里选择商品。',
+            'price_tiers.regex' => '阶梯价格式为「起订数量:单价」，用分号分隔，例如 1:155;10:149。',
+        ], [
+            'stock_status' => '库存状态', 'is_active' => '上架状态', 'pixel_pitch' => '点间距', 'cabinet_width' => '箱体宽度',
+            'cabinet_height' => '箱体高度', 'encapsulation' => '封装工艺', 'environment' => '使用环境', 'price_tiers' => '阶梯价格',
+        ]);
+
+        $productValues = [];
+
+        foreach (array_intersect($productFields, $apply) as $field) {
+            $productValues[$field] = match ($field) {
+                'is_active' => (bool) $data['is_active'],
+                'lead_time' => filled($data['lead_time'] ?? null) ? trim((string) $data['lead_time']) : null,
+                default => $data[$field],
+            };
+        }
+
+        $specValues = ProductSpec::attributesFrom(array_intersect_key($data, array_flip(array_intersect($specFields, $apply))));
+        $tiers = in_array('price_tiers', $apply, true) ? CatalogCsv::parseTiers((string) ($data['price_tiers'] ?? '')) : null;
+
+        $products = Product::query()->whereKey($data['ids'])->get();
+
+        DB::transaction(function () use ($products, $productValues, $specValues, $tiers): void {
+            foreach ($products as $product) {
+                if ($productValues !== []) {
+                    $product->update($productValues);
+                }
+
+                if ($specValues !== []) {
+                    $product->spec()->updateOrCreate([], $specValues);
+                }
+
+                if ($tiers !== null) {
+                    HasManySync::sync($product->priceTiers(), $tiers);
+                }
+            }
+        });
+
+        return back()->with('success', "已批量设置 {$products->count()} 个商品。");
+    }
+
     public function bulkDestroy(Request $request): RedirectResponse
     {
         $this->authorize('deleteAny', Product::class);
@@ -128,16 +208,33 @@ class ProductController extends AdminController
     }
 
     /**
-     * 自身库存低（没有规格时），或者有规格库存低。
+     * 自身库存低（没有规格时），或者有规格库存低。按订单生产的商品不算。
      *
      * @param  Builder<Product>  $query
      * @return Builder<Product>
      */
     public static function lowStock(Builder $query, int $threshold): Builder
     {
-        return $query->where(fn (Builder $q) => $q
+        return $query->where('stock_status', '!=', StockStatus::MadeToOrder->value)->where(fn (Builder $q) => $q
             ->where(fn (Builder $own) => $own->whereDoesntHave('variants')->where('quantity', '<=', $threshold))
             ->orWhereHas('variants', fn (Builder $v) => $v->where('quantity', '<=', $threshold)));
+    }
+
+    /**
+     * LED 参数等附属数据，和商品在同一个事务里保存。
+     */
+    private function saveRelated(ProductRequest $request, Product $product): void
+    {
+        HasManySync::sync($product->priceTiers(), $request->tierRows());
+        HasManySync::sync($product->quoteComponents(), $request->componentRows());
+
+        $spec = $request->specData();
+
+        if ($spec === null) {
+            $product->spec()->delete();
+        } else {
+            $product->spec()->updateOrCreate([], $spec);
+        }
     }
 
     private function studio(Product $product): View
@@ -163,6 +260,31 @@ class ProductController extends AdminController
         return view('admin.products.studio', [
             'product' => $product,
             'variantRows' => $variants,
+            'specExtraRows' => array_values((array) old('spec.extra', $product->spec?->extra ?? [])),
+            'componentRows' => array_values((array) old('components', $product->exists
+                ? $product->quoteComponents->map(fn ($c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'name_zh' => $c->name_zh,
+                    'component_sku' => $c->component?->sku,
+                    'quantity_rule' => $c->quantity_rule->value,
+                    'rule_value' => $c->rule_value,
+                    'price_mode' => $c->price_mode->value,
+                    'unit' => $c->unit,
+                    'note' => $c->note,
+                ])->all()
+                : [])),
+            // 配件商品输入框的候选（SKU — 名称）
+            'componentOptions' => Product::query()->whereNotNull('sku')->when($product->exists, fn ($q) => $q->whereKeyNot($product->id))
+                ->orderBy('name')->limit(3000)->get(['sku', 'name', 'price'])
+                ->map(fn (Product $p) => ['sku' => $p->sku, 'label' => $p->name.' · '.Money::format($p->price)])->all(),
+            'tierRows' => array_values((array) old('tiers', $product->exists
+                ? $product->priceTiers->map(fn ($tier) => [
+                    'id' => $tier->id,
+                    'min_quantity' => $tier->min_quantity,
+                    'price' => number_format($tier->price / 100, 2, '.', ''),
+                ])->all()
+                : [])),
             'brands' => Brand::query()->orderBy('name')->get(['id', 'name', 'name_zh'])
                 ->mapWithKeys(fn (Brand $b) => [$b->id => $b->name_zh ? "{$b->name_zh} / {$b->name}" : $b->name])->all(),
             'categoryOptions' => Category::query()->orderBy('name')->get(['id', 'name', 'name_zh'])

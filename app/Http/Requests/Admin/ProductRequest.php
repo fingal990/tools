@@ -2,9 +2,13 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\PriceMode;
+use App\Enums\QuantityRule;
+use App\Enums\StockStatus;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSpec;
 use App\Models\ProductVariant;
 use App\Rules\MediaPath;
 use App\Support\Money;
@@ -57,6 +61,8 @@ class ProductRequest extends FormRequest
             'sale_starts_at' => ['nullable', 'date'],
             'sale_ends_at' => ['nullable', 'date', Rule::when($this->filled('sale_starts_at'), 'after:sale_starts_at')],
             'quantity' => ['nullable', 'integer', 'min:-100000', 'max:10000000'],
+            'stock_status' => ['nullable', Rule::enum(StockStatus::class)],
+            'lead_time' => ['nullable', 'string', 'max:150'],
             'weight' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'images' => ['array', 'max:'.self::MAX_IMAGES],
             'images.*' => ['string', new MediaPath],
@@ -67,8 +73,12 @@ class ProductRequest extends FormRequest
             'is_featured' => ['boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_title_zh' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
+            'meta_keywords_zh' => ['nullable', 'string', 'max:500'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_description_zh' => ['nullable', 'string', 'max:500'],
+            'image_alts' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
+            'image_alts.*' => ['nullable', 'string', 'max:255'],
             'variants' => ['array', 'max:100'],
             'variants.*.id' => ['nullable', 'integer'],
             'variants.*.name' => ['required', 'string', 'max:255'],
@@ -79,6 +89,26 @@ class ProductRequest extends FormRequest
             'variants.*.options' => ['array', 'max:10'],
             'variants.*.options.*.key' => ['nullable', 'string', 'max:50'],
             'variants.*.options.*.value' => ['nullable', 'string', 'max:100'],
+            'tiers' => ['array', 'max:20'],
+            'tiers.*.id' => ['nullable', 'integer'],
+            'tiers.*.min_quantity' => ['required', 'integer', 'min:1', 'max:1000000', 'distinct'],
+            'tiers.*.price' => ['required', ...$money],
+            'components' => ['array', 'max:30'],
+            'components.*.id' => ['nullable', 'integer'],
+            'components.*.name' => ['required', 'string', 'max:255'],
+            'components.*.name_zh' => ['nullable', 'string', 'max:255'],
+            'components.*.component_sku' => ['nullable', 'string', 'max:64', Rule::exists(Product::class, 'sku')],
+            'components.*.quantity_rule' => ['required', Rule::enum(QuantityRule::class)],
+            'components.*.rule_value' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            'components.*.price_mode' => ['required', Rule::enum(PriceMode::class)],
+            'components.*.unit' => ['nullable', 'string', 'max:20'],
+            'components.*.note' => ['nullable', 'string', 'max:500'],
+            'spec' => ['nullable', 'array'],
+            ...collect(ProductSpec::rules())->mapWithKeys(fn ($rules, $field) => ["spec.{$field}" => $rules])->all(),
+            'spec.extra' => ['nullable', 'array', 'max:30'],
+            'spec.extra.*.label' => ['nullable', 'string', 'max:100'],
+            'spec.extra.*.value' => ['nullable', 'string', 'max:255'],
+            'spec.note' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -109,6 +139,24 @@ class ProductRequest extends FormRequest
                     $validator->errors()->add("variants.{$index}.sku", "SKU「{$sku}」已被其他规格使用。");
                 }
             }
+
+            foreach ((array) $this->input('components', []) as $index => $row) {
+                $rule = QuantityRule::tryFrom((string) ($row['quantity_rule'] ?? ''));
+                $mode = PriceMode::tryFrom((string) ($row['price_mode'] ?? ''));
+
+                if ($rule?->needsValue() && blank($row['rule_value'] ?? null)) {
+                    $validator->errors()->add("components.{$index}.rule_value", '请填写数量规则里的 N。');
+                }
+
+                // 选配项（不计数量）保存时一律按选配计价，见 componentRows()
+                if ($mode === PriceMode::Charged && $rule !== QuantityRule::Optional && blank($row['component_sku'] ?? null)) {
+                    $validator->errors()->add("components.{$index}.component_sku", '单独收费的配件要关联一个配件商品（填 SKU）。');
+                }
+
+                if ($product && filled($row['component_sku'] ?? null) && $product->sku === trim((string) $row['component_sku'])) {
+                    $validator->errors()->add("components.{$index}.component_sku", '不能把商品自己设为配件。');
+                }
+            }
         }];
     }
 
@@ -137,7 +185,88 @@ class ProductRequest extends FormRequest
             'variants.*.sku' => '规格 SKU',
             'variants.*.price' => '规格价格',
             'variants.*.quantity' => '规格库存',
+            ...collect(ProductSpec::labels())->mapWithKeys(fn ($label, $field) => ["spec.{$field}" => $label])->all(),
+            'components.*.name' => '配套项名称（英文）',
+            'components.*.component_sku' => '配件商品 SKU',
+            'components.*.quantity_rule' => '数量规则',
+            'components.*.rule_value' => 'N',
+            'components.*.price_mode' => '计价方式',
+            'components.*.note' => '说明',
+            'tiers.*.min_quantity' => '起订数量',
+            'tiers.*.price' => '阶梯单价',
+            'spec.extra.*.label' => '附加参数名称',
+            'spec.extra.*.value' => '附加参数值',
+            'spec.note' => '参数备注',
         ];
+    }
+
+    /**
+     * 阶梯价行，按起订数量从小到大，金额换成分。
+     *
+     * @return list<array{id: mixed, min_quantity: int, price: int}>
+     */
+    public function tierRows(): array
+    {
+        return collect($this->input('tiers', []))
+            ->values()
+            ->map(fn (array $row) => [
+                'id' => $row['id'] ?? null,
+                'min_quantity' => (int) $row['min_quantity'],
+                'price' => (int) Money::toCents($row['price']),
+            ])
+            ->sortBy('min_quantity')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * 报价配套清单行。配件 SKU 换成商品 ID；选配项不计数量也不计价。
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function componentRows(): array
+    {
+        $rows = collect($this->input('components', []))->values();
+        $skus = $rows->pluck('component_sku')->filter()->map(fn ($sku) => trim((string) $sku))->unique()->all();
+        $ids = $skus === [] ? collect() : Product::query()->whereIn('sku', $skus)->pluck('id', 'sku');
+
+        return $rows->map(function (array $row) use ($ids): array {
+            $rule = QuantityRule::from((string) $row['quantity_rule']);
+            $mode = $rule === QuantityRule::Optional ? PriceMode::Optional : PriceMode::from((string) $row['price_mode']);
+            $sku = filled($row['component_sku'] ?? null) ? trim((string) $row['component_sku']) : null;
+
+            return [
+                'id' => $row['id'] ?? null,
+                'name' => trim((string) $row['name']),
+                'name_zh' => filled($row['name_zh'] ?? null) ? trim((string) $row['name_zh']) : null,
+                'component_product_id' => $sku ? $ids->get($sku) : null,
+                'quantity_rule' => $rule->value,
+                'rule_value' => $rule->needsValue() ? (int) $row['rule_value'] : null,
+                'price_mode' => $mode->value,
+                'unit' => filled($row['unit'] ?? null) ? trim((string) $row['unit']) : 'pcs',
+                'note' => filled($row['note'] ?? null) ? trim((string) $row['note']) : null,
+            ];
+        })->all();
+    }
+
+    /**
+     * LED 参数。全部为空时返回 null（不保存参数记录）。
+     *
+     * @return array<string, mixed>|null
+     */
+    public function specData(): ?array
+    {
+        $input = (array) $this->input('spec', []);
+        $data = ProductSpec::attributesFrom($input);
+
+        $data['extra'] = collect($input['extra'] ?? [])
+            ->map(fn ($row) => ['label' => trim((string) ($row['label'] ?? '')), 'value' => trim((string) ($row['value'] ?? ''))])
+            ->filter(fn ($row) => $row['label'] !== '' && $row['value'] !== '')
+            ->values()
+            ->all() ?: null;
+        $data['note'] = filled($input['note'] ?? null) ? trim((string) $input['note']) : null;
+
+        return array_filter($data, fn ($value) => $value !== null) === [] ? null : $data;
     }
 
     public function product(): ?Product
@@ -169,16 +298,34 @@ class ProductRequest extends FormRequest
             'sale_starts_at' => $this->date('sale_starts_at'),
             'sale_ends_at' => $this->date('sale_ends_at'),
             'quantity' => (int) $this->input('quantity', 0),
+            'stock_status' => $this->filled('stock_status') ? (string) $this->input('stock_status') : StockStatus::InStock->value,
+            'lead_time' => $text('lead_time'),
             'weight' => $this->filled('weight') ? (int) $this->input('weight') : null,
             'images' => $this->input('images', []),
+            'image_alts' => $this->imageAlts(),
             'brand_id' => $this->filled('brand_id') ? (int) $this->input('brand_id') : null,
             'is_active' => $this->boolean('is_active'),
             'is_featured' => $this->boolean('is_featured'),
             'meta_title' => $text('meta_title'),
             'meta_title_zh' => $text('meta_title_zh'),
+            'meta_keywords' => $text('meta_keywords'),
+            'meta_keywords_zh' => $text('meta_keywords_zh'),
             'meta_description' => $text('meta_description'),
             'meta_description_zh' => $text('meta_description_zh'),
         ];
+    }
+
+    /**
+     * 图片 Alt 文字，和 images 按位置一一对应；全部为空时返回 null。
+     *
+     * @return list<string|null>|null
+     */
+    private function imageAlts(): ?array
+    {
+        $alts = array_values((array) $this->input('image_alts', []));
+        $result = array_map(fn ($i) => filled($alts[$i] ?? null) ? trim((string) $alts[$i]) : null, array_keys($this->input('images', [])));
+
+        return array_filter($result) === [] ? null : $result;
     }
 
     /**

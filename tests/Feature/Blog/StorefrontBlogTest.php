@@ -92,7 +92,7 @@ class StorefrontBlogTest extends TestCase
         $translated = BlogPost::factory()->create(['title' => 'English title', 'title_zh' => '中文标题', 'content' => '<p>English body</p>', 'content_zh' => '<p>中文正文</p>']);
         $englishOnly = BlogPost::factory()->create(['title' => 'Only English', 'content' => '<p>Only English body</p>']);
 
-        $this->withSession(['locale' => 'zh_CN']);
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN']);
 
         $this->get('/blog')->assertSee('博客')->assertSee('中文标题')->assertSee('Only English')->assertSee('阅读全文');
         $this->get("/blog/{$translated->slug}")->assertSee('中文正文')->assertDontSee('English body')->assertSee('返回博客');

@@ -18,7 +18,9 @@ export default function (Alpine) {
         },
 
         error(index, key) {
-            const messages = this.errors[`${this.name}.${index}.${key}`];
+            // 错误键是点号形式：spec[extra] → spec.extra.0.label
+            const prefix = this.name.replace(/\]/g, '').replace(/\[/g, '.');
+            const messages = this.errors[`${prefix}.${index}.${key}`];
 
             return messages ? messages[0] : '';
         },

@@ -1,11 +1,27 @@
 <x-mail::message>
-# 新的客户留言
+# {{ $contactMessage->source === \App\Models\ContactMessage::SOURCE_CONTACT ? '新的客户留言' : '新的询盘' }}
 
-**{{ $contactMessage->name }}**（{{ $contactMessage->email }}）通过「联系我们」页面留言：
+**{{ $contactMessage->name }}**（{{ $contactMessage->email }}）通过「{{ $contactMessage->sourceLabel() }}」留言：
 
 <x-mail::panel>
 {!! nl2br(e($contactMessage->message)) !!}
 </x-mail::panel>
+
+@if ($contactMessage->product)
+**询问商品** [{{ $contactMessage->product->name }}]({{ route('products.show', $contactMessage->product) }})
+@endif
+
+@if ($contactMessage->company)
+**公司** {{ $contactMessage->company }}
+@endif
+
+@if ($contactMessage->phone)
+**WhatsApp / 电话** {{ $contactMessage->phone }}
+@endif
+
+@if ($contactMessage->country)
+**国家/地区** {{ config('countries.'.$contactMessage->country, $contactMessage->country) }}
+@endif
 
 @if ($contactMessage->order_number)
 **订单号** {{ $contactMessage->order_number }}

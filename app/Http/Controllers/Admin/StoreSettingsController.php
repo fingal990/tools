@@ -3,58 +3,80 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AdminPermission;
-use App\Support\Currencies;
+use App\Http\Requests\Admin\StoreSettingsRequest;
+use App\Mail\TestMail;
+use App\Models\Admin;
+use App\Support\Admin\MailDiagnostics;
+use App\Support\MainMenu;
+use App\Support\SiteLayout;
 use App\Support\StoreSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
+use Throwable;
 
+/**
+ * 店铺设置：按标签分组（StoreSettingsRequest::TABS），所有标签是同一个表单。
+ */
 class StoreSettingsController extends AdminController
 {
-    public function edit(StoreSettings $settings): View
+    public function edit(Request $request, StoreSettings $settings, SiteLayout $layout, MainMenu $menu, MailDiagnostics $mail): View
     {
         $this->authorizeSettings(AdminPermission::SettingsView);
 
         $values = $settings->all();
         $values['display_currencies'] = array_values(array_filter(explode(',', (string) $values['display_currencies'])));
 
+        // 校验错误（ShareErrorsFromSession 共享给视图的 ViewErrorBag）
+        $errors = view()->shared('errors');
+        $errors = $errors instanceof ViewErrorBag ? $errors : null;
+        $testMailFailed = $request->session()->has('test_mail_error') || ($errors?->getBag('testMail')->any() ?? false);
+
         return view('admin.settings.edit', [
             'settings' => $values,
+            'layout' => $layout,
+            'tab' => $testMailFailed ? 'mail' : StoreSettingsRequest::initialTab($errors?->getBag('default')->keys() ?? [], $request->query('tab')),
             'readonly' => ! $this->admin()->hasPermission(AdminPermission::SettingsUpdate),
+            // 升级后还没运行 php artisan migrate 时没有 menu_items 表，页面照常打开并提示
+            'menuInstalled' => $menuInstalled = MainMenu::installed(),
+            'menuPreview' => $menuInstalled ? $menu->tree(includeHidden: true) : [],
+            'mail' => $mail->mailer(),
+            'security' => $mail->securityChecks(),
         ]);
     }
 
-    public function update(Request $request, StoreSettings $settings): RedirectResponse
+    public function update(StoreSettingsRequest $request, StoreSettings $settings): RedirectResponse
+    {
+        $settings->save($request->settingsData());
+
+        return redirect()->route('admin.settings.edit', ['tab' => $request->tab()])->with('success', '店铺设置已保存。');
+    }
+
+    /**
+     * 用当前 .env 里的邮件配置同步发一封测试邮件，失败时显示原因。
+     */
+    public function testMail(Request $request): RedirectResponse
     {
         $this->authorizeSettings(AdminPermission::SettingsUpdate);
 
-        $data = $request->validate([
-            'store_name' => ['nullable', 'string', 'max:100'],
-            'contact_email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'ga4_measurement_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
-            'order_notification_email' => ['nullable', 'email', 'max:255'],
-            'display_currencies' => ['array'],
-            'display_currencies.*' => [Rule::in(array_keys(Currencies::SUPPORTED))],
-            'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:100000'],
-        ], [
-            'ga4_measurement_id.regex' => '请填写 Google Analytics → 管理 → 数据流 中的衡量 ID，例如 G-ABC123XYZ。',
-        ], [
-            'store_name' => '店铺名称',
-            'contact_email' => '联系邮箱',
-            'phone' => '联系电话',
-            'address' => '地址',
-            'ga4_measurement_id' => 'GA4 衡量 ID',
-            'order_notification_email' => '新订单通知邮箱',
-            'low_stock_threshold' => '低库存预警阈值',
-        ]);
+        $admin = $this->admin();
+        $to = $request->validateWithBag('testMail', [
+            'test_email' => ['nullable', 'email', 'max:255'],
+        ], [], ['test_email' => '收件邮箱'])['test_email'] ?? $admin->email;
 
-        $data['display_currencies'] = implode(',', array_values(array_unique($data['display_currencies'] ?? [])));
-        $settings->save($data);
+        $back = redirect()->route('admin.settings.edit', ['tab' => 'mail']);
 
-        return redirect()->route('admin.settings.edit')->with('success', '店铺设置已保存。');
+        try {
+            Mail::to($to)->send(new TestMail($admin instanceof Admin ? $admin->name : ''));
+        } catch (Throwable $e) {
+            report($e);
+
+            return $back->with('test_mail_error', '发送失败：'.MailDiagnostics::safeMessage($e));
+        }
+
+        return $back->with('success', "测试邮件已发送到 {$to}，请到收件箱（以及垃圾邮件箱）查收。");
     }
 
     private function authorizeSettings(AdminPermission $permission): void

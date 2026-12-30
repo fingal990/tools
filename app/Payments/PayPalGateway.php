@@ -20,6 +20,13 @@ use Illuminate\Support\Facades\Http;
  */
 class PayPalGateway implements PaymentGateway
 {
+    /**
+     * custom_id of the admin's test payments.
+     */
+    public const TEST_PAYMENT_ID = 'admin-test';
+
+    public function __construct(private PaymentSettings $settings) {}
+
     public function id(): string
     {
         return 'paypal';
@@ -30,9 +37,19 @@ class PayPalGateway implements PaymentGateway
         return 'PayPal';
     }
 
-    public function isAvailable(): bool
+    public function description(): ?string
+    {
+        return null;
+    }
+
+    public function isConfigured(): bool
     {
         return filled(config('payments.paypal.client_id')) && filled(config('payments.paypal.client_secret'));
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->isConfigured() && $this->settings->isEnabled($this->id());
     }
 
     public function start(Order $order): string
@@ -87,12 +104,58 @@ class PayPalGateway implements PaymentGateway
      */
     public function capture(Payment $payment): ?array
     {
-        $path = 'v2/checkout/orders/'.rawurlencode($payment->reference);
+        return $this->captureOrder((string) $payment->reference, "capture-{$payment->id}");
+    }
+
+    /**
+     * A PayPal order for the admin's test payment (sandbox only), not linked to any shop order.
+     *
+     * @return array{id: string, approve_url: string}
+     */
+    public function createTestOrder(int $amount, string $currency, string $returnUrl, string $cancelUrl): array
+    {
+        $paypalOrder = $this->send(fn (PendingRequest $http) => $http->post('v2/checkout/orders', [
+            'intent' => 'CAPTURE',
+            'purchase_units' => [[
+                'custom_id' => self::TEST_PAYMENT_ID,
+                'description' => config('app.name').' test payment',
+                'amount' => ['currency_code' => strtoupper($currency), 'value' => number_format($amount / 100, 2, '.', '')],
+            ]],
+            'payment_source' => [
+                'paypal' => [
+                    'experience_context' => [
+                        'brand_name' => config('app.name'),
+                        'user_action' => 'PAY_NOW',
+                        'shipping_preference' => 'NO_SHIPPING',
+                        'return_url' => $returnUrl,
+                        'cancel_url' => $cancelUrl,
+                    ],
+                ],
+            ],
+        ]));
+
+        $approveUrl = collect($paypalOrder['links'] ?? [])->firstWhere('rel', 'payer-action')['href'] ?? null;
+
+        if (! $approveUrl || blank($paypalOrder['id'] ?? null)) {
+            throw new PaymentException('PayPal did not return an approval link.');
+        }
+
+        return ['id' => (string) $paypalOrder['id'], 'approve_url' => $approveUrl];
+    }
+
+    /**
+     * Captures an approved PayPal order by its PayPal ID.
+     *
+     * @return array{order_id: string, amount: int, currency: string}|null null when nothing was captured.
+     */
+    public function captureOrder(string $paypalOrderId, string $requestId): ?array
+    {
+        $path = 'v2/checkout/orders/'.rawurlencode($paypalOrderId);
 
         try {
             $result = $this->send(fn (PendingRequest $http) => $http
                 // Lets PayPal recognise a retried capture instead of charging twice.
-                ->withHeaders(['PayPal-Request-Id' => "capture-{$payment->id}"])
+                ->withHeaders(['PayPal-Request-Id' => $requestId])
                 ->withBody('{}', 'application/json')
                 ->post("{$path}/capture"));
         } catch (PaymentException) {
@@ -135,23 +198,49 @@ class PayPalGateway implements PaymentGateway
 
     private function accessToken(): string
     {
-        $cacheKey = 'paypal.access-token.'.md5(config('payments.paypal.client_id').config('payments.paypal.mode'));
+        $cacheKey = $this->tokenCacheKey();
 
         if ($token = Cache::get($cacheKey)) {
             return $token;
         }
 
-        $response = Http::baseUrl($this->baseUrl())
-            ->withBasicAuth(config('payments.paypal.client_id'), config('payments.paypal.client_secret'))
-            ->asForm()
-            ->timeout(20)
-            ->post('v1/oauth2/token', ['grant_type' => 'client_credentials'])
-            ->throw()
-            ->json();
+        return $this->requestAccessToken()['access_token'];
+    }
 
-        Cache::put($cacheKey, $response['access_token'], max(60, (int) ($response['expires_in'] ?? 3600) - 300));
+    /**
+     * Asks PayPal for a new access token, bypassing the cache (connection test).
+     *
+     * @return array<string, mixed> PayPal's token response (access_token, app_id, expires_in, scope)
+     *
+     * @throws PaymentException
+     */
+    public function requestAccessToken(): array
+    {
+        try {
+            $response = Http::baseUrl($this->baseUrl())
+                ->withBasicAuth((string) config('payments.paypal.client_id'), (string) config('payments.paypal.client_secret'))
+                ->asForm()
+                ->timeout(20)
+                ->post('v1/oauth2/token', ['grant_type' => 'client_credentials'])
+                ->throw()
+                ->json();
+        } catch (ConnectionException|RequestException $e) {
+            throw new PaymentException('PayPal request failed: '.$e->getMessage(), previous: $e);
+        }
 
-        return $response['access_token'];
+        if (blank($response['access_token'] ?? null)) {
+            throw new PaymentException('PayPal did not return an access token.');
+        }
+
+        Cache::put($this->tokenCacheKey(), $response['access_token'], max(60, (int) ($response['expires_in'] ?? 3600) - 300));
+
+        return $response;
+    }
+
+    private function tokenCacheKey(): string
+    {
+        // Keys or mode changed in the admin: a new token is fetched.
+        return 'paypal.access-token.'.md5(config('payments.paypal.client_id').config('payments.paypal.client_secret').config('payments.paypal.mode'));
     }
 
     private function baseUrl(): string

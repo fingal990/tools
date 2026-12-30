@@ -54,7 +54,7 @@ class ContactFormTest extends TestCase
             ->assertSee('+1 555 0100')
             ->assertSee('1 Light Street');
 
-        $this->withSession(['locale' => 'zh_CN'])->get(route('pages.show', $this->page))->assertSee('给我们留言')->assertSee('发送留言');
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN'])->get(route('pages.show', $this->page))->assertSee('给我们留言')->assertSee('发送留言');
 
         $other = Page::factory()->create();
         $this->get(route('pages.show', $other))->assertOk()->assertDontSee('Send us a message');
@@ -100,7 +100,7 @@ class ContactFormTest extends TestCase
             ->assertRedirect(route('pages.show', $this->page).'#contact-form')
             ->assertSessionHasErrors(['name', 'email', 'message']);
 
-        $this->withSession(['locale' => 'zh_CN']);
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN']);
         $this->send(['message' => ''])->assertSessionHasErrors(['message' => '请填写留言内容。']);
 
         $this->assertSame(0, ContactMessage::query()->count());

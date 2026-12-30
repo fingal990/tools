@@ -17,14 +17,38 @@
 | `slug` | 网址中的名称,留空则根据商品名生成 |
 | `price` | 新商品必填,美元,例如 `19.99` |
 | `compare_at_price` | 划线原价 |
+| `price_tiers` | 阶梯价,`起订数量:单价`,用 `;` 分隔,例如 `1:155;10:149;50:139`。填了就替换原有的阶梯价 |
 | `quantity` | 库存(没有规格时使用) |
+| `stock_status` | `in_stock`(现货,按库存销售)或 `made_to_order`(按订单生产,不限数量、不扣库存) |
+| `lead_time` | 交期说明(英文),例如 `Ships within 15 days` |
 | `weight` | 重量,克 |
 | `brand` | 品牌名,不存在会自动创建 |
 | `categories` | 分类名,多个用 `\|` 分隔,例如 `Clothing\|Jackets`。不存在会自动创建 |
 | `is_active` / `is_featured` | `1` 或 `0` |
 | `short_description` / `description` | 简介 / 详情(可含 HTML,显示前会过滤) |
-| `meta_title` / `meta_description` | SEO 标题和描述 |
+| `meta_title` / `meta_keywords` / `meta_description` | SEO 标题、关键词和描述 |
 | `images` | 已上传到商店的图片路径,多个用 `\|` 分隔,例如 `products/a.jpg\|products/b.jpg`。不支持网址,图片请在后台上传 |
+
+### LED 参数列(可选)
+
+填了任意一列就会创建或更新商品的 LED 参数。尺寸单位毫米。
+
+| 列 | 说明 |
+|---|---|
+| `model` | 型号(Model No) |
+| `pixel_pitch` | 点间距,毫米,例如 `4.81` |
+| `led_type` | 灯珠型号,例如 `SMD2020` |
+| `encapsulation` | `SMD`、`GOB` 或 `COB` |
+| `environment` | `indoor` 或 `outdoor` |
+| `module_width` / `module_height` | 模组宽高 |
+| `cabinet_width` / `cabinet_height` | 箱体宽高。和点间距一起填写后,商品出现在在线报价器里 |
+| `cabinet_weight` | 箱体重量,千克 |
+| `max_power` / `avg_power` | 最大 / 平均功耗,W/㎡ |
+| `brightness` / `refresh_rate` / `ip_rating` / `service_access` | 亮度、刷新率、防护等级、维护方式,原样显示 |
+| `spec_extra` | 附加参数,`名称:值`,多个用 `\|` 分隔,例如 `Cabinet material:Die-casting aluminium\|Input voltage:110-220V`。填了就替换原有的附加参数 |
+| `spec_note` | 参数备注,显示在参数表下方和 PDF 报价单里 |
+
+报价配套清单(每个箱体配几个电源、接收卡等)不在 CSV 里,请在后台商品编辑页的「报价配套」里设置。
 
 ## 规格文件(variants.csv)
 

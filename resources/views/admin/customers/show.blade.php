@@ -3,6 +3,16 @@
     <div class="w-full space-y-6">
         <x-admin.page-header :title="$customer->name" :description="$customer->email" :back="route('admin.customers.index')">
             <x-slot:actions>
+                @can('update', $customer)
+                    @if ($customer->hasPendingInvitation() && $customer->isActive())
+                        <form method="POST" action="{{ route('admin.customers.invite', $customer) }}" x-data
+                              x-confirm="{ title: '重新发送邀请', message: @js($customer->email.' 会收到新的设置密码链接（7 天有效），旧链接失效。'), confirmText: '发送' }">
+                            @csrf
+                            <button type="submit" class="adm-btn adm-btn-secondary"><x-admin.icon name="mail" class="h-4 w-4" /> 重新发送邀请</button>
+                        </form>
+                    @endif
+                    <a href="{{ route('admin.customers.edit', $customer) }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="pencil" class="h-4 w-4" /> 编辑</a>
+                @endcan
                 @can('sendPasswordReset', $customer)
                 <form method="POST" action="{{ route('admin.customers.password-reset', $customer) }}" x-data
                       x-confirm="{ title: '发送重置密码邮件', message: @js($customer->email.' 会收到一个设置新密码的链接。管理员看不到、也不能设置顾客密码。'), confirmText: '发送' }">
@@ -12,6 +22,18 @@
                 @endcan
             </x-slot:actions>
         </x-admin.page-header>
+
+        @if (! $customer->isActive())
+            <div role="status" class="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3 text-[13px] text-rose-800">
+                <x-admin.icon name="lock" class="h-4 w-4 shrink-0" />
+                <span><strong>账号已停用：</strong>这位客户不能登录前台。需要恢复时点「编辑」打开「启用账号」。</span>
+            </div>
+        @elseif ($customer->hasPendingInvitation())
+            <div role="status" class="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3 text-[13px] text-sky-800">
+                <x-admin.icon name="mail" class="h-4 w-4 shrink-0" />
+                <span><strong>邀请待接受：</strong>{{ $customer->invited_at->format('Y-m-d H:i') }} 发送了邀请邮件，客户还没有设置密码。链接 7 天有效，过期后可以重新发送。</span>
+            </div>
+        @endif
 
         <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
             @foreach ([
@@ -56,6 +78,27 @@
                 </x-admin.table>
             </div>
 
+            <div class="space-y-6">
+            <x-admin.card title="客户资料">
+                <dl class="space-y-3 text-[13px]">
+                    @foreach ([
+                        '电话' => $customer->phone,
+                        '公司' => $customer->company,
+                        '国家 / 地区' => $customer->countryName(),
+                        '账号状态' => $customer->isActive() ? '启用中' : '已停用',
+                    ] as $label => $value)
+                        <div class="flex justify-between gap-4">
+                            <dt class="shrink-0 text-slate-400">{{ $label }}</dt>
+                            <dd class="min-w-0 text-right font-semibold break-words text-slate-800">{{ $value ?: '—' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <div class="mt-4 rounded-xl border border-amber-100 bg-amber-50/60 px-4 py-3">
+                    <p class="text-[11px] font-bold text-amber-700">内部备注（只有后台能看到）</p>
+                    <p class="mt-1 text-[13px] whitespace-pre-line text-slate-700">{{ $customer->admin_note ?: '—' }}</p>
+                </div>
+            </x-admin.card>
+
             <x-admin.card title="收货地址簿">
                 <div class="space-y-3">
                     @forelse ($addresses as $address)
@@ -72,6 +115,7 @@
                     @endforelse
                 </div>
             </x-admin.card>
+            </div>
         </div>
     </div>
 </x-layouts.admin>

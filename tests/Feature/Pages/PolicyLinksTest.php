@@ -44,7 +44,7 @@ class PolicyLinksTest extends TestCase
             ->assertSee('Returns &amp; Refunds', false)
             ->assertDontSee(route('pages.show', Page::PAYMENT), false);
 
-        $this->withSession(['locale' => 'zh_CN'])->get(route('products.show', $product))->assertSee('配送说明');
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN'])->get(route('products.show', $product))->assertSee('配送说明');
     }
 
     public function test_the_checkout_links_to_policies(): void

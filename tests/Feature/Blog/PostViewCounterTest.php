@@ -94,7 +94,7 @@ class PostViewCounterTest extends TestCase
         $post = BlogPost::factory()->create(['title' => 'Counted post']);
         $post->forceFill(['view_count' => 1234])->saveQuietly();
 
-        $this->withSession(['locale' => 'zh_CN'])->get('/blog')->assertSee('阅读 1,234 次');
+        $this->enableChineseStorefront()->withSession(['locale' => 'zh_CN'])->get('/blog')->assertSee('阅读 1,234 次');
 
         $this->actingAs(Admin::factory()->create(), 'admin');
         $this->get('/admin/blog-posts')->assertSee('1,234');

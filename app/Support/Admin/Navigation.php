@@ -6,6 +6,7 @@ use App\Enums\AdminPermission;
 use App\Enums\OrderStatus;
 use App\Enums\ReviewStatus;
 use App\Models\Admin;
+use App\Models\Banner;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Brand;
@@ -13,10 +14,14 @@ use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\Coupon;
 use App\Models\MediaFile;
+use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Page;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\ProjectCase;
+use App\Models\Quote;
 use App\Models\Role;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
@@ -79,9 +84,13 @@ class Navigation
                     'label' => '订单管理', 'icon' => 'cart', 'route' => 'admin.orders.index', 'active' => 'admin.orders.*', 'can' => $can('viewAny', Order::class),
                     'badge' => fn (): int => Order::query()->where('status', OrderStatus::Paid)->count(),
                 ],
+                [
+                    'label' => '报价单', 'icon' => 'receipt', 'route' => 'admin.quotes.index', 'active' => 'admin.quotes.*', 'can' => $can('viewAny', Quote::class),
+                    'badge' => fn (): int => Quote::query()->awaitingReply()->count(),
+                ],
                 ['label' => '客户管理', 'icon' => 'users', 'route' => 'admin.customers.index', 'active' => 'admin.customers.*', 'can' => $can('viewAny', User::class)],
                 [
-                    'label' => '客户留言', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
+                    'label' => '客户留言与询盘', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
                     'badge' => fn (): int => ContactMessage::query()->unhandled()->count(),
                 ],
             ],
@@ -103,12 +112,19 @@ class Navigation
             ],
             '内容管理' => [
                 ['label' => '文件管理器', 'icon' => 'photo', 'route' => 'admin.media.index', 'active' => 'admin.media.*', 'can' => $can('viewAny', MediaFile::class)],
+                ['label' => '首页轮播图', 'icon' => 'layers', 'route' => 'admin.banners.index', 'active' => 'admin.banners.*', 'can' => $can('viewAny', Banner::class)],
+                ['label' => '工程案例', 'icon' => 'grid', 'route' => 'admin.project-cases.index', 'active' => 'admin.project-cases.*', 'can' => $can('viewAny', ProjectCase::class)],
+                ['label' => '导航菜单', 'icon' => 'list', 'route' => 'admin.menu.edit', 'active' => 'admin.menu.*', 'can' => $can('viewAny', MenuItem::class)],
                 ['label' => '页面管理', 'icon' => 'doc', 'route' => 'admin.pages.index', 'active' => 'admin.pages.*', 'can' => $can('viewAny', Page::class)],
                 ['label' => '博客文章', 'icon' => 'pencil', 'route' => 'admin.blog-posts.index', 'active' => 'admin.blog-posts.*', 'can' => $can('viewAny', BlogPost::class)],
                 ['label' => '博客分类', 'icon' => 'folder-open', 'route' => 'admin.blog-categories.index', 'active' => 'admin.blog-categories.*', 'can' => $can('viewAny', BlogCategory::class)],
             ],
+            '报表' => [
+                ['label' => '访问统计', 'icon' => 'chart', 'route' => 'admin.statistics.index', 'active' => 'admin.statistics.*', 'can' => $has(AdminPermission::StatisticsView)],
+            ],
             '系统设置' => [
                 ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::SettingsView)],
+                ['label' => '支付方式', 'icon' => 'money', 'route' => 'admin.payments.index', 'active' => 'admin.payments.*', 'can' => $can('viewAny', PaymentMethod::class)],
                 ['label' => '管理员账号', 'icon' => 'users', 'route' => 'admin.admins.index', 'active' => 'admin.admins.*', 'can' => $can('viewAny', Admin::class)],
                 ['label' => '角色与权限', 'icon' => 'shield', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'can' => $can('viewAny', Role::class)],
             ],

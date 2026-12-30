@@ -7,8 +7,10 @@ return [
     | Stripe
     |--------------------------------------------------------------------------
     |
-    | Cards, Apple Pay and Google Pay through Stripe Checkout. Enabled when
-    | the secret key is set. Use sk_test_... keys until the store goes live.
+    | Cards, Apple Pay and Google Pay through Stripe Checkout. Shown once the
+    | secret key is set. Use sk_test_... keys until the store goes live.
+    | Keys and the on/off switch can also be set in the admin (系统设置 →
+    | 支付方式, stored encrypted); those win over the values below.
     | Webhook endpoint: https://your-domain.com/webhooks/stripe
     | Events: checkout.session.completed, checkout.session.async_payment_succeeded
     |
@@ -24,7 +26,8 @@ return [
     | PayPal
     |--------------------------------------------------------------------------
     |
-    | PayPal Checkout (Orders v2 API). Enabled when both credentials are set.
+    | PayPal Checkout (Orders v2 API). Shown once both credentials are set
+    | (here or in 系统设置 → 支付方式).
     | Mode "sandbox" uses PayPal's test environment, "live" takes real money.
     |
     */
@@ -41,7 +44,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | A pretend gateway for trying the checkout without Stripe or PayPal
-    | accounts. It never works when APP_ENV=production.
+    | accounts. It never works when APP_ENV=production. Once switched in
+    | 系统设置 → 支付方式, that switch is used instead of this value.
     |
     */
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StockStatus;
 use App\Models\Concerns\HasLocalizedFields;
 use App\Models\Concerns\HasSlug;
 use App\Support\Money;
@@ -13,12 +14,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'brand_id', 'name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh',
-    'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'weight', 'images',
-    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_description', 'meta_description_zh',
+    'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'stock_status', 'lead_time', 'weight', 'images', 'image_alts',
+    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
 ])]
 class Product extends Model
 {
@@ -53,6 +55,36 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Volume prices, lowest quantity first.
+     *
+     * @return HasMany<ProductPriceTier, $this>
+     */
+    public function priceTiers(): HasMany
+    {
+        return $this->hasMany(ProductPriceTier::class)->orderBy('min_quantity');
+    }
+
+    /**
+     * Quotation bill of materials of a cabinet (power supplies, cards, cables...).
+     *
+     * @return HasMany<QuoteComponent, $this>
+     */
+    public function quoteComponents(): HasMany
+    {
+        return $this->hasMany(QuoteComponent::class)->orderBy('sort_order');
+    }
+
+    /**
+     * LED display parameters.
+     *
+     * @return HasOne<ProductSpec, $this>
+     */
+    public function spec(): HasOne
+    {
+        return $this->hasOne(ProductSpec::class);
     }
 
     /**
@@ -121,6 +153,20 @@ class Product extends Model
         }
     }
 
+    /**
+     * Alt text of the image at $index: the text set in the admin, otherwise the product name.
+     */
+    public function imageAlt(int $index = 0): string
+    {
+        $alt = trim((string) (($this->image_alts ?? [])[$index] ?? ''));
+
+        if ($alt !== '') {
+            return $alt;
+        }
+
+        return $this->localized('name').($index > 0 ? ' image '.($index + 1) : '');
+    }
+
     public function imageUrl(): ?string
     {
         $path = $this->images[0] ?? null;
@@ -168,6 +214,59 @@ class Product extends Model
     }
 
     /**
+     * Volume price (cents, before any sale) for buying $quantity units, or
+     * null when no tier applies.
+     */
+    public function tierPriceFor(int $quantity): ?int
+    {
+        return $this->priceTiers
+            ->filter(fn (ProductPriceTier $tier) => $tier->min_quantity <= $quantity)
+            ->sortByDesc('min_quantity')
+            ->first()?->price;
+    }
+
+    /**
+     * Unit price in cents for $quantity units, with the running sale applied.
+     * A variant with its own price keeps it; otherwise the volume price applies.
+     */
+    public function unitPriceFor(int $quantity, ?ProductVariant $variant = null): int
+    {
+        if ($variant && $variant->price !== null) {
+            return $this->applySale($variant->price);
+        }
+
+        return $this->applySale($this->tierPriceFor($quantity) ?? $this->price);
+    }
+
+    /**
+     * Volume price table for the product page: [from quantity, to quantity or null, unit price after sale].
+     *
+     * @return list<array{from: int, to: int|null, price: int}>
+     */
+    public function tierTable(): array
+    {
+        $tiers = $this->priceTiers->sortBy('min_quantity')->values();
+
+        if ($tiers->isEmpty()) {
+            return [];
+        }
+
+        $rows = [];
+
+        // Below the first tier the normal price applies.
+        if ($tiers[0]->min_quantity > 1) {
+            $rows[] = ['from' => 1, 'to' => $tiers[0]->min_quantity - 1, 'price' => $this->currentPrice()];
+        }
+
+        foreach ($tiers as $index => $tier) {
+            $next = $tiers[$index + 1] ?? null;
+            $rows[] = ['from' => $tier->min_quantity, 'to' => $next ? $next->min_quantity - 1 : null, 'price' => $this->applySale($tier->price)];
+        }
+
+        return $rows;
+    }
+
+    /**
      * The crossed-out "was" price, or null when the product is not discounted.
      */
     public function wasPrice(): ?int
@@ -199,9 +298,35 @@ class Product extends Model
             : $this->quantity;
     }
 
+    /**
+     * Sold from stock: quantities are checked and reduced by orders.
+     * Made-to-order products can be bought in any quantity.
+     */
+    public function tracksStock(): bool
+    {
+        return $this->stock_status !== StockStatus::MadeToOrder;
+    }
+
     public function inStock(): bool
     {
-        return $this->stock() > 0;
+        return ! $this->tracksStock() || $this->stock() > 0;
+    }
+
+    /**
+     * A variant can be chosen: made to order, or units left.
+     */
+    public function variantAvailable(ProductVariant $variant): bool
+    {
+        return ! $this->tracksStock() || $variant->quantity > 0;
+    }
+
+    public function availabilityLabel(): string
+    {
+        if (! $this->tracksStock()) {
+            return 'Made to order'.($this->lead_time ? ' · '.$this->lead_time : '');
+        }
+
+        return $this->inStock() ? 'In stock' : 'Out of stock';
     }
 
     /**
@@ -213,6 +338,7 @@ class Product extends Model
     {
         return [
             'images' => 'array',
+            'image_alts' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
             'price' => 'integer',
@@ -221,6 +347,7 @@ class Product extends Model
             'sale_starts_at' => 'datetime',
             'sale_ends_at' => 'datetime',
             'quantity' => 'integer',
+            'stock_status' => StockStatus::class,
             'weight' => 'integer',
             'rating_avg' => 'float',
             'rating_count' => 'integer',

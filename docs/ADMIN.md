@@ -39,7 +39,9 @@
   - 文件管理器 `media`：`upload` 上传；`update` 是重命名、移动和文件夹
   - 管理员账号 `admins`：`reset_2fa` 重置别人的两步验证
   - 博客文章 `blog_posts`、博客分类 `blog_categories`：只有增删改查
-  - 客户留言 `contact_messages`：查看、编辑（标记已处理 / 未处理）、删除；留言只由前台联系表单创建，没有新增
+  - 客户留言与询盘 `contact_messages`：查看、编辑（标记已处理 / 未处理）、删除、`export` 导出 CSV；留言只由前台表单创建，没有新增
+  - 报价单 `quotes`：查看、编辑（状态、内部备注）、删除、`export` 导出 CSV；报价单只由前台报价器生成，没有新增
+  - 首页轮播图 `banners`、工程案例 `project_cases`：只有增删改查
 - 有任何一项权限时自动带上同一模块的「查看」（`AdminPermission::normalize()`，保存角色时调用）。
 - 角色存在 `admin_roles`，`permissions` 是 JSON 数组。`is_system` 的超级管理员角色固定拥有全部权限，策略禁止修改和删除。`RolePreset` 只用来写入预设角色和在测试里取角色。
 - 策略继承 `PermissionPolicy`，只需实现 `module()`：`viewAny`/`view` → view，`create` → create，`update`（含列表开关）→ update，`delete`/`deleteAny`（含批量删除）→ delete。特殊操作写成策略里的方法，例如 `OrderPolicy::refund()`。
@@ -69,7 +71,7 @@
 2. 新建 `app/Policies/XxxPolicy.php` 继承 `PermissionPolicy`。
 3. 控制器每个动作先 `authorize()`；FormRequest 的 `authorize()` 检查 create / update。
 4. `routes/admin.php` 加路由，`Navigation` 加菜单项（`$can('viewAny', Xxx::class)`）。
-5. 需要的话在 `RolePreset::permissions()` 里给预设角色加上（只影响新安装；已有站点由超级管理员在后台勾选）。
+5. 需要的话在 `RolePreset::permissions()` 里给预设角色加上（只影响新安装）。运营经理默认拥有除系统设置以外的全部权限；已有站点要写一个数据迁移把新权限加给 `manager` 角色，例如 `2027_01_08_000010_grant_led_permissions_to_manager_role.php`，并写对应的迁移测试。
 6. `tests/Feature/Admin/RolesTest.php` 的 `pages()` 加页面。
 
 权限表（`x-admin.permission-matrix`）和角色卡片会自动显示新模块。
@@ -89,6 +91,80 @@
 - 浏览量：`App\Services\Blog\PostViewCounter`。同一 IP + User-Agent 24 小时内只计一次（`Cache::add`），爬虫、空 User-Agent 和已登录的后台管理员不计；用 `increment` 直接改库，不改 `updated_at`。
 - 相关商品存在 `blog_post_product`（带 `sort_order`），最多 `BlogPost::MAX_PRODUCTS` 个，前台只显示上架的商品。
 - 首页「最新文章」显示 3 篇；sitemap 包含 `/blog`、启用的分类和已发布的文章。
+
+## 前台语言开关
+
+- `.env` 的 `STOREFRONT_LOCALES`（`config('shop.storefront_locales')`）：`en` 只显示英文（默认，前台没有语言下拉框）；`en,zh_CN` 恢复中英文切换。
+- 判断用 `App\Support\Locales`：`storefront()`、`isEnabled()`、`switchable()`、`chineseEnabled()`。`SetStorefrontLocale` 和 `LocaleController` 只接受已开启的语言。
+- `*_zh` 字段和 `HasLocalizedFields::localized()` 保留。中文没开启时，后台表单的中文输入框隐藏但仍然提交，已保存的中文内容不会被清空：网格里的字段包在 `<x-admin.zh>` 里；中英文标签页的表单在 `$zh = Locales::chineseEnabled()` 为假时隐藏标签栏、默认显示 English。新表单照这两种写法做。
+- 测试默认只有英文；需要中文时调用 `$this->enableChineseStorefront()`。
+
+## LED 参数、库存状态、阶梯价
+
+- `product_specs`（`ProductSpec`，与商品一对一）：点间距、灯珠、封装（SMD/GOB/COB）、室内外、模组和箱体尺寸（毫米）、箱体重量、功耗（W/㎡）、亮度、刷新率、防护等级、维护方式，`extra` 是附加参数 `[{label, value}]`，`note` 是参数备注。`ProductSpec::rules()` / `attributesFrom()` 供商品表单、批量设置和 CSV 共用。`rows()` 按 PDF 报价单的顺序输出前台参数表（含自动计算的模组/箱体分辨率、每箱模组数）。点间距和箱体宽高都有值（`isCabinet()`）的商品才出现在在线报价器里。
+- `products.stock_status`（`StockStatus`）：`made_to_order` 不检查也不扣库存（`Product::tracksStock()`），下单时 `order_items.stock_reserved = false`，取消订单不回补。每行最多购买数量是 `config('shop.max_line_quantity')`（`SHOP_MAX_LINE_QUANTITY`，默认 9999）。
+- `product_price_tiers`：`Product::unitPriceFor($qty, $variant)`；规格有单独价格时不用阶梯价，限时折扣在阶梯价上再打折。购物车、结算、订单快照都通过 `CartItem::unitPrice()` 走这里；`CheckoutService::lockedItems()` 预加载 `priceTiers`。
+- 分类页和搜索页的参数筛选：`Storefront\Concerns\FiltersProducts`（`?pitch[]=2.6&encapsulation[]=GOB&environment[]=indoor`），可选值取当前列表里实际存在的值；canonical 不带筛选参数。
+- 商品列表勾选后「批量设置」：`ProductController::bulkUpdate()`，只改勾选的项目（库存状态、交期、上下架、点间距、箱体宽高、封装、环境、阶梯价），错误包 `bulk`。
+- `LedCatalogSeeder` 建 LED 分类树，`DemoLedSeeder` 建参考 PDF 里的 P4.81 箱体、两款箱体、配件、配套清单和报价条款示例，并调用 `DemoLedContentSeeder`（轮播图、工程案例和生成的占位图片）。
+
+## 在线报价
+
+- 配套清单 `quote_components`（`QuoteComponent`）挂在箱体商品上。数量规则 `QuantityRule`：`per_cabinets`（ceil(箱体数 / N)）、`per_screen`（固定 N）、`per_pixels`（ceil(总像素 / N)，用于网线）、`optional`（不计数量）。计价 `PriceMode`：`included`（含在箱体价格里，报价单显示 0.00）、`charged`（按关联配件商品的价格和阶梯价收费，可整单加入购物车）、`optional`。关联配件在表单里填 SKU。
+- 计算：`App\Services\Quote\QuoteCalculator` 返回 `ScreenQuote`（summary + items + total，单位毫米和分）。列数 = round(屏宽 / 箱宽)，店铺设置 `quote_rounding = up` 时向上取整，最少 1、最多 `MAX_SIDE_CABINETS`。分辨率 = 列数 × round(箱宽 / 点间距)。关联配件下架时该行改为「Price on request」。
+- 前台：`/quote` 计算器（Alpine `quoteCalculator` 调 `POST /quote/calculate`，返回服务端渲染的结果表 `storefront/quote/partials/result.blade.php`），「Generate quotation」`POST /quote` 保存 `quotes`（summary/items 是快照，含参数表和图片路径），跳转到 `/quotes/{token}`。报价单页可下载 PDF、整单加入购物车（按当天价格）、提交询盘（`QuoteInquiryRequest`，防垃圾规则同联系表单，邮件 `QuoteInquiryReceived`）。会员中心 Quotations 列出自己的报价单。
+- PDF：`App\Services\Quote\QuotePdf`（barryvdh/laravel-dompdf，DejaVu Serif Condensed，不加载远程资源），视图 `pdf/quote.blade.php`。页码和 45° 水印在 `page_script` 里画。Logo、标语、价格条款、付款条款、交期、质保、银行信息（每行「名称: 内容」）来自店铺设置「在线报价单」。
+- 后台：`Admin\QuoteController`（列表按状态分标签、搜索、详情、改状态和备注、PDF、CSV 导出、删除），菜单角标是「新询盘」数量。
+
+## 询盘、客服、轮播图、工程案例、SEO
+
+- `contact_messages.source`：`contact` 联系页、`product` 商品页「Send an inquiry」（带 `product_id`，错误包 `inquiry`）、`widget` 悬浮客服的邮件表单（错误包 `widget`）。都提交到 `contact.store`，`ContactRequest::source()` / `anchor()` 决定回跳位置。后台可按来源筛选、导出 CSV（`contact_messages.export`）。
+- 悬浮客服：`components/service-widget.blade.php` + `resources/js/storefront/service-widget.js`，配置读 `App\Support\CustomerService`。只接受号码和账号 ID，不接受嵌入代码。Tawk.to / Crisp 脚本在访客第一次点「Live chat」时才加载，并隐藏服务商自带的气泡。
+- 轮播图：`Banner`（`showing()` 只取启用且在时间段内的），首页 `storefront/partials/banner-carousel.blade.php`，没有轮播图时显示默认横幅。链接只接受站内路径或 http(s) 网址。
+- 工程案例：`ProjectCase`（图集 `images` + `image_alts`，相关商品 `project_case_product`），前台 `/projects`（按应用场景筛选）、`/projects/{slug}`，首页显示「首页推荐」的 3 个，sitemap 包含案例。
+- SEO：商品、分类、页面、博客文章、工程案例都有 `meta_title` / `meta_keywords` / `meta_description`（及 `_zh`）；首页 TDK 在店铺设置。布局 `x-layouts.storefront` 的 `keywords` 输出 `<meta name="keywords">`，`fullTitle` 时标题不加店名后缀。商品图片 Alt 存在 `products.image_alts`（与 `images` 按位置对应），图片选择器传 `alt-name` 时显示 Alt 输入框，前台 `Product::imageAlt()` 没填时用商品名。面包屑组件同时输出 BreadcrumbList 结构化数据，首页输出 Organization。
+
+## 店铺设置标签、前台布局、导航菜单
+
+- 店铺设置的所有标签是同一个表单（`StoreSettingsRequest::TABS` / `TAB_FIELDS`），只保存提交了的字段。隐藏字段 `_tab` 决定保存后回到的标签（`?tab=`），校验出错时自动打开出错字段所在的标签。复选框组（`display_currencies[]`、`home_sections[]`）带一个空值哨兵，全部取消也能保存。开关存 `'1'` / `'0'`，标题分隔符存键名（`SiteLayout::SEPARATORS`）。
+- 前台读取这些设置统一走 `App\Support\SiteLayout`（Logo、Favicon、标题、noindex、验证码、页脚、首页横幅和卖点、首页栏目、产品中心首屏）。`home_features` 存 JSON；从没保存过时显示内置的四张卡片（可翻译）。「禁止搜索引擎收录」打开时所有页面加 noindex，`robots.txt` 变成 `Disallow: /`。
+- 邮件与安全：`App\Support\Admin\MailDiagnostics` 只读显示 `.env` 的发信配置（不输出密码），测试邮件 `POST store-settings/test-mail`（每分钟 5 次）同步发送 `App\Mail\TestMail`，失败原因用 `MailDiagnostics::safeMessage()` 去掉密码后显示。
+- 产品中心 `/products`（`products.index`，`ProductCatalogController`）：全部在售商品，复用分类页的 LED 参数筛选和排序，已加入 sitemap。
+- 导航菜单：表 `menu_items`（`parent_id` 自关联，`type` = route / category / page / product / project / link / group，`target_id` 不加外键）。`App\Support\MainMenu::tree()` 生成菜单并按语言缓存（`storefront.main-menu.{locale}`），菜单项、分类、页面、商品、案例保存或删除时 `MainMenu::flush()`。目标被删除、停用、下架时自动隐藏，`tree(includeHidden: true)` 给后台预览并带隐藏原因。`group` 类型展开成多个同级项：`categories` 全部顶级分类（含子分类）、`header_pages` 勾选了顶部导航的页面。最多三级（`MenuItem::MAX_DEPTH`），表为空时使用 `MainMenu::defaultRows()`。
+- 分类大菜单：`menu_items.dropdown`（`list` 普通下拉 / `mega` 分类大菜单，只对一级菜单生效，节点里非一级一律为 `list`）。内置页面 Products 的 `auto_children` 表示自动显示全部商品分类：二级是启用的顶级分类，三级是它们的子分类，排在手动添加的子项后面。默认菜单是 Products（自动分类 + 大菜单）、Projects、Get a Quote、Blog、顶部导航页面；迁移 `2027_01_10_000000` 把旧的一级「全部顶级分类」自动组转换成这种形式（菜单改过时只加列）。前台面板 `storefront/partials/mega-menu.blade.php` + `resources/js/storefront/mega-menu.js`（悬停或聚焦左侧项切换右侧子分类，服务端渲染，没有 JS 时显示第一项或当前分类）。手机端仍是 `#mobile-menu` 折叠菜单。
+- 菜单编辑器：`Admin\MenuController` + `resources/js/admin/components/menu-editor.js`（视图 `admin/menu/edit.blade.php`、`partials/drawer.blade.php` 侧边编辑面板、`partials/add-dialog.blade.php` 分步添加弹窗）。内部是扁平列表 + depth，界面画成树：拖动（行的上 30% 放前面、下 30% 放后面、中间变成子菜单；超过三级、拖进自己下面、放进自动组时不显示放置提示）、「⋯」菜单里的上移/下移/改层级/移到…、右侧实时预览（用未保存的状态和 `options.categoryTree` 展开自动分类）、与上次保存的快照比较得出「有未保存的修改」、撤销修改和离开页面提醒。服务器校验错误按 `items.N.字段` 挂到对应行，`old('items')` 回填未保存的列表。提交按显示顺序的扁平列表（每项带 `depth` 0–2），`MenuRequest` 检查层级（不能跳级、自动组不能有子项）、目标是否存在、网址只能是站内路径或 http(s)，控制器在事务里整体替换并按层级还原 `parent_id`。权限 `menus.view` / `menus.update`（`MenuItemPolicy`），迁移 `2027_01_09_000001` 给已有站点的运营经理补上。
+
+## 支付方式设置
+
+- 表 `payment_methods`（`code` 主键：stripe / paypal / bank_transfer / fake；`is_enabled`、`mode`、`credentials`、`options`、`updated_by`），模型 `PaymentMethod`，`credentials` 是 `encrypted:array`（APP_KEY）。
+- `App\Payments\PaymentSettings`（单例）在 `AppServiceProvider::boot()` 里 `apply()`：后台保存的密钥和 PayPal 模式写进 `config('payments.*')`，网关照旧读 config；清除后回到启动时记下的 `.env` 值。只缓存数据库原始行（密文，缓存键 `payment-methods`），解密失败（换了 APP_KEY）按未填写处理并在后台提示。没有记录时：Stripe/PayPal 按 `.env`（填了密钥就显示），测试支付按 `PAYMENT_FAKE_ENABLED`，银行转账关闭。
+- 网关接口 `PaymentGateway` 多了 `description()` 和 `isConfigured()`；`isAvailable() = isConfigured() && PaymentSettings::isEnabled()`。`PaymentGatewayManager::available()` 决定结账页和订单付款页，`all()` 给后台。Stripe 返回页和 Webhook 直接注入网关类，关掉开关不影响已发起的付款。
+- 后台 `Admin\PaymentMethodController` + `PaymentMethodRequest`：字段在 `{code}[...]` 下（同页多个表单互不干扰），密钥留空不修改，`{code}[clear][]` 清除，改密钥要 `current_password:admin`；这些字段在 `bootstrap/app.php` 的 `dontFlash` 里，校验失败也不进会话。权限 `payments.view` / `payments.update`（`PaymentMethodPolicy`），运营经理没有。
+- `App\Payments\PaymentTester`：测试连接（Stripe `GET /v1/account`；PayPal 不走缓存重新申请令牌，`PayPalGateway::requestAccessToken()` 会把错误包成 `PaymentException`）；测试付款（Stripe `createTestSession()`，`metadata.admin_test=1`；PayPal `createTestOrder()` + `captureOrder()`，`custom_id=admin-test`），只在 sk_test_/rk_test_ 或沙箱模式下可用。引用号存在会话里，返回时核对；不写 orders、payments。结果放在闪存 `payment_test.{code}`，错误信息用 `safeMessage()` 去掉密钥。
+- Stripe Webhook 签名有效时记录 `Cache::forever(PaymentSettings::STRIPE_WEBHOOK_KEY)`，后台显示「最近收到」；`metadata.admin_test` 的事件直接返回 OK。
+- 银行转账 `BankTransferGateway`：银行信息 = `StoreSettings::bankInfo()`（店铺设置 → 报价单）；`start()` 把 `expires_at` 设为 N 天后（`options.days`，1–60），发 `BankTransferInstructions`（顾客，英文）和 `BankTransferOrderAlert`（新订单通知邮箱，中文），一小时内重复选择不重发，返回订单页。订单页 `orders/show` 显示银行信息块，仍可改用在线支付。过期由 `orders:expire-unpaid` 取消并释放库存。
+- 确认收款：`Order::awaitsManualPayment()`（Pending + 未付款 + bank_transfer），`OrderService::confirmManualPayment()` 调 `markPaid()`（新增可选参数 `$admin`、`$note`，写进订单历史），权限 `orders.confirm_payment`（`OrderPolicy::confirmPayment`），路由 `admin.orders.confirm-payment`。
+
+## 客户账号（后台创建、编辑、停用）
+
+- `users` 新增 `phone`、`company`、`country_code`、`admin_note`、`is_active`、`invited_at`。可批量填写的只有 phone/company/country_code；`admin_note`、`is_active`、`invited_at` 只在后台用 `forceFill` 改，`admin_note` 在 `#[Hidden]` 里。
+- 权限 `customers.create`、`customers.update`（编辑和停用，`UserPolicy` 继承 `PermissionPolicy`）。`Admin\CustomerController` create/store/edit/update/invite + `CustomerRequest`（创建时 `password_mode` = invite / password）。
+- 邀请：密码 broker `invites`（`config/auth.php`，表 `customer_invitation_tokens`，7 天），`App\Services\CustomerInvitations::send()` 生成令牌、设 `invited_at`、发 `CustomerInvitation` 通知（同步发送，失败时后台提示）。前台 `Auth\AccountSetupController`（`account.setup` / `account.setup.store`，guest）：设置密码、确认邮箱、清空 `invited_at`、登录。
+- 初始密码：`email_verified_at = now()`，可选 `CustomerAccountCreated` 通知（不含密码）。编辑时改邮箱会清空确认时间并发确认邮件（邀请待接受的重新发邀请）。
+- 停用：`LoginRequest::authenticate()` 用 `attemptWhen` 检查 `isActive()`（密码正确才提示「已停用」）；中间件 `EnsureCustomerIsActive`（web 组，后台路由跳过）退出已登录的停用账号；停用时轮换 `remember_token`。
+- 迁移 `2027_01_11_000002` 给已有站点的运营经理补上 `orders.confirm_payment`、`customers.create`、`customers.update`。
+
+## 访问统计（报表 → 访问统计）
+
+- 表：`stat_events`（每次浏览/操作一行，`day` 是统计时区的日期，保留 90 天）、`stat_online_visitors`（访客最后动作，判断在线和新的一次访问）、`stat_daily`（按天汇总，一直保留；`metric` / `dimension` / `key` → `count`、`visitors`，`key` 在 MySQL 上是 `utf8mb4_bin`）。只用 COUNT / COUNT(DISTINCT) 和存好的 `day` 列，MySQL 和 SQLite 都能跑。
+- 访客编号 `App\Support\Stats\VisitorId`：`sha256(HMAC(日期, APP_KEY) | IP | User-Agent)` 前 32 位，每天更换，不存 IP、不设 Cookie。统计时区 `config('shop.stats_timezone')`（`SHOP_STATS_TIMEZONE`，默认 Asia/Shanghai），`app.timezone` 不变。
+- 记录：中间件 `RecordVisit`（web 组）在 `terminate()` 里调用 `StatsRecorder::flush()`，响应发出以后才写数据库，出错只 `report()`。自动记录成功的 GET HTML 页面（不含后台、AJAX、sitemap、robots、webhooks、payments），按路由分类型：product_view、category_view、post_view、project_view、search（`stats.results` 由 SearchController 设置）、quote_open，其余 page_view。控制器用 `StatsRecorder::record($request, 'quote_pdf', [...])` 记录操作（排进原始请求的 attributes，表单请求也一样），`once: true` 表示每人每天一次（quote_calculate）。带 token 的路由（报价单、订单、重置密码）只记 `/quotes/{quote}` 这种模板路径。
+- 不计：`BotDetector`（和 `PostViewCounter` 共用）、预加载请求头（Purpose / Sec-Purpose / X-Moz / X-Purpose）、已登录的后台管理员。
+- 访问：30 分钟没有动作，或从另一个外部来源进入（`TrafficSource`：utm → campaign，搜索引擎、社交媒体、其他网站，没有 Referer → direct），算新的一次；第一条记录 `is_entry = true`，来源记在这次访问的每一条上。前台 `stats-ping.js` 在页面可见时每分钟 POST `stats.ping`（最多 30 分钟，只更新在线时间）。限流用命名限流器 `stats-ping`、`stats-geoip`（普通 `throttle:x,y` 按 IP 共用一个计数）。
+- 汇总：`StatsAggregator::forDay()` 生成一天的汇总行，`stats:rollup {--days=3}`（每天 00:20 统计时区）写入并加 `rollup` 标记行，会补上漏掉的日子；`stats:prune`（每小时）删除 90 天前且已汇总的明细和 1 小时前的在线记录。`StatsReport` 合并已汇总的天和还没汇总的天（实时计算，缓存 60 秒）；`StatsPeriod` 负责日期范围、分组（天/周一开始的周/月）和上一期；`StatisticsPage` 组装各标签和 CSV。
+- 国家：`GeoIp` 接口，`MaxMindGeoIp` 用自带的 `MaxMindReader`（MaxMind DB 格式 2.x 的精简读取器，按需读文件，限制嵌套深度和数据量）读 `storage/app/geoip/GeoLite2-Country.mmdb`；数据库生成超过 35 天提醒，超过 45 天停用（GeoLite2 许可要求新版本发布 30 天内更新）。`GeoIpUpdater` 先 HEAD 看 Last-Modified（不占 MaxMind 每天 30 次的下载额度），有新版本才下载 tar.gz、解包、校验后替换；`stats:update-geoip {--force}` 每天 03:30。账号在 `StatisticsSettings`（settings 表，许可证密钥 `Crypt` 加密，不缓存）。测试用 `tests/Support/MmdbWriter` 生成 .mmdb。
+- 权限：`statistics.view`、`statistics.export`（运营经理有，迁移 `2027_01_12_000001` 给已有站点补上）；「设置」标签查看要 `settings.view`，修改要 `settings.update`。
+- 演示数据：`php artisan db:seed --class=Database\\Seeders\\DemoStatsSeeder`（最近 60 天，已有统计时会先询问，生产环境不运行）。
 
 ## 查阅迁移前的 Filament 代码
 

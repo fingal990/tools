@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\StockStatus;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -43,5 +44,13 @@ class ProductFactory extends Factory
     public function outOfStock(): static
     {
         return $this->state(fn (array $attributes) => ['quantity' => 0]);
+    }
+
+    /**
+     * Not sold from stock: any quantity can be ordered.
+     */
+    public function madeToOrder(): static
+    {
+        return $this->state(fn (array $attributes) => ['stock_status' => StockStatus::MadeToOrder, 'quantity' => 0]);
     }
 }

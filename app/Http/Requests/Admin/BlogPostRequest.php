@@ -38,6 +38,10 @@ class BlogPostRequest extends FormRequest
             'excerpt_zh' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string', 'max:500000'],
             'content_zh' => ['nullable', 'string', 'max:500000'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_title_zh' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
+            'meta_keywords_zh' => ['nullable', 'string', 'max:500'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_description_zh' => ['nullable', 'string', 'max:500'],
             'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(BlogPost::class)->ignore($post instanceof BlogPost ? $post->id : null)],
@@ -102,7 +106,7 @@ class BlogPostRequest extends FormRequest
      */
     public function postData(): array
     {
-        $text = $this->safe()->only(['title', 'title_zh', 'excerpt', 'excerpt_zh', 'content', 'content_zh', 'meta_description', 'meta_description_zh', 'slug', 'cover_image']);
+        $text = $this->safe()->only(['title', 'title_zh', 'excerpt', 'excerpt_zh', 'content', 'content_zh', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh', 'slug', 'cover_image']);
 
         return [
             ...array_map(fn ($value) => is_string($value) && trim($value) === '' ? null : $value, $text),

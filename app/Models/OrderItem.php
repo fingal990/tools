@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['order_id', 'product_id', 'product_variant_id', 'name', 'variant_name', 'sku', 'unit_price', 'quantity', 'line_total'])]
+#[Fillable(['order_id', 'product_id', 'product_variant_id', 'name', 'variant_name', 'sku', 'unit_price', 'quantity', 'line_total', 'stock_reserved'])]
 class OrderItem extends Model
 {
     /**
@@ -36,6 +36,7 @@ class OrderItem extends Model
             'unit_price' => 'integer',
             'quantity' => 'integer',
             'line_total' => 'integer',
+            'stock_reserved' => 'boolean',
         ];
     }
 }

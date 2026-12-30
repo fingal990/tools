@@ -9,7 +9,8 @@
 --}}
 @props(['name', 'rows' => [], 'blank' => [], 'addLabel' => '添加一行', 'min' => 0, 'max' => null, 'title' => null, 'empty' => '还没有内容，点击下方按钮添加。'])
 @php
-    $repeaterErrors = collect($errors->getMessages())->filter(fn ($messages, $key) => str_starts_with($key, $name.'.'))->all();
+    $errorPrefix = trim(str_replace(['[', ']'], ['.', ''], $name), '.');
+    $repeaterErrors = collect($errors->getMessages())->filter(fn ($messages, $key) => str_starts_with($key, $errorPrefix.'.'))->all();
 @endphp
 <div x-data="adminRepeater({ name: @js($name), rows: @js(array_values($rows)), blank: @js((object) $blank), errors: @js((object) $repeaterErrors), min: @js($min), max: @js($max) })" {{ $attributes }}>
     <div class="space-y-3" x-ref="list">
@@ -47,7 +48,7 @@
             class="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 px-4 py-3 text-xs font-bold text-slate-500 transition hover:border-sky-300 hover:bg-sky-50/50 hover:text-sky-700">
         <x-admin.icon name="plus" class="h-4 w-4" stroke="2" /> {{ $addLabel }}
     </button>
-    @error($name)
+    @error($errorPrefix)
         <p class="adm-error">{{ $message }}</p>
     @enderror
 </div>
