@@ -136,7 +136,7 @@ class ProductSetupTest extends TestCase
         $this->get("/admin/products/{$product->id}/setup/1")->assertOk()
             ->assertViewHas('templates', fn (array $t) => collect($t)->firstWhere('id', $this->accessory->id)['clears'] === ['LED 核心参数（点间距、箱体尺寸等）']);
 
-        $this->put("/admin/products/{$product->id}/setup/1", ['name' => 'Module', 'spec_template_id' => $this->accessory->id])
+        $this->put("/admin/products/{$product->id}/setup/1", ['name' => 'Module', 'sku' => $product->sku, 'spec_template_id' => $this->accessory->id])
             ->assertRedirect("/admin/products/{$product->id}/setup/2");
 
         $product->refresh();
@@ -153,7 +153,7 @@ class ProductSetupTest extends TestCase
         $this->get("/admin/products/{$product->id}/edit")->assertOk()->assertSee('新建向导还没完成');
         $this->get("/admin/products/{$product->id}/setup/3")->assertOk();
 
-        $this->put("/admin/products/{$product->id}", ['_sections' => ['basic', 'pricing', 'status'], 'name' => 'Draft cabinet', 'price' => '10'])->assertSessionHasNoErrors();
+        $this->put("/admin/products/{$product->id}", ['_sections' => ['basic', 'pricing', 'status'], 'name' => 'Draft cabinet', 'sku' => 'DRAFT-1', 'price' => '10'])->assertSessionHasNoErrors();
         $this->assertNull($product->fresh()->setup_step);
     }
 
@@ -169,7 +169,7 @@ class ProductSetupTest extends TestCase
 
         // 只有新增权限：可以开始向导，但之后的步骤要编辑权限
         $this->actingAs(Admin::factory()->withPermissions([AdminPermission::ProductsCreate])->create(), 'admin');
-        $this->post('/admin/products/setup', ['name' => 'New', 'spec_template_id' => $this->cabinet->id])->assertRedirect('/admin/products');
+        $this->post('/admin/products/setup', ['name' => 'New', 'sku' => 'NEW-1', 'spec_template_id' => $this->cabinet->id])->assertRedirect('/admin/products');
         $this->assertSame(2, Product::query()->where('name', 'New')->value('setup_step'));
         $this->get("/admin/products/{$product->id}/setup/2")->assertForbidden();
     }

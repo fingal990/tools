@@ -47,6 +47,7 @@ class ProductTemplateTest extends TestCase
         return [
             '_sections' => $sections,
             'name' => $product->name,
+            'sku' => $product->sku,
             'price' => '10.00',
             'quantity' => 0,
             'is_active' => '1',

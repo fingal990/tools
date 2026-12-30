@@ -65,7 +65,7 @@ class SeoFieldsTest extends TestCase
         $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
         $this->post('/admin/products', [
-            'name' => 'P2.6 Cabinet', 'price' => '300', 'is_active' => '1',
+            'name' => 'P2.6 Cabinet', 'sku' => 'P2.6-CAB', 'price' => '300', 'is_active' => '1',
             'images' => ['products/a.jpg', 'products/b.jpg'], 'image_alts' => ['', 'Rear view of the P2.6 cabinet'],
             'meta_keywords' => 'p2.6 led cabinet',
         ])->assertSessionHasNoErrors();
@@ -81,7 +81,7 @@ class SeoFieldsTest extends TestCase
             ->assertSee('alt="Rear view of the P2.6 cabinet"', false);
 
         // Without any alt text the column stays empty.
-        $this->put("/admin/products/{$product->id}", ['name' => 'P2.6 Cabinet', 'price' => '300', 'images' => ['products/a.jpg'], 'image_alts' => ['']]);
+        $this->put("/admin/products/{$product->id}", ['name' => 'P2.6 Cabinet', 'sku' => 'P2.6-CAB', 'price' => '300', 'images' => ['products/a.jpg'], 'image_alts' => ['']]);
         $this->assertNull($product->fresh()->image_alts);
     }
 }

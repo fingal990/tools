@@ -25,6 +25,7 @@
     </div>
     <div class="grid gap-5 border-t border-slate-100 p-6 sm:grid-cols-2">
         <x-admin.input name="slug" label="URL 别名" :value="$product->slug" maxlength="255" hint="商品链接地址；留空时根据英文名称自动生成。" class="font-mono" />
-        <x-admin.input name="sku" label="SKU 编号" :value="$product->sku" maxlength="64" class="font-mono" />
+        <x-admin.input name="sku" label="SKU 编号" :value="$product->sku" required maxlength="64" class="font-mono" pattern="[A-Za-z0-9._/\-]+" placeholder="ISR-P3.91-500x500"
+                       hint="商品的唯一编号，必填。只能用英文字母、数字和 - _ . /，不能有空格。" />
     </div>
 </x-admin.card>

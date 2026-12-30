@@ -127,7 +127,9 @@
 - 第一步 `POST products/setup` 创建未上架商品（价格 0），之后 `GET/PUT products/{id}/setup/{step}`。`products.setup_step` 是还没完成的下一步（只增不减），null 表示完成；到过的步骤才能打开（`ProductSetup::reachable()`）。表单按钮的 `_go`：`prev` 上一步、`edit` 完整编辑页、数字 = 那一步，默认下一步；每个按钮都先保存当前步骤。第一步换模板走 `ProductTemplateSwitcher`，前端确认会清除的数据（`resources/js/admin/components/product-setup.js`）。
 - 只有新增权限、没有编辑权限的管理员创建后回到商品列表；在完整编辑页保存（带 `status` 区块）后 `setup_step` 清空。商品列表对未完成的商品显示「未完成 · 第 N 步」和「继续填写」。
 - 保存逻辑在 `App\Services\Catalog\ProductFormSaver`（完整编辑页和向导共用），表单区块需要的数据在 `App\Support\Admin\ProductFormData::for()`。
-- 复制：`POST products/{id}/duplicate`（要原商品的查看权限和新增权限），`App\Services\Catalog\ProductDuplicator` 复制字段、分类、模板、LED 参数、模板参数值、阶梯价、规格（规格 SKU 清空）和报价配套（保留关联的配件商品）；名称加「(Copy)」/「（副本）」，slug 重新生成，SKU 清空，未上架、不精选、没有评分。
+- 复制：`POST products/{id}/duplicate`（要原商品的查看权限和新增权限），`App\Services\Catalog\ProductDuplicator` 复制字段、分类、模板、LED 参数、模板参数值、阶梯价、规格（规格 SKU 清空）和报价配套（保留关联的配件商品）；名称加「(Copy)」/「（副本）」，slug 重新生成，SKU 用 `Product::copySku()` 生成「原 SKU-COPY」（已存在时 -COPY-2…，超长时截短原 SKU；原商品没有 SKU 时留空），未上架、不精选、没有评分。
+- SKU：`ProductRequest` 的 basic 区块里必填（数据库列仍可为空，兼容以前没填的商品），先去掉首尾空格，格式 `Product::SKU_PATTERN`（字母、数字和 `- _ . /`，最长 `SKU_MAX` 64），唯一性用 `Product::skuTaken()` 按 `lower(sku)` 比较（不区分大小写）。规格 SKU 可选，填了也按同样的格式。CSV 导入商品和规格的 `sku` 列同样检查格式。没 SKU 的商品：`Product::missingSku()` / `scopeMissingSku()`，编辑页顶部提示，列表的「缺少 SKU」标签页（只在有这样的商品时显示）。
+- 商品列表：SKU 单独一列（`sort=sku`，搜索词在 SKU 里出现时用 `<mark>` 高亮），复制按钮用 Alpine 魔法属性 `$copy(文本, 提示)`（`resources/js/admin/components/copy.js`，Clipboard API 失败时用 `execCommand` 兜底）；`x-admin.table` 的 `compact` 缩小单元格左右留白，让 8 列在 1440 宽的屏幕上不用横向滚动。
 
 ## 分类树
 

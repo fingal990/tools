@@ -45,22 +45,35 @@ class ProductController extends AdminController
             'featured' => ['首页精选', fn (Builder $q) => $q->where('is_featured', true)],
             'low_stock' => ['低库存', fn (Builder $q) => self::lowStock($q, $threshold)],
             'inactive' => ['已下架', fn (Builder $q) => $q->where('is_active', false)],
+            'missing_sku' => ['缺少 SKU', fn (Builder $q) => $q->missingSku()],
         ];
         $tab = array_key_exists((string) $request->query('tab'), $tabs) ? (string) $request->query('tab') : 'all';
 
-        $query = Product::query()->with(['brand', 'variants']);
+        $query = Product::query()->with([
+            'brand:id,name',
+            'variants',
+            'categories' => fn ($q) => $q->orderBy('sort_order')->orderBy('name')->select(['categories.id', 'name', 'name_zh']),
+            'specTemplate:id,name',
+        ]);
         $tabs[$tab][1]($query);
 
         $list = ListQuery::for($query, $request)
             ->search(['name', 'name_zh', 'sku'])
             ->filter('brand', fn (Builder $q, mixed $v) => $q->where('brand_id', (int) $v))
             ->filter('category', fn (Builder $q, mixed $v) => $q->whereHas('categories', fn ($c) => $c->whereKey((int) $v)))
-            ->sorts(['updated' => 'updated_at', 'name' => 'name', 'price' => 'price', 'stock' => 'quantity'], default: 'updated', defaultDirection: 'desc');
+            ->sorts(['updated' => 'updated_at', 'sku' => 'sku', 'name' => 'name', 'price' => 'price', 'stock' => 'quantity'], default: 'updated', defaultDirection: 'desc');
+        $counts = collect($tabs)->map(fn (array $t) => [$t[0], $t[1](Product::query())->count()]);
+
+        // 「缺少 SKU」只在有这样的商品（或正在看这个标签）时显示
+        if ($counts['missing_sku'][1] === 0 && $tab !== 'missing_sku') {
+            $counts->forget('missing_sku');
+        }
 
         return view('admin.products.index', [
             'products' => $list->paginate(),
             'sort' => [$list->sortKey(), $list->sortDirection()],
-            'tabs' => collect($tabs)->map(fn (array $t) => [$t[0], $t[1](Product::query())->count()])->all(),
+            'tabs' => $counts->all(),
+            'search' => trim((string) $request->query('q', '')),
             'threshold' => $threshold,
             'stats' => [
                 'total' => Product::query()->count(),
@@ -101,7 +114,7 @@ class ProductController extends AdminController
     }
 
     /**
-     * 复制商品：新商品未上架，名称加 (Copy)，SKU 清空，跳到它的编辑页。
+     * 复制商品：新商品未上架，名称加 (Copy)，SKU 设为「原 SKU-COPY」，跳到它的编辑页。
      */
     public function duplicate(Product $product, ProductDuplicator $duplicator): RedirectResponse
     {
@@ -110,8 +123,9 @@ class ProductController extends AdminController
 
         $copy = $duplicator->duplicate($product);
 
-        return redirect()->route('admin.products.edit', $copy)
-            ->with('success', "已复制「{$product->name}」。新商品未上架，SKU 已清空，修改后再上架。");
+        return redirect()->route('admin.products.edit', $copy)->with('success', $copy->missingSku()
+            ? "已复制「{$product->name}」。新商品未上架，请填写 SKU 后再上架。"
+            : "已复制「{$product->name}」。新商品未上架，SKU 暂时设为 {$copy->sku}，请改成正式编号后再上架。");
     }
 
     public function toggle(Request $request, Product $product): JsonResponse

@@ -318,6 +318,13 @@ select.adm-input:not([multiple]) {
     border-bottom: 0;
 }
 
+/* 列多的表格（商品列表）：左右留白小一点 */
+.adm-table.is-compact thead th,
+.adm-table.is-compact tbody td {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+}
+
 /* ===== Studio 全屏编辑页（components/admin/studio.blade.php） ===== */
 .adm-studio {
     left: 0;

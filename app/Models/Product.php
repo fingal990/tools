@@ -34,6 +34,54 @@ class Product extends Model
     private const FULLTEXT_MIN_LENGTH = 3;
 
     /**
+     * SKU: letters, digits and - _ . / (no spaces), at most SKU_MAX characters. Required in the admin forms and CSV.
+     */
+    public const SKU_PATTERN = '/^[A-Za-z0-9._\/-]+$/';
+
+    public const SKU_MAX = 64;
+
+    public const SKU_FORMAT_MESSAGE = 'SKU 只能包含英文字母、数字和 - _ . /，不能有空格或中文。';
+
+    /**
+     * Another product already uses this SKU (case-insensitive).
+     */
+    public static function skuTaken(string $sku, ?int $ignoreId = null): bool
+    {
+        return static::query()
+            ->whereRaw('lower(sku) = ?', [mb_strtolower(trim($sku))])
+            ->when($ignoreId, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
+    /**
+     * A free SKU for a copy: "SKU-COPY", then "SKU-COPY-2", "SKU-COPY-3"… (shortened to fit SKU_MAX).
+     */
+    public static function copySku(string $sku): string
+    {
+        for ($n = 1; ; $n++) {
+            $suffix = $n === 1 ? '-COPY' : "-COPY-{$n}";
+            $candidate = mb_substr($sku, 0, self::SKU_MAX - mb_strlen($suffix)).$suffix;
+
+            if (! static::skuTaken($candidate)) {
+                return $candidate;
+            }
+        }
+    }
+
+    public function missingSku(): bool
+    {
+        return blank($this->sku);
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     */
+    public function scopeMissingSku(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('sku')->orWhere('sku', ''));
+    }
+
+    /**
      * @return BelongsTo<Brand, $this>
      */
     public function brand(): BelongsTo

@@ -70,7 +70,7 @@ class StockStatusTest extends TestCase
     {
         $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
 
-        $this->post('/admin/products', ['name' => 'Cabinet', 'price' => '155', 'stock_status' => 'made_to_order', 'lead_time' => '15 days'])
+        $this->post('/admin/products', ['name' => 'Cabinet', 'sku' => 'CAB-1', 'price' => '155', 'stock_status' => 'made_to_order', 'lead_time' => '15 days'])
             ->assertSessionHasNoErrors();
 
         $product = Product::query()->sole();

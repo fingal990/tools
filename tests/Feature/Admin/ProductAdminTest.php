@@ -31,7 +31,7 @@ class ProductAdminTest extends TestCase
      */
     private function form(array $overrides = []): array
     {
-        return ['name' => 'Canvas Backpack', 'price' => '19.99', 'quantity' => '5', 'is_active' => '1', ...$overrides];
+        return ['name' => 'Canvas Backpack', 'sku' => 'CANVAS-BAG', 'price' => '19.99', 'quantity' => '5', 'is_active' => '1', ...$overrides];
     }
 
     public function test_catalog_pages_render(): void

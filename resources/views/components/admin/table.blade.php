@@ -1,15 +1,15 @@
 {{--
     列表表格卡片：<x-admin.table :paginator="$rates" empty="还没有税率"> <x-slot:head><th>…</th></x-slot:head> <tr>…</tr> </x-admin.table>
-    toolbar 插槽放在表格上方（例如批量操作栏）。
+    toolbar 插槽放在表格上方（例如批量操作栏）。compact：列多时缩小单元格左右留白（商品列表）。
 --}}
-@props(['paginator' => null, 'empty' => '暂无记录', 'emptyHint' => null, 'isEmpty' => null])
+@props(['paginator' => null, 'empty' => '暂无记录', 'emptyHint' => null, 'isEmpty' => null, 'compact' => false])
 @php
     $isEmpty = $isEmpty ?? ($paginator !== null && $paginator->isEmpty());
 @endphp
 <div {{ $attributes->class(['adm-card overflow-hidden']) }}>
     {{ $toolbar ?? '' }}
     <div class="overflow-x-auto">
-        <table class="adm-table">
+        <table @class(['adm-table', 'is-compact' => $compact])>
             <thead>
                 <tr>{{ $head }}</tr>
             </thead>

@@ -36,12 +36,12 @@ class ProductDuplicateTest extends TestCase
         $source->quoteComponents()->create(['name' => 'Receiving card', 'component_product_id' => $part->id, 'quantity_rule' => 'per_cabinets', 'rule_value' => 1, 'price_mode' => 'charged', 'unit' => 'pcs']);
 
         $this->post("/admin/products/{$source->id}/duplicate")
-            ->assertSessionHas('success', '已复制「P4.81 Cabinet」。新商品未上架，SKU 已清空，修改后再上架。');
+            ->assertSessionHas('success', '已复制「P4.81 Cabinet」。新商品未上架，SKU 暂时设为 ISR-P4.81-COPY，请改成正式编号后再上架。');
 
         $copy = Product::query()->latest('id')->firstOrFail();
         $this->assertNotSame($source->id, $copy->id);
         $this->assertSame(['P4.81 Cabinet (Copy)', 'P4.81 箱体（副本）'], [$copy->name, $copy->name_zh]);
-        $this->assertNull($copy->sku);
+        $this->assertSame('ISR-P4.81-COPY', $copy->sku);
         $this->assertNotSame($source->slug, $copy->slug);
         $this->assertFalse($copy->is_active);
         $this->assertFalse($copy->is_featured);
