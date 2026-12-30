@@ -59,6 +59,64 @@ class TaxRateAdminTest extends TestCase
         $this->assertModelMissing($rate);
     }
 
+    public function test_an_empty_list_points_to_the_first_step_unless_it_is_filtered(): void
+    {
+        $this->get('/admin/tax-rates')
+            ->assertOk()
+            ->assertSee('还没有税率')
+            ->assertSee('添加第一个税率')
+            ->assertDontSee('清除筛选');
+
+        // 排序不算筛选
+        $this->get('/admin/tax-rates?sort=rate&dir=desc')->assertSee('添加第一个税率');
+
+        TaxRate::factory()->create(['name' => 'VAT', 'country_code' => 'GB']);
+
+        $this->get('/admin/tax-rates?q=zzz')
+            ->assertOk()
+            ->assertSee('没有符合条件的记录')
+            ->assertSee('清除筛选')
+            ->assertSee('href="'.url('/admin/tax-rates').'"', false)
+            ->assertDontSee('添加第一个税率');
+    }
+
+    public function test_the_first_step_button_needs_the_create_permission(): void
+    {
+        $this->actingAs(Admin::factory()->withPermissions(['tax_rates.view'])->create(), 'admin');
+
+        $this->get('/admin/tax-rates')->assertOk()->assertSee('还没有税率')->assertDontSee('添加第一个税率');
+    }
+
+    public function test_the_edit_page_deletes_through_the_delete_form(): void
+    {
+        $rate = TaxRate::factory()->create(['name' => 'VAT']);
+
+        $html = $this->get("/admin/tax-rates/{$rate->id}/edit")->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<button type="submit" form="delete-tax-rate"[^>]*>/', $html);
+        $this->assertMatchesRegularExpression(
+            '/<form id="delete-tax-rate" method="POST" action="'.preg_quote(route('admin.tax-rates.destroy', $rate), '/').'"[^>]*x-confirm=/',
+            $html,
+        );
+        $this->assertStringContainsString('name="_method" value="DELETE"', $html);
+
+        $this->delete("/admin/tax-rates/{$rate->id}")->assertRedirect('/admin/tax-rates')->assertSessionHas('success', '税率已删除。');
+        $this->assertModelMissing($rate);
+    }
+
+    public function test_view_only_admins_get_a_back_link_and_no_save_or_delete(): void
+    {
+        $rate = TaxRate::factory()->create();
+        $this->actingAs(Admin::factory()->withPermissions(['tax_rates.view'])->create(), 'admin');
+
+        $this->get("/admin/tax-rates/{$rate->id}/edit")
+            ->assertOk()
+            ->assertSee('>返回</a>', false)
+            ->assertDontSee('保存修改')
+            ->assertDontSee('form="delete-tax-rate"', false)
+            ->assertDontSee('id="delete-tax-rate"', false);
+    }
+
     public function test_country_and_state_must_be_unique(): void
     {
         TaxRate::factory()->create(['country_code' => 'GB', 'state' => null]);

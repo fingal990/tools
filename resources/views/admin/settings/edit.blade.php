@@ -431,14 +431,6 @@
 
         </fieldset>
 
-        {{-- 保存栏固定在底部：所有标签的修改一起保存 --}}
-        @unless ($readonly)
-            <div class="sticky -bottom-4 z-20 -mx-4 -mb-4 sm:-bottom-8 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:-mb-8 sm:px-8">
-                <div class="flex items-center justify-end gap-4">
-                    <p class="hidden text-xs text-slate-500 sm:block">所有标签里的修改会一起保存。</p>
-                    <button type="submit" class="adm-btn adm-btn-primary">保存全部设置</button>
-                </div>
-            </div>
-        @endunless
+        <x-admin.form-actions submit="保存全部设置" note="所有标签里的修改会一起保存。" :readonly="$readonly" />
     </form>
 </x-layouts.admin>
