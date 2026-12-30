@@ -17,7 +17,6 @@ class AdminUiConventionsTest extends TestCase
     /** 规则 B：删除统一用 x-admin.delete-button（列表）或 x-admin.delete-form（编辑页），不在页面里手写 DELETE 表单。 */
     private const HAND_WRITTEN_DELETE_FORMS = [
         'resources/views/admin/categories/index.blade.php',
-        'resources/views/admin/products/studio.blade.php',
     ];
 
     private const RULES = [

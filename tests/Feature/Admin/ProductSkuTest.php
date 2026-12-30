@@ -66,7 +66,7 @@ class ProductSkuTest extends TestCase
     {
         $template = SpecTemplate::preset(SpecTemplate::OTHER);
 
-        $this->get('/admin/products/create')->assertOk()->assertSee('商品的唯一编号，必填');
+        $this->get('/admin/products/create')->assertOk()->assertSee('SKU（商品编号）')->assertSee('必填，每个商品的 SKU 都不能相同');
         $this->post('/admin/products/setup', ['name' => 'Cable', 'spec_template_id' => $template->id])->assertSessionHasErrors('sku');
         $this->assertSame(0, Product::query()->count());
 
