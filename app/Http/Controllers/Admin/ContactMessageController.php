@@ -2,18 +2,25 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\InquiryStatus;
 use App\Models\ContactMessage;
+use App\Models\InquiryAttachment;
+use App\Models\InquiryNote;
 use App\Models\Order;
+use App\Models\Product;
+use App\Services\Inquiries\InquiryFollowUp;
 use App\Support\Admin\ListQuery;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * 客户留言与询盘（联系我们页、商品页询盘、悬浮客服邮件）：查看、标记已处理、删除、导出。
+ * 询盘管理（联系我们页留言、商品页询盘、悬浮客服邮件）：按状态跟进、指派负责人、写跟进记录、下载附件、导出。
  */
 class ContactMessageController extends AdminController
 {
@@ -22,15 +29,14 @@ class ContactMessageController extends AdminController
         $this->authorize('viewAny', ContactMessage::class);
 
         $list = $this->filtered($request);
+        $counts = ContactMessage::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
 
         return view('admin.contact-messages.index', [
             'messages' => $list->paginate(),
             'sort' => [$list->sortKey(), $list->sortDirection()],
-            'counts' => [
-                'all' => ContactMessage::query()->count(),
-                'unhandled' => ContactMessage::query()->unhandled()->count(),
-                'handled' => ContactMessage::query()->handled()->count(),
-            ],
+            'counts' => ['all' => (int) $counts->sum(), ...collect(InquiryStatus::cases())->mapWithKeys(fn (InquiryStatus $s) => [$s->value => (int) $counts->get($s->value, 0)])->all()],
+            'assignees' => InquiryFollowUp::assignees(),
+            'filterProduct' => $request->filled('product') ? Product::query()->find((int) $request->query('product')) : null,
         ]);
     }
 
@@ -41,26 +47,34 @@ class ContactMessageController extends AdminController
     {
         $this->authorize('export', ContactMessage::class);
 
-        $query = $this->filtered($request)->query()->with('product');
+        $query = $this->filtered($request)->query()->with(['product', 'assignee'])
+            ->withCount(['notes as follow_ups' => fn (Builder $q) => $q->where('type', InquiryNote::TYPE_NOTE)]);
         $countries = config('countries');
 
         return response()->streamDownload(function () use ($query, $countries): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['提交时间', '来源', '状态', '姓名', '邮箱', '公司', 'WhatsApp/电话', '国家/地区', '询问商品', '订单号', '留言'], escape: '');
+            fputcsv($out, ['提交时间', '来源', '状态', '负责人', '跟进次数', '最后跟进', '姓名', '邮箱', '公司', 'WhatsApp/电话', '国家/地区', '询问商品', '需求数量', '屏幕尺寸', '应用场景', '期望交期', '订单号', '留言'], escape: '');
 
             $query->chunk(500, function ($messages) use ($out, $countries): void {
                 foreach ($messages as $message) {
                     Csv::write($out, [
                         $message->created_at?->format('Y-m-d H:i'),
                         $message->sourceLabel(),
-                        $message->isHandled() ? '已处理' : '未处理',
+                        $message->status->label(),
+                        $message->assignee?->name,
+                        (int) $message->follow_ups,
+                        $message->last_activity_at?->format('Y-m-d H:i'),
                         $message->name,
                         $message->email,
                         $message->company,
                         $message->phone,
                         $message->country ? ($countries[$message->country] ?? $message->country) : '',
                         $message->product ? $message->product->name.($message->product->sku ? " ({$message->product->sku})" : '') : '',
+                        $message->quantity,
+                        $message->screen_size,
+                        $message->application,
+                        $message->expected_lead_time,
                         $message->order_number,
                         $message->message,
                     ]);
@@ -74,27 +88,76 @@ class ContactMessageController extends AdminController
     public function show(ContactMessage $contactMessage): View
     {
         $this->authorize('view', $contactMessage);
-        $contactMessage->load('product');
+        $contactMessage->load(['product', 'assignee', 'attachments', 'notes.admin']);
 
         $order = $this->matchingOrder($contactMessage);
 
         return view('admin.contact-messages.show', [
             'contactMessage' => $contactMessage,
             'order' => $order && $this->admin()->can('view', $order) ? $order : null,
+            'assignees' => InquiryFollowUp::assignees(),
         ]);
     }
 
     /**
-     * 标记为已处理或改回未处理。
+     * 跟进：改状态、负责人，写备注（都可以单独提交）。
      */
-    public function update(Request $request, ContactMessage $contactMessage): RedirectResponse
+    public function update(Request $request, ContactMessage $contactMessage, InquiryFollowUp $followUp): RedirectResponse
     {
         $this->authorize('update', $contactMessage);
 
-        $handled = $request->validate(['handled' => ['required', 'boolean']])['handled'];
-        $contactMessage->update(['handled_at' => $request->boolean('handled') ? now() : null]);
+        $data = $request->validate([
+            'status' => ['sometimes', 'required', Rule::enum(InquiryStatus::class)],
+            'assigned_admin_id' => ['sometimes', 'nullable', 'integer', Rule::in(InquiryFollowUp::assignees()->modelKeys())],
+            'note' => ['nullable', 'string', 'max:5000'],
+        ], ['assigned_admin_id.in' => '只能指派给能查看询盘的启用管理员。'], ['status' => '状态', 'assigned_admin_id' => '负责人', 'note' => '跟进备注']);
 
-        return back()->with('success', $handled ? '已标记为已处理。' : '已改回未处理。');
+        $changes = $followUp->apply(
+            $contactMessage,
+            $this->admin(),
+            isset($data['status']) ? InquiryStatus::from($data['status']) : null,
+            array_key_exists('assigned_admin_id', $data) ? ($data['assigned_admin_id'] === null ? null : (int) $data['assigned_admin_id']) : false,
+            $data['note'] ?? null,
+        );
+
+        return back()->with('success', $changes === [] ? '没有修改。' : '已保存：'.implode('、', $changes).'。');
+    }
+
+    /**
+     * 列表里批量改状态。
+     */
+    public function bulkStatus(Request $request, InquiryFollowUp $followUp): RedirectResponse
+    {
+        $this->authorize('update', ContactMessage::class);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer'],
+            'status' => ['required', Rule::enum(InquiryStatus::class)],
+        ]);
+        $status = InquiryStatus::from($data['status']);
+
+        $changed = 0;
+
+        foreach (ContactMessage::query()->whereKey($data['ids'])->get() as $message) {
+            $changed += $followUp->apply($message, $this->admin(), $status, false, null) === [] ? 0 : 1;
+        }
+
+        return back()->with('success', "已把 {$changed} 条询盘改为「{$status->label()}」。");
+    }
+
+    /**
+     * 下载顾客上传的附件（私有磁盘）。
+     */
+    public function attachment(ContactMessage $contactMessage, InquiryAttachment $attachment): StreamedResponse
+    {
+        $this->authorize('view', $contactMessage);
+        abort_unless($attachment->contact_message_id === $contactMessage->id, 404);
+
+        $disk = Storage::disk(ContactMessage::ATTACHMENT_DISK);
+        abort_unless($disk->exists($attachment->path), 404);
+
+        return $disk->download($attachment->path, $attachment->original_name);
     }
 
     public function destroy(ContactMessage $contactMessage): RedirectResponse
@@ -103,7 +166,7 @@ class ContactMessageController extends AdminController
 
         $contactMessage->delete();
 
-        return redirect()->route('admin.contact-messages.index')->with('success', '留言已删除。');
+        return redirect()->route('admin.contact-messages.index')->with('success', '询盘已删除。');
     }
 
     public function bulkDestroy(Request $request): RedirectResponse
@@ -111,22 +174,29 @@ class ContactMessageController extends AdminController
         $this->authorize('deleteAny', ContactMessage::class);
         $ids = $request->validate(['ids' => ['required', 'array'], 'ids.*' => ['integer']])['ids'];
 
-        $count = ContactMessage::query()->whereKey($ids)->delete();
+        // 逐条删除：模型事件会删掉附件文件
+        $messages = ContactMessage::query()->whereKey($ids)->get();
+        $messages->each->delete();
 
-        return redirect()->route('admin.contact-messages.index')->with('success', "已删除 {$count} 条留言。");
+        return redirect()->route('admin.contact-messages.index')->with('success', "已删除 {$messages->count()} 条询盘。");
     }
 
     private function filtered(Request $request): ListQuery
     {
-        return ListQuery::for(ContactMessage::query()->with('product'), $request)
+        $adminId = $this->admin()->id;
+
+        return ListQuery::for(ContactMessage::query()->with(['product', 'assignee']), $request)
             ->search(['name', 'email', 'company', 'phone', 'message', 'order_number'])
-            ->filter('status', fn (Builder $q, mixed $v) => match ($v) {
-                'unhandled' => $q->unhandled(),
-                'handled' => $q->handled(),
+            ->filter('status', fn (Builder $q, mixed $v) => InquiryStatus::tryFrom((string) $v) ? $q->where('status', $v) : null)
+            ->filter('source', fn (Builder $q, mixed $v) => array_key_exists((string) $v, ContactMessage::SOURCES) ? $q->where('source', $v) : null)
+            ->filter('assignee', fn (Builder $q, mixed $v) => match (true) {
+                $v === 'mine' => $q->where('assigned_admin_id', $adminId),
+                $v === 'none' => $q->whereNull('assigned_admin_id'),
+                is_numeric($v) => $q->where('assigned_admin_id', (int) $v),
                 default => null,
             })
-            ->filter('source', fn (Builder $q, mixed $v) => array_key_exists((string) $v, ContactMessage::SOURCES) ? $q->where('source', $v) : null)
-            ->sorts(['created' => 'created_at', 'name' => 'name'], default: 'created', defaultDirection: 'desc');
+            ->filter('product', fn (Builder $q, mixed $v) => is_numeric($v) ? $q->where('product_id', (int) $v) : null)
+            ->sorts(['created' => 'created_at', 'name' => 'name', 'activity' => 'last_activity_at'], default: 'created', defaultDirection: 'desc');
     }
 
     /**

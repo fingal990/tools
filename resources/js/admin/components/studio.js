@@ -1,7 +1,7 @@
 /* 全屏 Studio 编辑页（components/admin/studio.blade.php）：章节导航与滚动高亮、完成度清单、
  * 未保存提示、⌘S 保存、Esc 关闭。
  *
- * checks: [{ label, section, fields: ['name_zh', 'images[]'] }] —— 任一字段有值即算完成。 */
+ * checks: [{ label, section, fields: ['name_zh', 'images[]'], all?: true }] —— 任一字段有值即算完成（all 时要全部有值）。 */
 import { isTyping } from '../shell';
 
 export default function (Alpine) {
@@ -90,7 +90,8 @@ export default function (Alpine) {
             const done = {};
 
             this.checks.forEach((check, index) => {
-                done[index] = check.fields.some((name) => this.filled(name));
+                // all: true 时每个字段都要有值（例如点间距和箱体宽高）
+                done[index] = check.all ? check.fields.every((name) => this.filled(name)) : check.fields.some((name) => this.filled(name));
             });
 
             this.done = done;

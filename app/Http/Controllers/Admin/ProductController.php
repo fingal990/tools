@@ -2,23 +2,30 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\InquiryStatus;
 use App\Enums\StockStatus;
 use App\Http\Controllers\Admin\Concerns\TogglesFields;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ContactMessage;
 use App\Models\Product;
 use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Models\SpecTemplate;
 use App\Services\Catalog\CatalogCsv;
+use App\Services\Catalog\ProductDuplicator;
+use App\Services\Catalog\ProductFormSaver;
+use App\Services\Catalog\ProductTemplateSwitcher;
 use App\Support\Admin\HasManySync;
 use App\Support\Admin\ListQuery;
-use App\Support\Money;
+use App\Support\Admin\ProductFormData;
 use App\Support\StoreSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -63,26 +70,13 @@ class ProductController extends AdminController
             ],
             'brands' => Brand::query()->orderBy('name')->pluck('name', 'id'),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'name_zh']),
+            'specTemplates' => SpecTemplate::options(),
         ]);
     }
 
-    public function create(): View
+    public function store(ProductRequest $request, ProductFormSaver $saver): RedirectResponse
     {
-        $this->authorize('create', Product::class);
-
-        return $this->studio(new Product(['is_active' => true, 'quantity' => 0, 'images' => []]));
-    }
-
-    public function store(ProductRequest $request): RedirectResponse
-    {
-        $product = DB::transaction(function () use ($request): Product {
-            $product = Product::query()->create($request->productData());
-            $product->categories()->sync($request->categoryIds());
-            HasManySync::sync($product->variants(), $request->variantRows());
-            $this->saveRelated($request, $product);
-
-            return $product;
-        });
+        $product = $saver->create($request);
 
         return redirect()->route('admin.products.edit', $product)->with('success', '商品已创建。');
     }
@@ -94,16 +88,30 @@ class ProductController extends AdminController
         return $this->studio($product->load(['variants', 'categories', 'spec', 'priceTiers', 'quoteComponents.component']));
     }
 
-    public function update(ProductRequest $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product, ProductFormSaver $saver): RedirectResponse
     {
-        DB::transaction(function () use ($request, $product): void {
-            $product->update($request->productData());
-            $product->categories()->sync($request->categoryIds());
-            HasManySync::sync($product->variants(), $request->variantRows());
-            $this->saveRelated($request, $product);
-        });
+        $saver->update($request, $product);
+
+        // 在完整编辑页保存（含上架状态）后，新建向导就算完成
+        if ($product->setup_step !== null && $request->hasSection('status')) {
+            $product->forceFill(['setup_step' => null])->save();
+        }
 
         return redirect()->route('admin.products.edit', $product)->with('success', '商品已保存。');
+    }
+
+    /**
+     * 复制商品：新商品未上架，名称加 (Copy)，SKU 清空，跳到它的编辑页。
+     */
+    public function duplicate(Product $product, ProductDuplicator $duplicator): RedirectResponse
+    {
+        $this->authorize('view', $product);
+        $this->authorize('create', Product::class);
+
+        $copy = $duplicator->duplicate($product);
+
+        return redirect()->route('admin.products.edit', $copy)
+            ->with('success', "已复制「{$product->name}」。新商品未上架，SKU 已清空，修改后再上架。");
     }
 
     public function toggle(Request $request, Product $product): JsonResponse
@@ -125,13 +133,13 @@ class ProductController extends AdminController
     /**
      * 批量设置：只改 apply[] 里勾选的项目（库存状态、交期、上架、LED 参数、阶梯价）。
      */
-    public function bulkUpdate(Request $request): RedirectResponse
+    public function bulkUpdate(Request $request, ProductTemplateSwitcher $switcher): RedirectResponse
     {
         $this->authorize('update', Product::class);
 
         $productFields = ['stock_status', 'lead_time', 'is_active'];
         $specFields = ['pixel_pitch', 'cabinet_width', 'cabinet_height', 'encapsulation', 'environment'];
-        $allowed = [...$productFields, ...$specFields, 'price_tiers'];
+        $allowed = [...$productFields, ...$specFields, 'price_tiers', 'spec_template_id'];
         $apply = array_values(array_intersect((array) $request->input('apply', []), $allowed));
         $specRules = ProductSpec::rules();
         // 勾选了的项目必填并按规则校验；没勾选的忽略
@@ -152,6 +160,7 @@ class ProductController extends AdminController
             'cabinet_height' => $required('cabinet_height', $specRules['cabinet_height']),
             'encapsulation' => $required('encapsulation', $specRules['encapsulation']),
             'environment' => $required('environment', $specRules['environment']),
+            'spec_template_id' => $required('spec_template_id', ['integer', Rule::exists(SpecTemplate::class, 'id')]),
             'price_tiers' => ['nullable', 'string', 'max:500', 'regex:/^\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*(;\s*\d+\s*:\s*\d+(\.\d{1,2})?\s*)*;?\s*$/'],
         ], [
             'apply.required' => '请至少勾选一项要修改的内容。',
@@ -159,7 +168,7 @@ class ProductController extends AdminController
             'price_tiers.regex' => '阶梯价格式为「起订数量:单价」，用分号分隔，例如 1:155;10:149。',
         ], [
             'stock_status' => '库存状态', 'is_active' => '上架状态', 'pixel_pitch' => '点间距', 'cabinet_width' => '箱体宽度',
-            'cabinet_height' => '箱体高度', 'encapsulation' => '封装工艺', 'environment' => '使用环境', 'price_tiers' => '阶梯价格',
+            'cabinet_height' => '箱体高度', 'encapsulation' => '封装工艺', 'environment' => '使用环境', 'price_tiers' => '阶梯价格', 'spec_template_id' => '参数模板',
         ]);
 
         $productValues = [];
@@ -175,16 +184,28 @@ class ProductController extends AdminController
         $specValues = ProductSpec::attributesFrom(array_intersect_key($data, array_flip(array_intersect($specFields, $apply))));
         $tiers = in_array('price_tiers', $apply, true) ? CatalogCsv::parseTiers((string) ($data['price_tiers'] ?? '')) : null;
 
-        $products = Product::query()->whereKey($data['ids'])->get();
+        $products = Product::query()->with('specTemplate')->whereKey($data['ids'])->get();
+        $template = in_array('spec_template_id', $apply, true) ? SpecTemplate::query()->find((int) $data['spec_template_id']) : null;
+        $skipped = 0;
 
-        DB::transaction(function () use ($products, $productValues, $specValues, $tiers): void {
+        DB::transaction(function () use ($products, $productValues, $specValues, $tiers, $template, $switcher, &$skipped): void {
             foreach ($products as $product) {
                 if ($productValues !== []) {
                     $product->update($productValues);
                 }
 
+                // 先换模板（清除新模板用不到的数据），再写 LED 参数
+                if ($template && $template->id !== $product->spec_template_id) {
+                    $switcher->switch($product, $template);
+                    $product->setRelation('specTemplate', $template);
+                }
+
                 if ($specValues !== []) {
-                    $product->spec()->updateOrCreate([], $specValues);
+                    if ($product->usesLedSpecs()) {
+                        $product->spec()->updateOrCreate([], $specValues);
+                    } else {
+                        $skipped++;
+                    }
                 }
 
                 if ($tiers !== null) {
@@ -193,7 +214,7 @@ class ProductController extends AdminController
             }
         });
 
-        return back()->with('success', "已批量设置 {$products->count()} 个商品。");
+        return back()->with('success', "已批量设置 {$products->count()} 个商品。".($skipped > 0 ? "其中 {$skipped} 个商品的参数模板不用 LED 核心参数，没有写入 LED 参数。" : ''));
     }
 
     public function bulkDestroy(Request $request): RedirectResponse
@@ -220,76 +241,54 @@ class ProductController extends AdminController
             ->orWhereHas('variants', fn (Builder $v) => $v->where('quantity', '<=', $threshold)));
     }
 
-    /**
-     * LED 参数等附属数据，和商品在同一个事务里保存。
-     */
-    private function saveRelated(ProductRequest $request, Product $product): void
-    {
-        HasManySync::sync($product->priceTiers(), $request->tierRows());
-        HasManySync::sync($product->quoteComponents(), $request->componentRows());
-
-        $spec = $request->specData();
-
-        if ($spec === null) {
-            $product->spec()->delete();
-        } else {
-            $product->spec()->updateOrCreate([], $spec);
-        }
-    }
-
     private function studio(Product $product): View
     {
-        $variants = $product->exists
-            ? $product->variants->map(fn (ProductVariant $v) => [
-                'id' => $v->id,
-                'name' => $v->name,
-                'name_zh' => $v->name_zh,
-                'sku' => $v->sku,
-                'price' => $v->price === null ? null : number_format($v->price / 100, 2, '.', ''),
-                'quantity' => $v->quantity,
-                'options' => collect($v->options ?? [])->map(fn ($value, $key) => ['key' => (string) $key, 'value' => (string) $value])->values()->all(),
-            ])->all()
-            : [];
+        return view('admin.products.studio', [...ProductFormData::for($product), 'inquiries' => $this->inquiries($product)]);
+    }
 
-        // 校验失败返回时用提交的内容
-        $variants = array_map(fn (array $row) => [
-            ...$row,
-            'options' => array_values((array) ($row['options'] ?? [])),
-        ], array_values(old('variants', $variants)));
+    /**
+     * 编辑页侧栏「询盘」：这个商品收到的询盘数、各状态数量和最近 5 条。没有查看询盘权限时为 null。
+     *
+     * @return array{total: int, counts: list<array{status: InquiryStatus, count: int}>, recent: Collection<int, ContactMessage>}|null
+     */
+    private function inquiries(Product $product): ?array
+    {
+        if (! $product->exists || ! $this->admin()->can('viewAny', ContactMessage::class)) {
+            return null;
+        }
 
-        return view('admin.products.studio', [
-            'product' => $product,
-            'variantRows' => $variants,
-            'specExtraRows' => array_values((array) old('spec.extra', $product->spec?->extra ?? [])),
-            'componentRows' => array_values((array) old('components', $product->exists
-                ? $product->quoteComponents->map(fn ($c) => [
-                    'id' => $c->id,
-                    'name' => $c->name,
-                    'name_zh' => $c->name_zh,
-                    'component_sku' => $c->component?->sku,
-                    'quantity_rule' => $c->quantity_rule->value,
-                    'rule_value' => $c->rule_value,
-                    'price_mode' => $c->price_mode->value,
-                    'unit' => $c->unit,
-                    'note' => $c->note,
-                ])->all()
-                : [])),
-            // 配件商品输入框的候选（SKU — 名称）
-            'componentOptions' => Product::query()->whereNotNull('sku')->when($product->exists, fn ($q) => $q->whereKeyNot($product->id))
-                ->orderBy('name')->limit(3000)->get(['sku', 'name', 'price'])
-                ->map(fn (Product $p) => ['sku' => $p->sku, 'label' => $p->name.' · '.Money::format($p->price)])->all(),
-            'tierRows' => array_values((array) old('tiers', $product->exists
-                ? $product->priceTiers->map(fn ($tier) => [
-                    'id' => $tier->id,
-                    'min_quantity' => $tier->min_quantity,
-                    'price' => number_format($tier->price / 100, 2, '.', ''),
-                ])->all()
-                : [])),
-            'brands' => Brand::query()->orderBy('name')->get(['id', 'name', 'name_zh'])
-                ->mapWithKeys(fn (Brand $b) => [$b->id => $b->name_zh ? "{$b->name_zh} / {$b->name}" : $b->name])->all(),
-            'categoryOptions' => Category::query()->orderBy('name')->get(['id', 'name', 'name_zh'])
-                ->mapWithKeys(fn (Category $c) => [$c->id => $c->name_zh ? "{$c->name_zh} / {$c->name}" : $c->name])->all(),
-            'price' => $product->price === null ? null : Money::fromCents($product->price),
-        ]);
+        $counts = ContactMessage::query()->where('product_id', $product->id)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+
+        return [
+            'total' => (int) $counts->sum(),
+            'counts' => collect(InquiryStatus::cases())
+                ->filter(fn (InquiryStatus $s) => (int) $counts->get($s->value, 0) > 0)
+                ->map(fn (InquiryStatus $s) => ['status' => $s, 'count' => (int) $counts->get($s->value)])
+                ->values()->all(),
+            'recent' => ContactMessage::query()->where('product_id', $product->id)->latest()->latest('id')->limit(5)->get(),
+        ];
+    }
+
+    /**
+     * 更换参数模板：清除新模板用不到的数据（LED 核心参数、报价配套、不属于新模板的参数值）。
+     */
+    public function switchTemplate(Request $request, Product $product, ProductTemplateSwitcher $switcher): RedirectResponse
+    {
+        $this->authorize('update', $product);
+
+        $data = $request->validate(
+            ['spec_template_id' => ['required', 'integer', Rule::exists(SpecTemplate::class, 'id')]],
+            [], ['spec_template_id' => '参数模板'],
+        );
+        $template = SpecTemplate::query()->findOrFail((int) $data['spec_template_id']);
+
+        if ($template->id === $product->spec_template_id) {
+            return redirect()->route('admin.products.edit', $product)->with('success', "已经是「{$template->name}」模板。");
+        }
+
+        $cleared = ProductTemplateSwitcher::describe($switcher->switch($product, $template), true);
+
+        return redirect()->route('admin.products.edit', $product)
+            ->with('success', "已换成「{$template->name}」模板".($cleared === [] ? '。' : '，已清除：'.implode('、', $cleared).'。'));
     }
 }

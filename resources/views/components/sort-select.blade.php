@@ -5,10 +5,16 @@
         @if (is_string($value))
             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
         @elseif (is_array($value))
-            {{-- Filters such as pitch[]=2.6 --}}
-            @foreach ($value as $item)
+            {{-- Filters such as pitch[]=2.6 and attr[12][]=Novastar --}}
+            @foreach ($value as $subKey => $item)
                 @if (is_string($item))
                     <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                @elseif (is_array($item) && is_numeric($subKey))
+                    @foreach ($item as $subItem)
+                        @if (is_string($subItem))
+                            <input type="hidden" name="{{ $key }}[{{ $subKey }}][]" value="{{ $subItem }}">
+                        @endif
+                    @endforeach
                 @endif
             @endforeach
         @endif

@@ -204,11 +204,22 @@ class ProductSpec extends Model
     }
 
     /**
-     * Specification table rows in the order of the quotation PDF, skipping empty values.
+     * Specification table rows in the order of the quotation PDF, skipping empty values: the fixed
+     * LED parameters, then the extra rows. Product::specRows() puts the template parameters in between.
      *
      * @return list<array{label: string, value: string}>
      */
     public function rows(): array
+    {
+        return [...$this->coreRows(), ...$this->extraRows()];
+    }
+
+    /**
+     * The fixed LED parameters (with the derived resolutions), skipping empty values.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public function coreRows(): array
     {
         $pair = fn (?array $wh, string $unit) => $wh ? "{$wh[0]} x {$wh[1]} = ".number_format($wh[0] * $wh[1])." {$unit}" : null;
         $size = fn (?int $w, ?int $h) => $w && $h ? "{$w} x {$h} mm" : null;
@@ -242,6 +253,18 @@ class ProductSpec extends Model
                 $result[] = ['label' => $label, 'value' => (string) $value];
             }
         }
+
+        return $result;
+    }
+
+    /**
+     * Free-form extra rows entered on the product.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public function extraRows(): array
+    {
+        $result = [];
 
         foreach ($this->extra ?? [] as $row) {
             if (filled($row['label'] ?? null) && filled($row['value'] ?? null)) {

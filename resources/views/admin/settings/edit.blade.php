@@ -374,7 +374,7 @@
         {{-- ───────────── 在线客服 ───────────── --}}
         <div role="tabpanel" id="settings-panel-service" aria-labelledby="settings-tab-service" class="space-y-6"
              x-show="tab === 'service'" @if ($tab !== 'service') x-cloak @endif>
-            <x-admin.settings-panel title="在线客服" description="前台每页右下角的悬浮联系按钮。没填的方式不显示；「Email us」表单总是显示，留言进入 销售管理 → 客户留言与询盘。">
+            <x-admin.settings-panel title="在线客服" description="前台每页右下角的悬浮联系按钮。没填的方式不显示；「Email us」表单总是显示，留言进入 销售管理 → 询盘管理。">
                 <x-admin.settings-group number="1" title="WhatsApp 与微信" description="顾客点击后打开 WhatsApp 对话，或弹出微信二维码。没填的方式不显示。">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.input name="whatsapp_number" label="WhatsApp 号码" type="tel" :value="$settings['whatsapp_number']" maxlength="25" placeholder="+86 133 0246 3931" hint="带国家区号。顾客点击后打开 WhatsApp 对话。" />

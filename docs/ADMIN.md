@@ -39,7 +39,7 @@
   - 文件管理器 `media`：`upload` 上传；`update` 是重命名、移动和文件夹
   - 管理员账号 `admins`：`reset_2fa` 重置别人的两步验证
   - 博客文章 `blog_posts`、博客分类 `blog_categories`：只有增删改查
-  - 客户留言与询盘 `contact_messages`：查看、编辑（标记已处理 / 未处理）、删除、`export` 导出 CSV；留言只由前台表单创建，没有新增
+  - 询盘管理 `contact_messages`：查看（含下载附件）、编辑（改状态、指派负责人、写跟进记录）、删除、`export` 导出 CSV；询盘只由前台表单创建，没有新增
   - 报价单 `quotes`：查看、编辑（状态、内部备注）、删除、`export` 导出 CSV；报价单只由前台报价器生成，没有新增
   - 首页轮播图 `banners`、工程案例 `project_cases`：只有增删改查
 - 有任何一项权限时自动带上同一模块的「查看」（`AdminPermission::normalize()`，保存角色时调用）。
@@ -81,8 +81,10 @@
 - `Page` 的 `footer_group`（`service` 客户服务 / `company` 关于我们 / `legal` 政策条款，见 `Page::FOOTER_GROUPS`）决定页脚分栏，`show_in_header` 加到顶部导航，`template`（`default` / `contact`）为 `contact` 时页面下方显示留言表单（`storefront/partials/contact-form.blade.php`）。
 - 前台页脚、顶部导航、政策链接都来自 `Page::menus()`：一次查询所有已发布页面，缓存在 `Page::MENU_CACHE_KEY`，页面保存或删除时清除。`Page::urlFor()` 和 `Page::policyLinks()` 也走这个缓存。商品页和结算页用 `<x-policy-links />` 显示配送说明、退货退款、支付方式。
 - 预设页面在 `App\Support\PagePresets`（网址别名、中英文标题、分栏、模板），内容是 `database/seeders/pages/{slug}.html` 和 `{slug}.zh.html`。`PageSeeder` 创建已发布的页面；后台「一键生成」（`admin.pages.presets`，需要 `pages.create`）创建草稿。两者都只补缺少的，不覆盖已有页面。
-- 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到店铺设置的联系邮箱（没有时用新订单通知邮箱），回复地址是顾客邮箱。
-- 后台客户留言：`Admin\ContactMessageController`，菜单角标是未处理数量。留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
+- 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存、不存附件、不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到店铺设置的联系邮箱（没有时用新订单通知邮箱），回复地址是顾客邮箱；同时给顾客发英文确认邮件 `InquiryConfirmation`（提交内容摘要和店铺联系方式，回复地址是店铺联系邮箱），同一邮箱 24 小时内最多 `ContactController::CONFIRMATIONS_PER_DAY`（3）封，用 `RateLimiter` 按邮箱计数。
+- 后台询盘管理：`Admin\ContactMessageController`（网址和路由名仍是 `contact-messages`）。`contact_messages.status` 是 `App\Enums\InquiryStatus`（new 新询盘 / following 跟进中 / quoted 已报价 / won 成交 / invalid 无效），菜单角标是新询盘数量（`awaitingReply()`）；`assigned_admin_id` 负责人，`last_activity_at` 最后跟进时间。升级迁移 `2027_01_14_000000` 把未处理改为新询盘、已处理改为跟进中，并删除 `handled_at`（回滚时按状态恢复）。
+- 跟进：`App\Services\Inquiries\InquiryFollowUp::apply()` 改状态、负责人、写备注，每个变化在 `inquiry_notes` 记一条（type = status / assign / note，详情页时间线），指派给别人时排队发 `InquiryAssigned` 给负责人（指派给自己不发）。可指派的人：启用的、有 `contact_messages.view` 的管理员（`InquiryFollowUp::assignees()`）。列表按状态分标签，可按来源、负责人（mine / none / id）、商品（`?product=ID`，商品编辑页侧栏「询盘」卡片链接到这里）筛选，批量改状态 `POST contact-messages/bulk-status`。
+- 留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
 
 ## 博客
 
@@ -108,6 +110,32 @@
 - 商品列表勾选后「批量设置」：`ProductController::bulkUpdate()`，只改勾选的项目（库存状态、交期、上下架、点间距、箱体宽高、封装、环境、阶梯价），错误包 `bulk`。
 - `LedCatalogSeeder` 建 LED 分类树，`DemoLedSeeder` 建参考 PDF 里的 P4.81 箱体、两款箱体、配件、配套清单和报价条款示例，并调用 `DemoLedContentSeeder`（轮播图、工程案例和生成的占位图片）。
 
+## 参数模板
+
+- 表：`spec_templates`（`key` 是预设模板的固定标识：`led_cabinet`、`module_accessory`、`other`，迁移 `2027_01_13_000000` 创建）、`spec_template_fields`（分组、英文名 `label`、中文名 `label_zh`、`type` = text / number / select、单位、下拉选项 `options`、填写提示、`show_in_compare`、`is_filterable`）、`product_spec_values`（商品 + 参数唯一，按 `(参数, 值)` 建索引供筛选）。`categories.spec_template_id` 和 `products.spec_template_id` 都是 nullOnDelete。
+- 模板的两个开关决定商品编辑页显示哪些区块：`uses_led_specs`（`product_specs` 的 16 个固定字段，报价器、点间距筛选、PDF 用）、`uses_quote_components`（报价配套）。没有模板的商品（`Product::usesLedSpecs()` / `usesQuoteComponents()` 都为真）和以前一样显示全部区块。附加参数 `extra` 和参数备注 `note` 所有商品都有。
+- 分类选模板，子分类没选时沿用上级（`Category::effectiveTemplate()`，分类树里显示「沿用」）。`LedCatalogSeeder` 和迁移 `2027_01_13_000001` 按 slug 给 LED 顶级分类绑定预设模板；迁移还把已有的箱体商品（点间距和箱体宽高都有）设为「LED 箱体」。
+- 清除数据统一走 `App\Services\Catalog\ProductTemplateSwitcher`：`switch()` 换单个商品的模板，`clean()` 按模板当前的状态清理一批商品（模板不用 LED 核心参数时清空固定字段、都空了删除参数行；不用报价配套时删除配套清单；删除不属于模板、或在参数现在的类型和选项下无效的值），`impact()` 先算出会清除多少给界面确认，`describe()` 生成说明文字。用在：商品编辑页「更换模板」（`PATCH products/{id}/template`）、批量设置、CSV 导入、保存模板（`SpecTemplateRequest` 发现会清除数据时要求勾选 `confirm_clear`）。
+- 商品表单按区块提交（`ProductRequest::SECTIONS`，表单里 `_sections[]`，不带时等于全部区块）：只校验、只保存提交了的区块，模板隐藏的区块（报价配套）和向导里其他步骤的数据保持不变。区块对应的字段见 `ProductRequest::COLUMNS`；分类、规格、阶梯价、报价配套、参数在 `ProductController::saveSections()` 里按区块同步。表单区块的 Blade 在 `resources/views/admin/products/sections/*`，完整编辑页和分步向导共用。
+- 模板参数的值：`params[参数 id]`，按参数类型校验（`SpecTemplateField::rules()`），空值删除记录。前台参数表用 `Product::specRows($context)`：固定参数 → 模板参数（按模板顺序，数字加单位）→ 附加参数；`compare` 只取「在对比页显示」的模板参数，`pdf`（报价单快照）用英文名。列表页要预加载 `spec`、`specTemplate.fields`、`specValues`。
+- 筛选：「在分类页筛选」的下拉参数出现在分类页、`/products` 和搜索页的筛选栏（`?attr[参数 id][]=值`，同一参数内「或」、不同参数「且」；只接受可筛选参数和它的选项，可选值取当前列表里商品实际填过的值）。
+- 权限和分类共用（`SpecTemplatePolicy` 的模块是 `categories`，权限表里显示「分类与参数模板」）。
+
+## 新建商品向导、复制商品
+
+- 「添加新商品」（`admin.products.create`）是分步向导 `Admin\ProductSetupController`，步骤定义在 `App\Support\Admin\ProductSetup::STEPS`（步骤号 => 名称、说明、保存的区块）；模板不用报价配套时跳过第 5 步。`ProductSetupRequest` 继承 `ProductRequest`，区块由路由里的步骤决定（不看表单的 `_sections`），第一步必须选模板，最后一步的「上架 / 暂不上架」按钮提交 `publish=1/0`，上架时价格要大于 0。
+- 第一步 `POST products/setup` 创建未上架商品（价格 0），之后 `GET/PUT products/{id}/setup/{step}`。`products.setup_step` 是还没完成的下一步（只增不减），null 表示完成；到过的步骤才能打开（`ProductSetup::reachable()`）。表单按钮的 `_go`：`prev` 上一步、`edit` 完整编辑页、数字 = 那一步，默认下一步；每个按钮都先保存当前步骤。第一步换模板走 `ProductTemplateSwitcher`，前端确认会清除的数据（`resources/js/admin/components/product-setup.js`）。
+- 只有新增权限、没有编辑权限的管理员创建后回到商品列表；在完整编辑页保存（带 `status` 区块）后 `setup_step` 清空。商品列表对未完成的商品显示「未完成 · 第 N 步」和「继续填写」。
+- 保存逻辑在 `App\Services\Catalog\ProductFormSaver`（完整编辑页和向导共用），表单区块需要的数据在 `App\Support\Admin\ProductFormData::for()`。
+- 复制：`POST products/{id}/duplicate`（要原商品的查看权限和新增权限），`App\Services\Catalog\ProductDuplicator` 复制字段、分类、模板、LED 参数、模板参数值、阶梯价、规格（规格 SKU 清空）和报价配套（保留关联的配件商品）；名称加「(Copy)」/「（副本）」，slug 重新生成，SKU 清空，未上架、不精选、没有评分。
+
+## 分类树
+
+- 后台分类列表 `Admin\CategoryController::index()` 不分页，用 `App\Support\Admin\CategoryTree::flatten()` 把全部分类按前台顺序（`sort_order`、`name`）展开成带 `depth` 的扁平列表，交给 Alpine 组件 `adminCategoryTree`（`resources/js/admin/components/category-tree.js`）。拖动、按钮移动的树操作在 `resources/js/admin/lib/tree.js`（扁平列表 + depth，按子树移动；和导航菜单编辑器同样的放置规则，但不限层级），可以给别的树形列表复用。
+- 保存 `PUT categories/tree`（`CategoryTreeRequest`）：按显示顺序提交 `items[序号][id]`、`items[序号][depth]`，必须正好包含全部分类（否则提示刷新，防止覆盖别人刚添加的分类），首项是顶级、层级不能跳。控制器按 depth 还原上级，`sort_order` 是在同级里的位置（0 起），只更新有变化的行，**不删除重建**（分类 id 被商品、菜单和统计引用）；批量 update 不触发模型事件，最后手动 `MainMenu::flush()`。
+- 显示开关在列表里直接 PATCH `categories/{id}/toggle`；单个删除用隐藏表单，删除后子分类变成顶级（外键 nullOnDelete）。
+- `CategoryTree::options()` 生成缩进的分类下拉选项（分类表单的上级分类用，排除自己和子孙）。新增分类支持 `?parent=ID` 预选上级；`_continue=1`（「保存并继续添加」）保存后回到新增页。排序留空时，新分类和换了上级的分类排在同级最后（`CategoryRequest::sortOrder()`）。
+
 ## 在线报价
 
 - 配套清单 `quote_components`（`QuoteComponent`）挂在箱体商品上。数量规则 `QuantityRule`：`per_cabinets`（ceil(箱体数 / N)）、`per_screen`（固定 N）、`per_pixels`（ceil(总像素 / N)，用于网线）、`optional`（不计数量）。计价 `PriceMode`：`included`（含在箱体价格里，报价单显示 0.00）、`charged`（按关联配件商品的价格和阶梯价收费，可整单加入购物车）、`optional`。关联配件在表单里填 SKU。
@@ -118,7 +146,9 @@
 
 ## 询盘、客服、轮播图、工程案例、SEO
 
-- `contact_messages.source`：`contact` 联系页、`product` 商品页「Send an inquiry」（带 `product_id`，错误包 `inquiry`）、`widget` 悬浮客服的邮件表单（错误包 `widget`）。都提交到 `contact.store`，`ContactRequest::source()` / `anchor()` 决定回跳位置。后台可按来源筛选、导出 CSV（`contact_messages.export`）。
+- `contact_messages.source`：`contact` 联系页、`product` 商品页询盘（带 `product_id`，错误包 `inquiry`）、`widget` 悬浮客服的邮件表单（错误包 `widget`）。都提交到 `contact.store`，`ContactRequest::source()` / `anchor()` 决定回跳位置。后台可按来源筛选、导出 CSV（`contact_messages.export`，含状态、负责人、跟进次数和需求字段）。
+- 商品页有两个询盘表单，共用 `storefront/partials/product-inquiry-form.blade.php`：页面底部（`_form=inline`）和价格下方「Inquiry Now」按钮打开的弹窗（`product-inquiry-modal.blade.php`，`_form=modal`，Esc / 点外面关闭）。两个表单共用错误包 `inquiry`，按 `old('_form')` 和 flash `inquiry_form` 只在提交的那个表单里显示错误、填过的内容和成功提示，弹窗提交后回到页面自动重新打开。只有 `source=product` 接受需求字段（`quantity`、`screen_size`、`application` 必须是 `ContactMessage::APPLICATIONS` 之一、`expected_lead_time`）和附件，其他来源用 `exclude_unless` 忽略。
+- 询盘附件：最多 3 个，PDF / JPG / PNG，每个 5 MB（`File::types()` 按文件内容判断），存在私有磁盘 `local` 的 `inquiries/{询盘 id}/随机名`，表 `inquiry_attachments`。后台详情页列出，`GET contact-messages/{id}/attachments/{attachment}` 授权后下载；删除询盘（包括批量删除，逐条删除触发模型事件）时删除文件。请求超过 PHP 的 `post_max_size` 时（`PostTooLargeException`，`bootstrap/app.php`）带 `?inquiry_error=too_large` 回到商品页显示英文提示；前端选文件时先检查数量、大小和类型。服务器配置见 docs/DEPLOYMENT.md。
 - 悬浮客服：`components/service-widget.blade.php` + `resources/js/storefront/service-widget.js`，配置读 `App\Support\CustomerService`。只接受号码和账号 ID，不接受嵌入代码。Tawk.to / Crisp 脚本在访客第一次点「Live chat」时才加载，并隐藏服务商自带的气泡。
 - 轮播图：`Banner`（`showing()` 只取启用且在时间段内的），首页 `storefront/partials/banner-carousel.blade.php`，没有轮播图时显示默认横幅。链接只接受站内路径或 http(s) 网址。
 - 工程案例：`ProjectCase`（图集 `images` + `image_alts`，相关商品 `project_case_product`），前台 `/projects`（按应用场景筛选）、`/projects/{slug}`，首页显示「首页推荐」的 3 个，sitemap 包含案例。

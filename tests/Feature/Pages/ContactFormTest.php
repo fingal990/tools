@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Pages;
 
+use App\Enums\InquiryStatus;
 use App\Mail\ContactMessageReceived;
+use App\Mail\InquiryConfirmation;
 use App\Models\ContactMessage;
 use App\Models\Page;
 use App\Support\StoreSettings;
@@ -69,7 +71,7 @@ class ContactFormTest extends TestCase
         $message = ContactMessage::query()->sole();
         $this->assertSame('Jane Buyer', $message->name);
         $this->assertSame('100123', $message->order_number);
-        $this->assertFalse($message->isHandled());
+        $this->assertSame(InquiryStatus::New, $message->status);
         $this->assertNotNull($message->ip);
 
         Mail::assertQueued(ContactMessageReceived::class, fn (ContactMessageReceived $mail) => $mail->hasTo('help@example.com')
@@ -136,7 +138,7 @@ class ContactFormTest extends TestCase
         Mail::assertQueued(ContactMessageReceived::class, fn ($mail) => $mail->hasTo('orders@example.com'));
     }
 
-    public function test_without_any_email_the_message_is_only_saved(): void
+    public function test_without_a_store_email_only_the_customer_confirmation_is_sent(): void
     {
         app(StoreSettings::class)->save(['contact_email' => null, 'order_notification_email' => null]);
         config(['shop.order_notification_email' => null]);
@@ -144,6 +146,7 @@ class ContactFormTest extends TestCase
         $this->send()->assertSessionHas('contact_sent');
 
         $this->assertSame(1, ContactMessage::query()->count());
-        Mail::assertNothingQueued();
+        Mail::assertNotQueued(ContactMessageReceived::class);
+        Mail::assertQueued(InquiryConfirmation::class, fn (InquiryConfirmation $mail) => $mail->hasTo('jane@example.com'));
     }
 }

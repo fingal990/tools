@@ -8,6 +8,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductSpec;
 use App\Models\ProductVariant;
+use App\Models\SpecTemplate;
+use App\Models\SpecTemplateField;
 use App\Support\Admin\HasManySync;
 use App\Support\Csv;
 use App\Support\Money;
@@ -30,11 +32,15 @@ class CatalogCsv
         'sku', 'name', 'slug', 'price', 'compare_at_price', 'price_tiers', 'quantity', 'stock_status', 'lead_time', 'weight',
         'brand', 'categories', 'is_active', 'is_featured',
         'short_description', 'description', 'meta_title', 'meta_keywords', 'meta_description', 'images',
+        // 参数模板（模板名称）
+        'spec_template',
         // LED 参数（ProductSpec::FIELDS），附加参数和备注
         'model', 'pixel_pitch', 'led_type', 'encapsulation', 'environment',
         'module_width', 'module_height', 'cabinet_width', 'cabinet_height', 'cabinet_weight',
         'max_power', 'avg_power', 'brightness', 'refresh_rate', 'ip_rating', 'service_access',
         'spec_extra', 'spec_note',
+        // 模板参数：参数英文名:值|参数英文名:值
+        'spec_params',
     ];
 
     public const VARIANT_COLUMNS = ['product_sku', 'sku', 'name', 'options', 'price', 'quantity'];
@@ -61,7 +67,7 @@ class CatalogCsv
     {
         $this->writeRow($out, self::PRODUCT_COLUMNS);
 
-        Product::query()->with(['brand', 'categories', 'spec', 'priceTiers'])->orderBy('id')->chunk(500, function ($products) use ($out): void {
+        Product::query()->with(['brand', 'categories', 'spec', 'priceTiers', 'specTemplate.fields', 'specValues'])->orderBy('id')->chunk(500, function ($products) use ($out): void {
             foreach ($products as $product) {
                 $spec = $product->spec;
 
@@ -86,6 +92,7 @@ class CatalogCsv
                     'meta_keywords' => $product->meta_keywords,
                     'meta_description' => $product->meta_description,
                     'images' => implode(self::LIST_SEPARATOR, $product->images ?? []),
+                    'spec_template' => $product->specTemplate?->name,
                     ...array_map(fn (string $field) => match ($field) {
                         'pixel_pitch' => $spec?->pitchLabel(),
                         'cabinet_weight' => $spec?->weightLabel(),
@@ -93,6 +100,7 @@ class CatalogCsv
                     }, array_combine(ProductSpec::FIELDS, ProductSpec::FIELDS)),
                     'spec_extra' => collect($spec?->extra ?? [])->map(fn (array $row) => "{$row['label']}:{$row['value']}")->implode(self::LIST_SEPARATOR),
                     'spec_note' => $spec?->note,
+                    'spec_params' => $this->formatParams($product),
                 ]);
             }
         });
@@ -147,6 +155,8 @@ class CatalogCsv
                 ...ProductSpec::rules(),
                 'spec_extra' => ['nullable', 'string', 'max:5000'],
                 'spec_note' => ['nullable', 'string', 'max:2000'],
+                'spec_template' => ['nullable', 'string', 'max:100'],
+                'spec_params' => ['nullable', 'string', 'max:5000'],
             ], [
                 'images.not_regex' => 'Images must be paths of files already uploaded to the store, e.g. products/photo.jpg.',
                 'price_tiers.regex' => 'Volume prices must look like 1:155;10:149 (from quantity:unit price).',
@@ -158,7 +168,15 @@ class CatalogCsv
                 continue;
             }
 
-            DB::transaction(function () use ($row, $product, $result): void {
+            try {
+                [$template, $params] = $this->templateAndParams($row, $product);
+            } catch (RuntimeException $e) {
+                $result->errors[] = "Row {$line}: ".$e->getMessage();
+
+                continue;
+            }
+
+            DB::transaction(function () use ($row, $product, $result, $template, $params): void {
                 $attributes = array_filter([
                     'sku' => $row['sku'],
                     'name' => $row['name'] ?? null,
@@ -200,6 +218,13 @@ class CatalogCsv
 
                 $spec = ProductSpec::attributesFrom($row);
 
+                // 模板不用 LED 核心参数时忽略这些列
+                $target = $template ?? $product->specTemplate;
+
+                if ($target && ! $target->uses_led_specs) {
+                    $spec = array_diff_key($spec, array_flip(ProductSpec::FIELDS));
+                }
+
                 if (isset($row['spec_extra'])) {
                     $spec['extra'] = collect($this->options($row['spec_extra']))
                         ->map(fn (string $value, string $label) => ['label' => $label, 'value' => $value])
@@ -214,11 +239,94 @@ class CatalogCsv
                     $product->spec()->updateOrCreate([], $spec);
                 }
 
+                // 换模板：清除新模板用不到的数据（LED 核心参数、报价配套、别的模板的参数值）
+                if ($template && $template->id !== $product->spec_template_id) {
+                    app(ProductTemplateSwitcher::class)->switch($product, $template);
+                }
+
+                if ($params !== null) {
+                    $product->specValues()->whereNotIn('spec_template_field_id', array_keys($params))->delete();
+
+                    foreach ($params as $fieldId => $value) {
+                        $product->specValues()->updateOrCreate(['spec_template_field_id' => $fieldId], ['value' => $value]);
+                    }
+                }
+
                 $isNew ? $result->created++ : $result->updated++;
             });
         }
 
         return $result;
+    }
+
+    /**
+     * spec_template 列的模板（按名称，不区分大小写），spec_params 列解析成 参数 id => 值（按英文名或中文名匹配，按参数类型校验）。
+     * 没有 spec_params 列时 $params 为 null（保持原值）。
+     *
+     * @param  array<string, string>  $row
+     * @return array{0: SpecTemplate|null, 1: array<int, string>|null}
+     */
+    private function templateAndParams(array $row, ?Product $product): array
+    {
+        $template = null;
+
+        if (isset($row['spec_template'])) {
+            $template = SpecTemplate::query()->with('fields')->whereRaw('lower(name) = ?', [mb_strtolower($row['spec_template'])])->first();
+
+            if (! $template) {
+                throw new RuntimeException("Unknown parameter template \u{201C}{$row['spec_template']}\u{201D}. Create it under 商品目录 → 参数模板 first.");
+            }
+        }
+
+        if (! isset($row['spec_params'])) {
+            return [$template, null];
+        }
+
+        $target = $template ?? $product?->specTemplate()->with('fields')->first();
+
+        if (! $target) {
+            throw new RuntimeException('spec_params needs a parameter template: fill in the spec_template column.');
+        }
+
+        $params = [];
+
+        foreach ($this->options($row['spec_params']) as $label => $value) {
+            $field = $target->fields->first(fn (SpecTemplateField $f) => mb_strtolower($f->label) === mb_strtolower($label)
+                || ($f->label_zh !== null && mb_strtolower($f->label_zh) === mb_strtolower($label)));
+
+            if (! $field) {
+                throw new RuntimeException("Template \u{201C}{$target->name}\u{201D} has no parameter \u{201C}{$label}\u{201D}.");
+            }
+
+            if ($value === '') {
+                continue;
+            }
+
+            $check = Validator::make(['value' => $value], ['value' => $field->rules()]);
+
+            if ($check->fails()) {
+                $allowed = $field->isSelect() ? ' Allowed: '.implode(', ', $field->optionList()).'.' : '';
+
+                throw new RuntimeException("Parameter \u{201C}{$field->label}\u{201D}: \u{201C}{$value}\u{201D} is not valid.{$allowed}");
+            }
+
+            $params[$field->id] = $value;
+        }
+
+        return [$template, $params];
+    }
+
+    /**
+     * Template parameters as "Label:value|Label:value" in template order.
+     */
+    private function formatParams(Product $product): string
+    {
+        $values = $product->specValues->pluck('value', 'spec_template_field_id');
+
+        return collect($product->specTemplate?->fields ?? [])
+            ->filter(fn (SpecTemplateField $f) => filled($values->get($f->id)))
+            ->map(fn (SpecTemplateField $f) => $f->label.':'.$values->get($f->id))
+            ->implode(self::LIST_SEPARATOR);
     }
 
     public function importVariants(string $path): ImportResult

@@ -27,6 +27,14 @@
 **订单号** {{ $contactMessage->order_number }}
 @endif
 
+@foreach ($contactMessage->requirements() as $label => $value)
+**{{ $label }}** {{ $value }}
+
+@endforeach
+@if ($contactMessage->attachments->isNotEmpty())
+**附件** {{ $contactMessage->attachments->pluck('original_name')->implode('、') }}（在后台下载）
+
+@endif
 直接回复这封邮件即可回复顾客。
 
 @if (Route::has('admin.contact-messages.show'))

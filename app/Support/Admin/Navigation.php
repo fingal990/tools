@@ -24,6 +24,7 @@ use App\Models\ProjectCase;
 use App\Models\Quote;
 use App\Models\Role;
 use App\Models\ShippingZone;
+use App\Models\SpecTemplate;
 use App\Models\TaxRate;
 use App\Models\User;
 use Closure;
@@ -90,13 +91,14 @@ class Navigation
                 ],
                 ['label' => '客户管理', 'icon' => 'users', 'route' => 'admin.customers.index', 'active' => 'admin.customers.*', 'can' => $can('viewAny', User::class)],
                 [
-                    'label' => '客户留言与询盘', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
-                    'badge' => fn (): int => ContactMessage::query()->unhandled()->count(),
+                    'label' => '询盘管理', 'icon' => 'mail', 'route' => 'admin.contact-messages.index', 'active' => 'admin.contact-messages.*', 'can' => $can('viewAny', ContactMessage::class),
+                    'badge' => fn (): int => ContactMessage::query()->awaitingReply()->count(),
                 ],
             ],
             '商品目录' => [
                 ['label' => '商品管理', 'icon' => 'bag', 'route' => 'admin.products.index', 'active' => 'admin.products.*', 'can' => $can('viewAny', Product::class)],
                 ['label' => '分类管理', 'icon' => 'folder', 'route' => 'admin.categories.index', 'active' => 'admin.categories.*', 'can' => $can('viewAny', Category::class)],
+                ['label' => '参数模板', 'icon' => 'adjustments', 'route' => 'admin.spec-templates.index', 'active' => 'admin.spec-templates.*', 'can' => $can('viewAny', SpecTemplate::class)],
                 ['label' => '品牌管理', 'icon' => 'tag', 'route' => 'admin.brands.index', 'active' => 'admin.brands.*', 'can' => $can('viewAny', Brand::class)],
                 [
                     'label' => '商品评价', 'icon' => 'star', 'route' => 'admin.reviews.index', 'active' => 'admin.reviews.*', 'can' => $can('viewAny', ProductReview::class),

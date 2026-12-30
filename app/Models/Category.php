@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
-#[Fillable(['parent_id', 'name', 'name_zh', 'slug', 'description', 'description_zh', 'image', 'sort_order', 'is_active', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh'])]
+#[Fillable(['parent_id', 'spec_template_id', 'name', 'name_zh', 'slug', 'description', 'description_zh', 'image', 'sort_order', 'is_active', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
@@ -46,6 +46,32 @@ class Category extends Model
     public function children(): HasMany
     {
         return $this->hasMany(Category::class, 'parent_id')->orderBy('sort_order')->orderBy('name');
+    }
+
+    /**
+     * @return BelongsTo<SpecTemplate, $this>
+     */
+    public function specTemplate(): BelongsTo
+    {
+        return $this->belongsTo(SpecTemplate::class);
+    }
+
+    /**
+     * 分类自己选的参数模板，没选时沿用最近的上级分类的模板。
+     */
+    public function effectiveTemplate(): ?SpecTemplate
+    {
+        if ($this->spec_template_id) {
+            return $this->specTemplate;
+        }
+
+        foreach ($this->ancestors()->reverse() as $ancestor) {
+            if ($ancestor->spec_template_id) {
+                return $ancestor->specTemplate;
+            }
+        }
+
+        return null;
     }
 
     /**

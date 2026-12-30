@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
-    'brand_id', 'name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh',
+    'brand_id', 'spec_template_id', 'name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh',
     'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'stock_status', 'lead_time', 'weight', 'images', 'image_alts',
-    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
+    'is_active', 'is_featured', 'setup_step', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
 ])]
 class Product extends Model
 {
@@ -85,6 +85,72 @@ class Product extends Model
     public function spec(): HasOne
     {
         return $this->hasOne(ProductSpec::class);
+    }
+
+    /**
+     * Parameter template: which parameters the product has and which admin sections it uses.
+     *
+     * @return BelongsTo<SpecTemplate, $this>
+     */
+    public function specTemplate(): BelongsTo
+    {
+        return $this->belongsTo(SpecTemplate::class);
+    }
+
+    /**
+     * Values of the template parameters.
+     *
+     * @return HasMany<ProductSpecValue, $this>
+     */
+    public function specValues(): HasMany
+    {
+        return $this->hasMany(ProductSpecValue::class);
+    }
+
+    /**
+     * The admin edit page shows the LED core parameters (no template: every section, as before templates).
+     */
+    public function usesLedSpecs(): bool
+    {
+        return $this->specTemplate === null || $this->specTemplate->uses_led_specs;
+    }
+
+    public function usesQuoteComponents(): bool
+    {
+        return $this->specTemplate === null || $this->specTemplate->uses_quote_components;
+    }
+
+    /**
+     * Specification table: the LED core parameters, the template parameters (in template order, numbers
+     * with their unit), then the extra rows. Empty values are skipped.
+     *
+     * $context: 'page' (product page and structured data), 'compare' (only template parameters shown
+     * in compare) or 'pdf' (quotation snapshot; English labels).
+     * Eager load spec, specTemplate.fields and specValues for lists.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public function specRows(string $context = 'page'): array
+    {
+        $templateRows = [];
+
+        if ($this->specTemplate) {
+            $values = $this->specValues->pluck('value', 'spec_template_field_id');
+
+            foreach ($this->specTemplate->fields as $field) {
+                if ($context === 'compare' && ! $field->show_in_compare) {
+                    continue;
+                }
+
+                $value = $field->display($values->get($field->id));
+
+                if ($value !== null) {
+                    $templateRows[] = ['label' => $context === 'pdf' ? (string) $field->label : (string) $field->localized('label'), 'value' => $value];
+                }
+            }
+        }
+
+        return [...($this->spec?->coreRows() ?? []), ...$templateRows, ...($this->spec?->extraRows() ?? [])];
     }
 
     /**
@@ -341,6 +407,7 @@ class Product extends Model
             'image_alts' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
+            'setup_step' => 'integer',
             'price' => 'integer',
             'compare_at_price' => 'integer',
             'sale_percent' => 'integer',

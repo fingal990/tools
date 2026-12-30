@@ -3,11 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\SpecTemplate;
 use Illuminate\Database\Seeder;
 
 /**
  * LED display category tree (rental, fixed, transparent, poster, modules and accessories).
- * Safe to run again: categories are matched by slug.
+ * Safe to run again: categories are matched by slug. Top-level categories get the preset
+ * parameter templates (LED 箱体 / 模组及配件) when they have none yet; sub-categories inherit them.
  *
  *   php artisan db:seed --class=LedCatalogSeeder
  */
@@ -38,12 +40,32 @@ class LedCatalogSeeder extends Seeder
         ]],
     ];
 
+    /**
+     * Top-level slug => preset template key.
+     *
+     * @var array<string, string>
+     */
+    public const TEMPLATES = [
+        'rental-led-display' => SpecTemplate::LED_CABINET,
+        'fixed-installation-led-display' => SpecTemplate::LED_CABINET,
+        'transparent-led-display' => SpecTemplate::LED_CABINET,
+        'led-poster-display' => SpecTemplate::LED_CABINET,
+        'led-modules-accessories' => SpecTemplate::MODULE_ACCESSORY,
+    ];
+
     public function run(): void
     {
+        $templates = SpecTemplate::query()->whereNotNull('key')->pluck('id', 'key');
         $position = 0;
 
         foreach (self::TREE as $slug => $node) {
             $parent = $this->category($slug, $node[0], $node[1], null, $position++);
+
+            $templateId = $templates->get(self::TEMPLATES[$slug] ?? '');
+
+            if ($templateId && $parent->spec_template_id === null) {
+                $parent->update(['spec_template_id' => $templateId]);
+            }
 
             foreach ($node[2] ?? [] as $childSlug => [$name, $nameZh]) {
                 $this->category($childSlug, $name, $nameZh, $parent->id, $position++);
