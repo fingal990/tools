@@ -3,6 +3,7 @@
     $canUpdate = $listAdmin->can('update', App\Models\Page::class);
     $canDelete = $listAdmin->can('deleteAny', App\Models\Page::class);
     $canBulk = $canDelete;
+    $canCreate = $listAdmin->can('create', App\Models\Page::class);
 @endphp
 <x-layouts.admin title="页面管理">
     <div class="w-full space-y-6">
@@ -14,7 +15,7 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        @if ($missingPresets && $listAdmin->can('create', App\Models\Page::class))
+        @if ($missingPresets && $canCreate)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3.5 text-[13px] text-sky-900" role="status">
                 <div class="flex min-w-0 items-start gap-3">
                     <x-admin.icon name="sparkles" class="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
@@ -40,7 +41,13 @@
 
         <x-admin.filter-bar placeholder="搜索页面标题…" />
 
-        <x-admin.table :paginator="$pages" empty="还没有页面" empty-hint="可以运行 php artisan db:seed --class=PageSeeder 生成隐私政策等模板。">
+        <x-admin.table :paginator="$pages" empty="还没有页面"
+                       :empty-hint="'关于我们、隐私政策这类页面在这里添加。'.($missingPresets && $canCreate ? '点上面的「一键生成」可以先生成常用页面的模板。' : '')">
+            <x-slot:emptyAction>
+                @if ($canCreate)
+                    <a href="{{ route('admin.pages.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个页面</a>
+                @endif
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="title" label="页面" :current="$sort" /></th>
                 <th>访问路径</th>

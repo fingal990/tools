@@ -9,7 +9,8 @@
 @endphp
 <x-layouts.admin title="询盘管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header :title="'询盘：'.$contactMessage->name" :back="route('admin.contact-messages.index')">
+        <x-admin.page-header :title="'询盘：'.$contactMessage->name" :back="route('admin.contact-messages.index')"
+                             :description="$canUpdate ? '先用邮件回复顾客，再在「跟进」里改状态；跟进情况记在「跟进记录」里。' : null">
             <x-slot:actions>
                 @can('delete', $contactMessage)
                     <x-admin.delete-button :action="route('admin.contact-messages.destroy', $contactMessage)" title="删除询盘" message="删除后无法恢复，附件和跟进记录会一起删除。" label="删除" />
@@ -63,7 +64,7 @@
                             @method('PATCH')
                             <x-admin.textarea name="note" label="添加跟进记录" rows="3" maxlength="5000" placeholder="例如：已发报价单，客户下周确认尺寸。" />
                             <div class="mt-3 flex justify-end">
-                                <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm"><x-admin.icon name="plus" class="h-3.5 w-3.5" /> 添加记录</button>
+                                <button type="submit" class="adm-btn adm-btn-secondary adm-btn-sm"><x-admin.icon name="plus" class="h-3.5 w-3.5" /> 添加记录</button>
                             </div>
                         </form>
                     @endif
@@ -98,7 +99,7 @@
                             <x-admin.select name="status" label="状态" :options="InquiryStatus::options()" :value="$contactMessage->status->value" />
                             <x-admin.select name="assigned_admin_id" label="负责人" :options="$assignees->pluck('name', 'id')->all()" :value="$contactMessage->assigned_admin_id" placeholder="未分配"
                                             hint="指派给别人时，会发邮件提醒负责人。" />
-                            <button type="submit" class="adm-btn adm-btn-primary w-full">保存</button>
+                            <button type="submit" class="adm-btn adm-btn-secondary w-full">保存</button>
                         </form>
                     @else
                         <dl class="space-y-3 text-[13px]">

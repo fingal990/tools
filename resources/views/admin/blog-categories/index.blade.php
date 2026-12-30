@@ -22,6 +22,11 @@
         </x-admin.filter-bar>
 
         <x-admin.table :paginator="$categories" empty="还没有博客分类" empty-hint="文章可以不选分类，以后再整理也可以。">
+            <x-slot:emptyAction>
+                @can('create', App\Models\BlogCategory::class)
+                    <a href="{{ route('admin.blog-categories.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个博客分类</a>
+                @endcan
+            </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="name" label="分类" :current="$sort" /></th>
                 <th>URL 别名</th>

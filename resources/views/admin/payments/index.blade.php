@@ -1,6 +1,6 @@
 <x-layouts.admin title="支付方式">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="支付方式" description="开启后，顾客在结账页和订单付款页可以选择这种方式付款。密钥在这里填写，用 APP_KEY 加密保存在数据库里；没有填写时使用服务器 .env 里的值。">
+        <x-admin.page-header title="支付方式" description="开启后，顾客在结账页和订单付款页可以选择这种方式付款。支付平台给的密钥填在这里，加密保存；没有填写时使用服务器配置文件（.env）里的值。">
             <x-slot:actions>
                 <a href="{{ route('admin.settings.edit', ['tab' => 'quote']) }}" class="adm-btn adm-btn-ghost">
                     <x-admin.icon name="receipt" class="h-4 w-4" /> 银行信息（报价单设置）

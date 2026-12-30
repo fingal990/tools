@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * 每个菜单页和新建页都能打开，顶栏有位置导航，页面标题（h1）只出现一次。
+ * 每个菜单页和新建页都能打开，顶栏有位置导航，页面标题（h1）只出现一次，页头有一句说明（仪表盘除外）。
  */
 class AdminPagesSmokeTest extends TestCase
 {
@@ -45,6 +45,25 @@ class AdminPagesSmokeTest extends TestCase
 
             $this->assertStringContainsString('aria-label="当前位置"', $html, $url);
             $this->assertSame(1, substr_count($html, '<h1'), "{$url} should have exactly one <h1>");
+        }
+    }
+
+    public function test_every_page_except_the_dashboard_says_what_it_is_for(): void
+    {
+        $owner = Admin::factory()->create();
+        $this->actingAs($owner, 'admin');
+
+        foreach ($this->pages($owner) as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+
+            if ($url === route('admin.dashboard')) {
+                // 仪表盘没有页头，欢迎横幅下面写的是待处理事项
+                $this->assertStringNotContainsString('data-page-description', $html);
+
+                continue;
+            }
+
+            $this->assertSame(1, preg_match('/<p [^>]*data-page-description[^>]*>\s*\S/u', $html), "{$url} should describe the page in its header (x-admin.page-header description)");
         }
     }
 

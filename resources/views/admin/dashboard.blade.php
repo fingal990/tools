@@ -41,16 +41,16 @@
                         </button>
                     @endif
                     @can('create', App\Models\Product::class)
-                        <a href="{{ route('admin.products.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition hover:bg-sky-50"><x-admin.icon name="plus" class="h-4 w-4" /> 添加新商品</a>
+                        <a href="{{ route('admin.products.create') }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加新商品</a>
                     @endcan
                     @can('viewAny', App\Models\Order::class)
-                        <a href="{{ route('admin.orders.index', ['tab' => 'paid']) }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="truck" class="h-4 w-4" /> 待发货订单 {{ $toShipCount }}</a>
+                        <a href="{{ route('admin.orders.index', ['tab' => 'paid']) }}" class="adm-btn adm-btn-on-dark"><x-admin.icon name="truck" class="h-4 w-4" /> 待发货订单 {{ $toShipCount }}</a>
                     @endcan
                     @if ($can['reviews'] && $pendingReviews > 0)
-                        <a href="{{ route('admin.reviews.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="star" class="h-4 w-4" /> 待审核评价 {{ $pendingReviews }}</a>
+                        <a href="{{ route('admin.reviews.index') }}" class="adm-btn adm-btn-on-dark"><x-admin.icon name="star" class="h-4 w-4" /> 待审核评价 {{ $pendingReviews }}</a>
                     @endif
                     @if ($admin->hasPermission(App\Enums\AdminPermission::SettingsView))
-                        <a href="{{ route('admin.settings.edit') }}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-white/20 transition hover:bg-white/20"><x-admin.icon name="cog" class="h-4 w-4" /> 店铺设置</a>
+                        <a href="{{ route('admin.settings.edit') }}" class="adm-btn adm-btn-on-dark"><x-admin.icon name="cog" class="h-4 w-4" /> 店铺设置</a>
                     @endif
                 </div>
             </div>

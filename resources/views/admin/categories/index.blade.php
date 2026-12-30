@@ -33,11 +33,8 @@
         @endif
 
         @if ($canDelete)
-            {{-- 单个删除：动作地址在点删除时填入 --}}
-            <form x-ref="deleteForm" method="POST" action="" hidden>
-                @csrf
-                @method('DELETE')
-            </form>
+            {{-- 单个删除：category-tree.js 的 remove() 自己弹确认框（写明子分类和商品数），再填入删除地址提交 --}}
+            <x-admin.delete-form id="category-delete-form" action="" title="删除分类" message="删除后无法恢复。子分类会变成顶级分类，商品不会被删除。" />
         @endif
 
         <section class="adm-card overflow-hidden">
@@ -71,10 +68,14 @@
             <p x-show="searching && matchCount > 0" x-cloak class="border-b border-slate-100 bg-amber-50/60 px-5 py-2 text-[12px] text-amber-800">搜索时不能拖动排序，清空搜索框后再调整。</p>
 
             @if ($items === [])
-                <div class="px-6 py-14 text-center text-[13px] text-slate-500">
-                    还没有分类。
+                <div class="px-5 py-16 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                        <x-admin.icon name="folder" class="h-6 w-6" />
+                    </div>
+                    <p class="mt-3 text-sm font-bold text-slate-600">还没有分类</p>
+                    <p class="mt-1 text-xs text-slate-400">顾客在前台按分类浏览商品。先建好分类，新建商品时就能选。</p>
                     @if ($canCreate)
-                        <a href="{{ route('admin.categories.create') }}" class="font-bold text-sky-600 hover:underline">添加第一个分类</a>
+                        <a href="{{ route('admin.categories.create') }}" class="adm-btn adm-btn-primary mt-4"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个分类</a>
                     @endif
                 </div>
             @endif

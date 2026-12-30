@@ -9,7 +9,7 @@
         @endif
         <h1 class="text-xl font-extrabold tracking-tight text-slate-900">{{ $title }}</h1>
         @if ($description)
-            <p class="mt-1 text-xs text-slate-500">{{ $description }}</p>
+            <p class="mt-1 text-xs text-slate-500" data-page-description>{{ $description }}</p>
         @endif
     </div>
     @if (isset($actions) && trim((string) $actions) !== '')

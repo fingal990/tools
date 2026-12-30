@@ -6,7 +6,10 @@
 @endphp
 <x-layouts.admin title="报价单">
     <div class="w-full space-y-6">
-        <x-admin.page-header :title="'报价单 '.$quote->number" :back="route('admin.quotes.index')">
+        <x-admin.page-header :title="'报价单 '.$quote->number" :back="route('admin.quotes.index')"
+                             :description="$quote->isSubmitted()
+                                 ? '顾客已提交询盘。先用邮件回复顾客'.($canUpdate ? '，跟进后在「跟进」里改状态。' : '。')
+                                 : '顾客只生成了报价单，还没有提交询盘，所以没有联系方式。'">
             <x-slot:actions>
                 @can('delete', $quote)
                     <x-admin.delete-button :action="route('admin.quotes.destroy', $quote)" title="删除报价单" message="删除后顾客的报价链接也会失效。" label="删除" />
@@ -80,7 +83,7 @@
                                             :options="collect(App\Enums\QuoteStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()" />
                             <x-admin.textarea name="admin_note" label="内部备注" :value="$quote->admin_note" rows="4" maxlength="5000" hint="只在后台显示，顾客看不到。" />
                             @if ($canUpdate)
-                                <button type="submit" class="adm-btn adm-btn-primary w-full">保存</button>
+                                <button type="submit" class="adm-btn adm-btn-secondary w-full">保存</button>
                             @endif
                         </fieldset>
                     </form>

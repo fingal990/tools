@@ -87,7 +87,7 @@
 
         @switch ($step)
             @case (1)
-                <div class="grid gap-6 xl:grid-cols-2">
+                <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
                     <x-admin.card title="选择分类" description="商品显示在哪些分类里，可以多选。分类选了参数模板时，自动带出下面的商品类型。">
                         <template x-for="id in selected" :key="id"><input type="hidden" name="categories[]" :value="id"></template>
                         @if ($categoryChoices === [])

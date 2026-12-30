@@ -6,7 +6,7 @@
 @endphp
 <x-layouts.admin title="品牌管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="品牌管理" description="品牌显示在商品详情页，顾客可以按品牌筛选。">
+        <x-admin.page-header title="品牌管理" description="在商品资料里给商品选品牌后，品牌名称显示在前台商品页的商品名称上方。">
             <x-slot:actions>
                 @can('create', App\Models\Brand::class)
                     <a href="{{ route('admin.brands.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 新增品牌</a>
@@ -23,7 +23,12 @@
         </x-admin.filter-bar>
 
         <div x-data="adminBulk(@js($brands->pluck('id')))">
-            <x-admin.table :paginator="$brands" empty="还没有品牌">
+            <x-admin.table :paginator="$brands" empty="还没有品牌" empty-hint="商品可以不选品牌。需要显示品牌时，先在这里添加。">
+                <x-slot:emptyAction>
+                    @can('create', App\Models\Brand::class)
+                        <a href="{{ route('admin.brands.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 添加第一个品牌</a>
+                    @endcan
+                </x-slot:emptyAction>
                 <x-slot:toolbar>
                     @if ($canBulk)
                     <x-admin.bulk-bar :delete="$canDelete ? route('admin.brands.bulk-destroy') : null" label="个品牌" confirm="原来属于这些品牌的商品不受影响。" />

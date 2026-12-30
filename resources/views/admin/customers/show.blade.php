@@ -11,7 +11,7 @@
                             <button type="submit" class="adm-btn adm-btn-secondary"><x-admin.icon name="mail" class="h-4 w-4" /> 重新发送邀请</button>
                         </form>
                     @endif
-                    <a href="{{ route('admin.customers.edit', $customer) }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="pencil" class="h-4 w-4" /> 编辑</a>
+                    <a href="{{ route('admin.customers.edit', $customer) }}" class="adm-btn adm-btn-primary"><x-admin.icon name="pencil" class="h-4 w-4" /> 编辑</a>
                 @endcan
                 @can('sendPasswordReset', $customer)
                 <form method="POST" action="{{ route('admin.customers.password-reset', $customer) }}" x-data

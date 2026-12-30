@@ -35,7 +35,12 @@
         </x-admin.filter-bar>
 
         <div x-data="adminBulk(@js($posts->pluck('id')))">
-            <x-admin.table :paginator="$posts" empty="还没有文章" empty-hint="点右上角「写文章」开始。">
+            <x-admin.table :paginator="$posts" empty="还没有文章" empty-hint="文章发布后显示在前台的博客栏目里。">
+                <x-slot:emptyAction>
+                    @can('create', App\Models\BlogPost::class)
+                        <a href="{{ route('admin.blog-posts.create') }}" class="adm-btn adm-btn-primary"><x-admin.icon name="plus" class="h-4 w-4" /> 写第一篇文章</a>
+                    @endcan
+                </x-slot:emptyAction>
                 <x-slot:toolbar>
                     @if ($canBulk)
                         <x-admin.bulk-bar :delete="route('admin.blog-posts.bulk-destroy')" label="篇文章" confirm="删除后前台链接会打不开。" />

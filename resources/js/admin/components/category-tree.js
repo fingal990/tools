@@ -179,7 +179,8 @@ export default function (Alpine) {
                 return;
             }
             this.submitting = true;
-            const form = this.$refs.deleteForm;
+            // form.submit() 不触发 submit 事件，x-admin.delete-form 自带的确认框不会再弹一次
+            const form = document.getElementById('category-delete-form');
             form.action = item.destroy_url;
             form.submit();
         },

@@ -12,7 +12,7 @@
 @endphp
 <x-layouts.admin title="询盘管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="询盘管理" description="商品页询盘、「联系我们」页面留言和悬浮客服的邮件询盘。按状态跟进、指派负责人、记录跟进情况；每条新询盘也会发到店铺设置里的联系邮箱，直接回复邮件就是回复顾客。在线报价单的询盘在「报价单」里。">
+        <x-admin.page-header title="询盘管理" description="顾客在商品页、「联系我们」页和悬浮客服提交的询盘，也会发到店铺联系邮箱，直接回复邮件就能回复顾客。报价器的询盘在「报价单」里。">
             <x-slot:actions>
                 @can('export', App\Models\ContactMessage::class)
                     <a href="{{ route('admin.contact-messages.export', request()->only(['status', 'source', 'assignee', 'product', 'q', 'sort', 'dir'])) }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="download" class="h-4 w-4" /> 导出 CSV</a>
