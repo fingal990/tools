@@ -24,7 +24,7 @@
             'draft' => ['草稿', $counts['draft']],
         ]" />
 
-        <x-admin.filter-bar placeholder="搜索文章标题或 URL 别名…" :keep="['status']" :filters="['category']">
+        <x-admin.filter-bar placeholder="搜索文章标题或网址名称…" :keep="['status']" :filters="['category']">
             <select name="category" class="adm-input w-auto min-w-[160px]" onchange="this.form.submit()" aria-label="分类">
                 <option value="">全部分类</option>
                 @foreach ($categories as $category)

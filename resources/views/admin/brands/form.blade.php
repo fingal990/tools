@@ -31,7 +31,7 @@
 
                 <x-admin.settings-group number="3" title="网址和状态">
                     <div class="grid gap-5 sm:grid-cols-2">
-                        <x-admin.input name="slug" label="URL 别名" :value="$brand->slug" maxlength="255" hint="留空时根据英文名称自动生成。" class="font-mono" />
+                        <x-admin.input name="slug" label="网址名称" :value="$brand->slug" maxlength="255" hint="留空时根据英文名称自动生成。" class="font-mono" />
                         <div class="sm:pt-6">
                             <x-admin.switch name="is_active" label="在前台显示" :checked="(bool) $brand->is_active" />
                         </div>

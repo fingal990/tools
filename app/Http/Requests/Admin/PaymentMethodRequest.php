@@ -89,12 +89,12 @@ class PaymentMethodRequest extends FormRequest
             switch ($this->code()) {
                 case 'stripe':
                     if ($this->effective('secret_key') === null) {
-                        $validator->errors()->add($key, '请先填写 Stripe Secret Key，才能在结账页显示 Stripe。');
+                        $validator->errors()->add($key, '请先填写 Stripe 密钥（Secret Key），才能在结账页显示 Stripe。');
                     }
                     break;
                 case 'paypal':
                     if ($this->effective('client_id') === null || $this->effective('client_secret') === null) {
-                        $validator->errors()->add($key, '请先填写 PayPal Client ID 和 Secret，才能在结账页显示 PayPal。');
+                        $validator->errors()->add($key, '请先填写 PayPal 客户端 ID（Client ID）和密钥（Secret），才能在结账页显示 PayPal。');
                     }
                     break;
                 case 'bank_transfer':
@@ -104,7 +104,7 @@ class PaymentMethodRequest extends FormRequest
                     break;
                 case 'fake':
                     if (app()->isProduction()) {
-                        $validator->errors()->add($key, '正式环境（APP_ENV=production）不能开启测试支付。');
+                        $validator->errors()->add($key, '这是正式网站，不能开启测试支付。');
                     }
                     break;
             }
@@ -117,10 +117,10 @@ class PaymentMethodRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'stripe.secret_key.regex' => 'Secret Key 以 sk_test_、sk_live_（或受限密钥 rk_）开头，请在 Stripe 后台 → 开发者 → API 密钥 复制完整的值。',
-            'stripe.webhook_secret.regex' => 'Webhook 签名密钥以 whsec_ 开头，在 Stripe 后台 → 开发者 → Webhooks → 你的端点 → 签名密钥 里复制。',
-            'paypal.client_id.regex' => 'Client ID 只包含字母、数字、下划线和减号，请从 PayPal Developer → Apps & Credentials 复制。',
-            'paypal.client_secret.regex' => 'Secret 只包含字母、数字、下划线和减号，请从 PayPal Developer → Apps & Credentials 复制。',
+            'stripe.secret_key.regex' => '密钥（Secret Key）以 sk_test_、sk_live_（或受限密钥 rk_）开头，请在 Stripe 后台 → 开发者 → API 密钥 复制完整的值。',
+            'stripe.webhook_secret.regex' => '付款通知签名密钥以 whsec_ 开头，在 Stripe 后台 → 开发者 → Webhooks → 你的端点 → 签名密钥 里复制。',
+            'paypal.client_id.regex' => '客户端 ID（Client ID）只包含字母、数字、下划线和减号，请从 PayPal Developer → Apps & Credentials 复制。',
+            'paypal.client_secret.regex' => '密钥（Secret）只包含字母、数字、下划线和减号，请从 PayPal Developer → Apps & Credentials 复制。',
             '*.current_password.required' => '修改或清除密钥前，请输入你的后台登录密码确认。',
             '*.current_password.current_password' => '后台密码不正确。',
         ];
@@ -132,10 +132,10 @@ class PaymentMethodRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'stripe.secret_key' => 'Secret Key',
-            'stripe.webhook_secret' => 'Webhook 签名密钥',
-            'paypal.client_id' => 'Client ID',
-            'paypal.client_secret' => 'Secret',
+            'stripe.secret_key' => '密钥（Secret Key）',
+            'stripe.webhook_secret' => '付款通知签名密钥',
+            'paypal.client_id' => '客户端 ID（Client ID）',
+            'paypal.client_secret' => '密钥（Secret）',
             'paypal.mode' => '模式',
             'bank_transfer.days' => '付款期限',
             'bank_transfer.instructions' => '付款说明',

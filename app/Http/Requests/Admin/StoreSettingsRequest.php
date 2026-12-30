@@ -244,7 +244,7 @@ class StoreSettingsRequest extends FormRequest
             'products_hero_button_link' => '首屏按钮链接',
             'products_hero_image' => '首屏背景图',
             'quote_validity_days' => '报价有效期',
-            'quote_logo' => '报价单 Logo',
+            'quote_logo' => 'PDF 报价单 Logo',
             'quote_bank_info' => '银行信息',
             'whatsapp_number' => 'WhatsApp 号码',
             'wechat_id' => '微信号',

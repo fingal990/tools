@@ -261,7 +261,7 @@ class MenuEditorTest extends TestCase
         // 模拟升级后还没运行迁移（不真的删表：DDL 会提交测试事务）
         Schema::partialMock()->shouldReceive('hasTable')->with('menu_items')->andReturn(false);
 
-        $this->get('/admin/store-settings?tab=navigation')->assertOk()->assertSee('php artisan migrate');
+        $this->get('/admin/store-settings?tab=navigation')->assertOk()->assertSee('请联系技术人员在服务器上更新数据库');
         $this->get('/admin/menu')->assertRedirect(route('admin.dashboard'))->assertSessionHas('error');
     }
 }

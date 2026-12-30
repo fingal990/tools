@@ -53,12 +53,12 @@ class PaymentTester
     {
         return match ($code) {
             'stripe' => match (true) {
-                ! $this->stripe->isConfigured() => '请先填写 Stripe Secret Key。',
+                ! $this->stripe->isConfigured() => '请先填写 Stripe 密钥（Secret Key）。',
                 ! $this->settings->stripeIsTestMode() => '只能用测试密钥（sk_test_）做测试付款，正式密钥会真实扣款。',
                 default => null,
             },
             'paypal' => match (true) {
-                ! $this->paypal->isConfigured() => '请先填写 PayPal Client ID 和 Secret。',
+                ! $this->paypal->isConfigured() => '请先填写 PayPal 客户端 ID（Client ID）和密钥（Secret）。',
                 $this->settings->paypalMode() !== 'sandbox' => '只能在沙箱模式下做测试付款，正式模式会真实扣款。',
                 default => null,
             },
@@ -161,7 +161,7 @@ class PaymentTester
     private function testStripe(): array
     {
         if (! $this->stripe->isConfigured()) {
-            return ['ok' => false, 'title' => '还没有填写 Stripe Secret Key。', 'details' => []];
+            return ['ok' => false, 'title' => '还没有填写 Stripe 密钥（Secret Key）。', 'details' => []];
         }
 
         $account = $this->stripe->account();
@@ -176,8 +176,8 @@ class PaymentTester
                 ['国家 / 结算币种', strtoupper((string) ($account['country'] ?? '—')).' / '.strtoupper((string) ($account['default_currency'] ?? '—'))],
                 ['模式', $this->settings->stripeIsTestMode() ? '测试（不会真实扣款）' : '正式（真实收款）'],
                 ['可以收款', ($account['charges_enabled'] ?? true) ? '是' : '否：请在 Stripe 后台完成账户资料审核'],
-                ['Webhook 签名密钥', $this->settings->value('stripe', 'webhook_secret') ? '已填写' : '未填写：顾客付款后没回到网站时，订单不会自动变成已付款'],
-                ['最近收到 Webhook', $webhookAt ? Carbon::parse($webhookAt)->timezone(config('app.timezone'))->format('Y-m-d H:i') : '还没有收到（本地网站收不到，部署后在 Stripe 后台发送测试事件确认）'],
+                ['付款通知签名密钥', $this->settings->value('stripe', 'webhook_secret') ? '已填写' : '未填写：顾客付款后没回到网站时，订单不会自动变成已付款'],
+                ['最近收到付款通知', $webhookAt ? Carbon::parse($webhookAt)->timezone(config('app.timezone'))->format('Y-m-d H:i') : '还没有收到（自己电脑上的测试网站收不到；网站上线后在 Stripe 后台发送测试事件确认）'],
             ],
         ];
     }
@@ -188,7 +188,7 @@ class PaymentTester
     private function testPayPal(): array
     {
         if (! $this->paypal->isConfigured()) {
-            return ['ok' => false, 'title' => '还没有填写 PayPal Client ID 和 Secret。', 'details' => []];
+            return ['ok' => false, 'title' => '还没有填写 PayPal 客户端 ID（Client ID）和密钥（Secret）。', 'details' => []];
         }
 
         $token = $this->paypal->requestAccessToken();
@@ -232,7 +232,7 @@ class PaymentTester
 
         return [
             'ok' => ! $production,
-            'title' => $production ? '正式环境（APP_ENV=production）不会显示测试支付。' : '测试支付可用：顾客点付款后直接标记为已付款，不会扣款。',
+            'title' => $production ? '这是正式网站，不会显示测试支付。' : '测试支付可用：顾客点付款后直接标记为已付款，不会扣款。',
             'details' => [['当前环境', (string) app()->environment()]],
         ];
     }

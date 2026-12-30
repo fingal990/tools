@@ -39,7 +39,7 @@
                         <th class="w-10"><input type="checkbox" @change="toggleAll()" :checked="allSelected" aria-label="全选"></th>
                     @endif
                     <th><x-admin.sort-link column="name" label="品牌" :current="$sort" /></th>
-                    <th>URL 别名</th>
+                    <th>网址名称</th>
                     <th class="text-right"><x-admin.sort-link column="products" label="商品数" :current="$sort" /></th>
                     <th>前台显示</th>
                     <th class="w-24 text-right">操作</th>

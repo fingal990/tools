@@ -33,7 +33,7 @@
                 <x-admin.field name="file" label="CSV 文件（UTF-8，最大 10 MB）" bag="import">
                     <input type="file" name="file" accept=".csv,text/csv,text/plain" required class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white">
                 </x-admin.field>
-                <p class="text-[11px] text-slate-400">格式说明见 docs/CSV-IMPORT.md。最多 10,000 行；有问题的行会跳过并在结果里列出行号。</p>
+                <p class="text-[11px] text-slate-400">在 Excel 里修改后，另存为「CSV UTF-8」格式再导入。最多 10,000 行；有问题的行会跳过，并在结果里列出行号。</p>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'import-{{ $type }}')">取消</button>
                     <button type="submit" class="adm-btn adm-btn-primary" :disabled="busy" x-text="busy ? '正在导入…' : '开始导入'">开始导入</button>

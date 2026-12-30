@@ -46,7 +46,7 @@ class BlogCategoryRequest extends FormRequest
         return [
             'name' => '英文名称',
             'name_zh' => '中文名称',
-            'slug' => 'URL 别名',
+            'slug' => '网址名称',
             'description' => '英文说明',
             'description_zh' => '中文说明',
             'sort_order' => '排序',

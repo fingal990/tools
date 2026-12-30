@@ -53,7 +53,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="relative">
                         <x-admin.icon name="search" class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                        <input type="search" x-model="query" placeholder="搜索分类名称或别名…" aria-label="搜索分类" class="adm-input w-64 py-2 pl-9">
+                        <input type="search" x-model="query" placeholder="搜索分类名称或网址名称…" aria-label="搜索分类" class="adm-input w-64 py-2 pl-9">
                     </div>
                     <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" x-show="anyCollapsible && ! searching" @click="setCollapsed(true)">全部收起</button>
                     <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" x-show="anyCollapsible && ! searching" @click="setCollapsed(false)">全部展开</button>

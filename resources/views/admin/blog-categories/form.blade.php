@@ -37,8 +37,8 @@
 
                 <x-admin.settings-group number="2" title="网址和排序">
                     <div class="grid gap-5 sm:grid-cols-2">
-                        <x-admin.input name="slug" label="URL 别名" :value="$category->slug" maxlength="255" class="font-mono"
-                                       hint="分类地址是 /blog/category/别名；留空时根据英文名称生成。" />
+                        <x-admin.input name="slug" label="网址名称" :value="$category->slug" maxlength="255" class="font-mono"
+                                       hint="网址里 /blog/category/ 后面的部分。只能用英文字母、数字、- 和 _；留空时根据英文名称生成。" />
                         <x-admin.input name="sort_order" label="排序" type="number" min="0" :value="$category->sort_order" hint="前台分类标签里数字小的排在前面。" />
                     </div>
                 </x-admin.settings-group>

@@ -56,7 +56,7 @@ class BannerRequest extends FormRequest
     {
         return [
             'title' => '标题（英文）', 'subtitle' => '副标题', 'button_text' => '按钮文字', 'link' => '链接',
-            'image' => '电脑端图片', 'mobile_image' => '手机端图片', 'image_alt' => '图片 Alt', 'sort_order' => '排序',
+            'image' => '电脑端图片', 'mobile_image' => '手机端图片', 'image_alt' => '图片说明（Alt）', 'sort_order' => '排序',
             'starts_at' => '开始时间', 'ends_at' => '结束时间',
         ];
     }

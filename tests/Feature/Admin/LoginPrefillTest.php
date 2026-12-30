@@ -24,7 +24,7 @@ class LoginPrefillTest extends TestCase
             ->assertOk()
             ->assertSee('value="dev@example.com"', false)
             ->assertSee('value="dev-pass-123"', false)
-            ->assertSee('本地开发环境');
+            ->assertSee('本地测试网站');
     }
 
     public function test_the_login_form_is_empty_in_production(): void
@@ -35,6 +35,6 @@ class LoginPrefillTest extends TestCase
             ->assertOk()
             ->assertDontSee('dev@example.com')
             ->assertDontSee('dev-pass-123')
-            ->assertDontSee('本地开发环境');
+            ->assertDontSee('本地测试网站');
     }
 }

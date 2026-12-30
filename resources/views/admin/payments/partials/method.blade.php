@@ -13,10 +13,10 @@
     ]));
     $no = fn (string $group) => array_search($group, $groups, true) + 1;
     $fieldMeta = [
-        'secret_key' => ['Secret Key', 'Stripe 后台 → 开发者 → API 密钥 →「密钥」（Secret key），以 sk_test_（测试）或 sk_live_（正式）开头。', 'sk_test_51…'],
-        'webhook_secret' => ['Webhook 签名密钥', 'Stripe 后台 → 开发者 → Webhooks → 添加端点（地址见下面），保存后在端点页面复制「签名密钥」，以 whsec_ 开头。', 'whsec_…'],
-        'client_id' => ['Client ID', 'PayPal Developer → Apps & Credentials → 你的 App → Client ID。沙箱和 Live 的 App 不同。', 'AbC123…'],
-        'client_secret' => ['Secret', '同一个 App 的 Secret（点 Show 显示）。', ''],
+        'secret_key' => ['密钥（Secret Key）', '在 Stripe 后台 → 开发者 → API 密钥 里复制「密钥」（Secret key）。测试密钥以 sk_test_ 开头，正式密钥以 sk_live_ 开头。', 'sk_test_51…'],
+        'webhook_secret' => ['付款通知签名密钥（Signing secret）', '在 Stripe 后台 → 开发者 → Webhooks 里添加一个端点，网址填下面的「付款通知地址」。保存后在这个端点的页面复制「签名密钥」，以 whsec_ 开头。', 'whsec_…'],
+        'client_id' => ['客户端 ID（Client ID）', '在 PayPal Developer 网站 → Apps & Credentials → 你的 App 里复制 Client ID。沙箱（Sandbox）和正式（Live）用的是不同的 App。', 'AbC123…'],
+        'client_secret' => ['密钥（Secret）', '同一个 App 页面上的 Secret（点 Show 才会显示）。', ''],
     ];
 @endphp
 
@@ -53,13 +53,13 @@
                 <x-admin.switch :name="$f('is_enabled')" :label="'在结账页显示 '.$method['name']" :checked="$method['enabled']"
                                 :hint="match ($c) {
                                     'bank_transfer' => '顾客下单时可以选择银行转账。关闭后已下单的转账订单不受影响，仍可在订单页确认收款。',
-                                    'fake' => '只在非正式环境（APP_ENV 不是 production）显示。',
+                                    'fake' => '只在测试网站上显示，正式网站永远不显示。',
                                     default => '关闭后不再给新顾客显示。已经跳转去付款的顾客付完回来，订单照常变成已付款。',
                                 }" />
             </x-admin.settings-group>
 
             @if ($method['fields'] !== [])
-                <x-admin.settings-group :number="$no('keys')" title="API 密钥" description="输入框不会显示已保存的密钥。留空表示不修改；只有填写了新值或勾选清除时才需要输入你的后台密码。">
+                <x-admin.settings-group :number="$no('keys')" title="支付平台密钥" description="输入框不会显示已保存的密钥。留空表示不修改；只有填写了新值或勾选清除时才需要输入你的后台密码。">
                     <div class="grid gap-5 lg:grid-cols-2">
                         @foreach ($method['fields'] as $field => $state)
                             @php([$label, $hint, $placeholder] = $fieldMeta[$field])
@@ -74,12 +74,12 @@
                                         @unless ($readonly)
                                             <label class="inline-flex cursor-pointer items-center gap-1.5 text-slate-500">
                                                 <input type="checkbox" name="{{ $f('clear') }}[]" value="{{ $field }}" @checked(in_array($field, (array) old($c.'.clear', []), true))>
-                                                清除后台填写的值{{ $state['has_env'] ? '，改用 .env 里的值' : '' }}
+                                                清除后台填写的值{{ $state['has_env'] ? '，改用服务器配置文件里的值' : '' }}
                                             </label>
                                         @endunless
                                     @elseif ($state['source'] === 'env')
                                         <span class="inline-flex items-center gap-1.5 text-slate-600">
-                                            <x-admin.icon name="lock" class="h-3.5 w-3.5" /> 已设置：<code class="font-mono font-semibold">{{ $state['masked'] }}</code>（来自服务器 .env）
+                                            <x-admin.icon name="lock" class="h-3.5 w-3.5" /> 已设置：<code class="font-mono font-semibold">{{ $state['masked'] }}</code>（来自服务器配置文件）
                                         </span>
                                     @else
                                         <span class="text-slate-400">未设置</span>
@@ -104,10 +104,10 @@
             @endif
 
             @if ($c === 'stripe')
-                <x-admin.settings-group :number="$no('webhook')" title="Webhook（付款通知）" description="顾客付款后，Stripe 会通知这个地址，订单自动变成已付款。即使顾客付完款直接关掉页面也不会漏单。">
+                <x-admin.settings-group :number="$no('webhook')" title="付款通知（Webhook）" description="顾客付款后，Stripe 会通知这个地址，订单自动变成已付款。即使顾客付完款直接关掉页面也不会漏单。">
                     <dl class="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 text-[13px] lg:grid-cols-3">
                         <div class="min-w-0 lg:col-span-2" x-data="{ copied: false }">
-                            <dt class="text-[11px] font-bold text-slate-400">端点地址（Endpoint URL）</dt>
+                            <dt class="text-[11px] font-bold text-slate-400">付款通知地址（Endpoint URL）</dt>
                             <dd class="mt-1 flex items-center gap-2">
                                 <code class="min-w-0 truncate rounded-lg bg-slate-50 px-2 py-1 font-mono text-[12px] text-slate-700">{{ $webhookUrl }}</code>
                                 <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm shrink-0"
@@ -128,7 +128,7 @@
                             </dd>
                         </div>
                     </dl>
-                    <p class="adm-hint">本地网站（localhost）收不到 Webhook。部署后在 Stripe 后台的端点页面点「发送测试事件」，这里的「最近收到」时间会更新。</p>
+                    <p class="adm-hint">在自己电脑上运行的测试网站（localhost）收不到付款通知。网站上线后，在 Stripe 后台这个端点的页面点「发送测试事件」，这里的「最近收到」时间会更新。</p>
                 </x-admin.settings-group>
             @endif
 
@@ -170,7 +170,7 @@
                     @if ($method['updated_at'])
                         上次修改：{{ $method['updated_by'] ?? '—' }} · {{ $method['updated_at']->timezone(config('app.timezone'))->format('Y-m-d H:i') }}
                     @else
-                        还没有在后台保存过，现在按服务器 .env 的配置工作。
+                        还没有在后台保存过，现在使用服务器配置文件里的设置。
                     @endif
                 </p>
                 <button type="submit" class="adm-btn adm-btn-primary">保存 {{ $method['name'] }} 设置</button>

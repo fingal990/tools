@@ -29,7 +29,7 @@
             </x-slot:emptyAction>
             <x-slot:head>
                 <th><x-admin.sort-link column="name" label="分类" :current="$sort" /></th>
-                <th>URL 别名</th>
+                <th>网址名称</th>
                 <th class="text-right"><x-admin.sort-link column="posts" label="文章数" :current="$sort" /></th>
                 <th class="text-right"><x-admin.sort-link column="sort" label="排序" :current="$sort" /></th>
                 <th>前台显示</th>

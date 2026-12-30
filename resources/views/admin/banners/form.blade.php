@@ -24,7 +24,7 @@
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.media-picker name="image" label="电脑端图片 *" :value="$banner->image" />
                         <x-admin.media-picker name="mobile_image" label="手机端图片" :value="$banner->mobile_image" />
-                        <x-admin.input name="image_alt" label="图片 Alt（英文）" :value="$banner->image_alt" maxlength="255" wrapper-class="sm:col-span-2"
+                        <x-admin.input name="image_alt" label="图片说明（Alt，英文）" :value="$banner->image_alt" maxlength="255" wrapper-class="sm:col-span-2"
                                        hint="搜索引擎和读屏软件读取的图片说明；留空时用标题。" placeholder="Indoor rental LED screen on a concert stage" />
                     </div>
                 </x-admin.settings-group>

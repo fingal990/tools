@@ -49,7 +49,7 @@ class PaymentMethodAdminTest extends TestCase
             ->assertSee('银行转账（T/T）')
             ->assertSee('测试支付')
             ->assertSee('sk_test_••••9999')
-            ->assertSee('来自服务器 .env')
+            ->assertSee('来自服务器配置文件')
             ->assertSee(route('webhooks.stripe'))
             ->assertDontSee('sk_test_fromenv9999');
     }
