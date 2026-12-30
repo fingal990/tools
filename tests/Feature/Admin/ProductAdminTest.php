@@ -39,8 +39,8 @@ class ProductAdminTest extends TestCase
         $product = Product::factory()->create(['name' => 'Rain Jacket', 'name_zh' => '雨衣']);
 
         $this->get('/admin/products')->assertOk()->assertSee('雨衣')->assertSee('Rain Jacket');
-        $this->get('/admin/products/create')->assertOk()->assertSee('adminStudio')->assertSee('资料完整度');
-        $this->get("/admin/products/{$product->id}/edit")->assertOk()->assertSee('Rain Jacket');
+        $this->get('/admin/products/create')->assertOk()->assertSee('adminProductSetupStart')->assertSee('第 1 步，共 6 步');
+        $this->get("/admin/products/{$product->id}/edit")->assertOk()->assertSee('adminStudio')->assertSee('资料完整度')->assertSee('Rain Jacket');
         $this->get('/admin')->assertSee(route('admin.products.create'), false);
     }
 

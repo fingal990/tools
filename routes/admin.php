@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
+use App\Http\Controllers\Admin\ProductSetupController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectCaseController;
 use App\Http\Controllers\Admin\QuoteController;
@@ -106,7 +107,13 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/products/bulk-update', [ProductController::class, 'bulkUpdate'])->name('products.bulk-update');
         Route::patch('/products/{product:id}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
         Route::patch('/products/{product:id}/template', [ProductController::class, 'switchTemplate'])->name('products.template');
-        Route::resource('products', ProductController::class)->except('show')->scoped(['product' => 'id']);
+        // 新建商品：分步向导（编辑已有商品用完整编辑页）
+        Route::get('/products/create', [ProductSetupController::class, 'create'])->name('products.create');
+        Route::post('/products/setup', [ProductSetupController::class, 'store'])->name('products.setup.store');
+        Route::get('/products/{product:id}/setup/{step}', [ProductSetupController::class, 'show'])->whereNumber('step')->name('products.setup');
+        Route::put('/products/{product:id}/setup/{step}', [ProductSetupController::class, 'update'])->whereNumber('step')->name('products.setup.update');
+        Route::post('/products/{product:id}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
+        Route::resource('products', ProductController::class)->except(['show', 'create'])->scoped(['product' => 'id']);
         Route::post('/categories/bulk-destroy', [CategoryController::class, 'bulkDestroy'])->name('categories.bulk-destroy');
         Route::put('/categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
         Route::patch('/categories/{category:id}/toggle', [CategoryController::class, 'toggle'])->name('categories.toggle');

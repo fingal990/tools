@@ -31,6 +31,7 @@ class ProductRequest extends FormRequest
      */
     public const SECTIONS = [
         'basic' => '基本信息',
+        'description' => '商品描述',
         'media' => '商品图片',
         'specs' => '参数',
         'pricing' => '价格与促销',
@@ -46,7 +47,8 @@ class ProductRequest extends FormRequest
      * 每个区块写入的商品字段。
      */
     private const COLUMNS = [
-        'basic' => ['name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh'],
+        'basic' => ['name', 'name_zh', 'slug', 'sku'],
+        'description' => ['short_description', 'short_description_zh', 'description', 'description_zh'],
         'media' => ['images', 'image_alts'],
         'pricing' => ['price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at'],
         'inventory' => ['quantity', 'stock_status', 'lead_time', 'weight'],
@@ -134,6 +136,8 @@ class ProductRequest extends FormRequest
                 'name_zh' => ['nullable', 'string', 'max:255'],
                 'slug' => ['nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique(Product::class)->ignore($product?->id)],
                 'sku' => ['nullable', 'string', 'max:64', Rule::unique(Product::class)->ignore($product?->id)],
+            ],
+            'description' => [
                 'short_description' => ['nullable', 'string', 'max:1000'],
                 'short_description_zh' => ['nullable', 'string', 'max:1000'],
                 'description' => ['nullable', 'string', 'max:500000'],

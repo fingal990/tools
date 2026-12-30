@@ -15,7 +15,7 @@
         ['id' => 'seo', 'label' => 'SEO'],
     ]));
     // 这次提交的区块：模板不需要的报价配套不提交，保存时保持不变
-    $formSections = [...array_column($sections, 'id'), 'status'];
+    $formSections = [...array_column($sections, 'id'), 'description', 'status'];
     $zh = \App\Support\Locales::chineseEnabled();
     $checks = array_values(array_filter([
         ['label' => '至少一张商品图片', 'section' => 'media', 'fields' => ['images[]']],
@@ -38,6 +38,13 @@
         </form>
     @endif
 
+    @if ($editing && auth('admin')->user()->can('create', App\Models\Product::class))
+        <form id="duplicate-product" method="POST" action="{{ route('admin.products.duplicate', $product) }}" x-data
+              x-confirm="{ title: '复制商品', message: '复制出一个未上架的新商品（名称加 (Copy)，SKU 清空），页面上还没保存的修改不会复制。', confirmText: '复制' }">
+            @csrf
+        </form>
+    @endif
+
     <form id="product-form" method="POST" action="{{ $editing ? route('admin.products.update', $product) : route('admin.products.store') }}" novalidate>
         @csrf
         @if ($editing)
@@ -51,10 +58,20 @@
                         :close-url="route('admin.products.index')" form-id="product-form" :sections="$sections" :checks="$checks"
                         :save-text="$editing ? '保存修改' : '创建商品'" :readonly="$readonly">
             <x-slot:actions>
+                @if ($editing && auth('admin')->user()->can('create', App\Models\Product::class))
+                    <button type="submit" form="duplicate-product" class="adm-btn adm-btn-secondary hidden md:inline-flex"><x-admin.icon name="copy" class="h-4 w-4" /> 复制</button>
+                @endif
                 @if ($editing && $product->is_active)
                     <a href="{{ route('products.show', $product) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary hidden md:inline-flex"><x-admin.icon name="external" class="h-4 w-4" /> 前台查看</a>
                 @endif
             </x-slot:actions>
+
+            @if ($editing && $product->setup_step !== null && ! $readonly)
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-[13px] text-amber-900" role="status">
+                    <span>这个商品的新建向导还没完成（到第 {{ $product->setup_step }} 步）。在这里保存后，向导就算完成。</span>
+                    <a href="{{ route('admin.products.setup', [$product, $product->setup_step]) }}" class="font-bold text-amber-900 underline">继续向导 →</a>
+                </div>
+            @endif
 
             @if ($errors->any())
                 <div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3 text-[13px] text-rose-700" role="alert">

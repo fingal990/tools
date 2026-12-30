@@ -3,11 +3,12 @@
     $listAdmin = auth('admin')->user();
     $canUpdate = $listAdmin->can('update', App\Models\Product::class);
     $canDelete = $listAdmin->can('deleteAny', App\Models\Product::class);
+    $canCreate = $listAdmin->can('create', App\Models\Product::class);
     $canBulk = $canDelete || $canUpdate;
 @endphp
 <x-layouts.admin title="商品管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="商品管理" description="新建、编辑和上下架商品。打开商品后在全屏编辑页里完成全部资料。">
+        <x-admin.page-header title="商品管理" description="新建商品按步骤填写（类型与分类 → 图片与描述 → 参数 → 价格与库存 → 报价配套 → 上架），已有商品在全屏编辑页里修改全部资料。">
             <x-slot:actions>
                 @include('admin.products.partials.csv-menu')
                 @can('create', App\Models\Product::class)
@@ -93,6 +94,9 @@
                                 </span>
                                 <span class="min-w-0">
                                     <span class="block max-w-[340px] truncate font-bold text-slate-800 hover:text-sky-700">{{ $product->name_zh ?: $product->name }}</span>
+                                    @if ($product->setup_step !== null)
+                                        <span class="mt-0.5 inline-block rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">未完成 · 第 {{ $product->setup_step }} 步</span>
+                                    @endif
                                     <span class="block max-w-[340px] truncate text-[11px] text-slate-400">
                                         {{ $product->name_zh ? $product->name : '' }}{{ $product->sku ? ' · '.$product->sku : '' }}{{ $product->brand ? ' · '.$product->brand->name : '' }}
                                     </span>
@@ -120,7 +124,16 @@
                         <td class="text-slate-500">{{ $product->updated_at?->format('Y-m-d H:i') }}</td>
                         <td>
                             <div class="flex items-center justify-end gap-1">
+                                @if ($product->setup_step !== null && $canUpdate)
+                                    <a href="{{ route('admin.products.setup', [$product, $product->setup_step]) }}" class="adm-btn adm-btn-secondary adm-btn-sm" title="继续新建向导">继续填写</a>
+                                @endif
                                 <x-admin.edit-link :href="route('admin.products.edit', $product)" :editable="$canUpdate" />
+                                @if ($canCreate)
+                                    <form method="POST" action="{{ route('admin.products.duplicate', $product) }}" class="inline">
+                                        @csrf
+                                        <button type="submit" class="adm-icon-btn" title="复制商品" aria-label="复制 {{ $product->name }}"><x-admin.icon name="copy" class="h-4 w-4" /></button>
+                                    </form>
+                                @endif
                                 @if ($canDelete)
                                     <x-admin.delete-button :action="route('admin.products.destroy', $product)" title="删除商品" :message="'删除「'.$product->name.'」。已下单的订单不受影响。'" />
                                 @endif

@@ -12,11 +12,12 @@ use App\Models\ProductSpec;
 use App\Models\ProductVariant;
 use App\Models\SpecTemplate;
 use App\Services\Catalog\CatalogCsv;
+use App\Services\Catalog\ProductDuplicator;
+use App\Services\Catalog\ProductFormSaver;
 use App\Services\Catalog\ProductTemplateSwitcher;
-use App\Support\Admin\CategoryTree;
 use App\Support\Admin\HasManySync;
 use App\Support\Admin\ListQuery;
-use App\Support\Money;
+use App\Support\Admin\ProductFormData;
 use App\Support\StoreSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -70,26 +71,9 @@ class ProductController extends AdminController
         ]);
     }
 
-    public function create(): View
+    public function store(ProductRequest $request, ProductFormSaver $saver): RedirectResponse
     {
-        $this->authorize('create', Product::class);
-
-        return $this->studio(new Product(['is_active' => true, 'quantity' => 0, 'images' => []]));
-    }
-
-    public function store(ProductRequest $request): RedirectResponse
-    {
-        $product = DB::transaction(function () use ($request): Product {
-            // 只提交了部分区块时（例如分步向导的第一步），其余字段用默认值：价格 0、未上架
-            $product = Product::query()->create([
-                'price' => 0, 'quantity' => 0, 'images' => [], 'is_active' => false,
-                ...$request->productData(),
-                'spec_template_id' => $request->templateId(),
-            ]);
-            $this->saveSections($request, $product);
-
-            return $product;
-        });
+        $product = $saver->create($request);
 
         return redirect()->route('admin.products.edit', $product)->with('success', '商品已创建。');
     }
@@ -101,14 +85,30 @@ class ProductController extends AdminController
         return $this->studio($product->load(['variants', 'categories', 'spec', 'priceTiers', 'quoteComponents.component']));
     }
 
-    public function update(ProductRequest $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product, ProductFormSaver $saver): RedirectResponse
     {
-        DB::transaction(function () use ($request, $product): void {
-            $product->update($request->productData());
-            $this->saveSections($request, $product);
-        });
+        $saver->update($request, $product);
+
+        // 在完整编辑页保存（含上架状态）后，新建向导就算完成
+        if ($product->setup_step !== null && $request->hasSection('status')) {
+            $product->forceFill(['setup_step' => null])->save();
+        }
 
         return redirect()->route('admin.products.edit', $product)->with('success', '商品已保存。');
+    }
+
+    /**
+     * 复制商品：新商品未上架，名称加 (Copy)，SKU 清空，跳到它的编辑页。
+     */
+    public function duplicate(Product $product, ProductDuplicator $duplicator): RedirectResponse
+    {
+        $this->authorize('view', $product);
+        $this->authorize('create', Product::class);
+
+        $copy = $duplicator->duplicate($product);
+
+        return redirect()->route('admin.products.edit', $copy)
+            ->with('success', "已复制「{$product->name}」。新商品未上架，SKU 已清空，修改后再上架。");
     }
 
     public function toggle(Request $request, Product $product): JsonResponse
@@ -238,155 +238,9 @@ class ProductController extends AdminController
             ->orWhereHas('variants', fn (Builder $v) => $v->where('quantity', '<=', $threshold)));
     }
 
-    /**
-     * 分类、规格、阶梯价、报价配套、参数等附属数据：只保存这次提交了的区块，和商品在同一个事务里。
-     */
-    private function saveSections(ProductRequest $request, Product $product): void
-    {
-        $product->load('specTemplate');
-
-        if ($request->hasSection('organize')) {
-            $product->categories()->sync($request->categoryIds());
-        }
-
-        if ($request->hasSection('variants')) {
-            HasManySync::sync($product->variants(), $request->variantRows());
-        }
-
-        if ($request->hasSection('pricing')) {
-            HasManySync::sync($product->priceTiers(), $request->tierRows());
-        }
-
-        if ($request->hasSection('quote') && $product->usesQuoteComponents()) {
-            HasManySync::sync($product->quoteComponents(), $request->componentRows());
-        }
-
-        if ($request->hasSection('specs')) {
-            $this->saveSpecs($request, $product);
-        }
-    }
-
-    /**
-     * LED 核心参数（模板不用时不保存）、附加参数、参数备注和模板参数值。
-     */
-    private function saveSpecs(ProductRequest $request, Product $product): void
-    {
-        $spec = $request->specData() ?? [];
-
-        if (! $product->usesLedSpecs()) {
-            $spec = array_diff_key($spec, array_flip(ProductSpec::FIELDS));
-        }
-
-        if (array_filter($spec, fn ($value) => $value !== null) === []) {
-            $product->spec()->delete();
-        } else {
-            $product->spec()->updateOrCreate([], $spec);
-        }
-
-        $values = $request->paramValues();
-
-        foreach ($values as $fieldId => $value) {
-            if ($value === null) {
-                $product->specValues()->where('spec_template_field_id', $fieldId)->delete();
-            } else {
-                $product->specValues()->updateOrCreate(['spec_template_field_id' => $fieldId], ['value' => $value]);
-            }
-        }
-
-        // 不属于现在模板的值（例如以前的模板留下的）
-        $product->specValues()->whereNotIn('spec_template_field_id', array_keys($values))->delete();
-    }
-
     private function studio(Product $product): View
     {
-        $variants = $product->exists
-            ? $product->variants->map(fn (ProductVariant $v) => [
-                'id' => $v->id,
-                'name' => $v->name,
-                'name_zh' => $v->name_zh,
-                'sku' => $v->sku,
-                'price' => $v->price === null ? null : number_format($v->price / 100, 2, '.', ''),
-                'quantity' => $v->quantity,
-                'options' => collect($v->options ?? [])->map(fn ($value, $key) => ['key' => (string) $key, 'value' => (string) $value])->values()->all(),
-            ])->all()
-            : [];
-
-        // 校验失败返回时用提交的内容
-        $variants = array_map(fn (array $row) => [
-            ...$row,
-            'options' => array_values((array) ($row['options'] ?? [])),
-        ], array_values(old('variants', $variants)));
-
-        return view('admin.products.studio', [
-            'product' => $product,
-            'variantRows' => $variants,
-            'specExtraRows' => array_values((array) old('spec.extra', $product->spec?->extra ?? [])),
-            'componentRows' => array_values((array) old('components', $product->exists
-                ? $product->quoteComponents->map(fn ($c) => [
-                    'id' => $c->id,
-                    'name' => $c->name,
-                    'name_zh' => $c->name_zh,
-                    'component_sku' => $c->component?->sku,
-                    'quantity_rule' => $c->quantity_rule->value,
-                    'rule_value' => $c->rule_value,
-                    'price_mode' => $c->price_mode->value,
-                    'unit' => $c->unit,
-                    'note' => $c->note,
-                ])->all()
-                : [])),
-            // 配件商品输入框的候选（SKU — 名称）
-            'componentOptions' => Product::query()->whereNotNull('sku')->when($product->exists, fn ($q) => $q->whereKeyNot($product->id))
-                ->orderBy('name')->limit(3000)->get(['sku', 'name', 'price'])
-                ->map(fn (Product $p) => ['sku' => $p->sku, 'label' => $p->name.' · '.Money::format($p->price)])->all(),
-            'tierRows' => array_values((array) old('tiers', $product->exists
-                ? $product->priceTiers->map(fn ($tier) => [
-                    'id' => $tier->id,
-                    'min_quantity' => $tier->min_quantity,
-                    'price' => number_format($tier->price / 100, 2, '.', ''),
-                ])->all()
-                : [])),
-            'brands' => Brand::query()->orderBy('name')->get(['id', 'name', 'name_zh'])
-                ->mapWithKeys(fn (Brand $b) => [$b->id => $b->name_zh ? "{$b->name_zh} / {$b->name}" : $b->name])->all(),
-            // 树形缩进的分类选项
-            'categoryOptions' => CategoryTree::options(),
-            'price' => $product->price === null ? null : Money::fromCents($product->price),
-            ...$this->templateData($product),
-        ]);
-    }
-
-    /**
-     * 参数模板：当前模板和参数值、换模板弹窗的选项和会清除的内容、分类的模板和商品不一致的提示。
-     *
-     * @return array<string, mixed>
-     */
-    private function templateData(Product $product): array
-    {
-        $product->loadMissing(['specTemplate.fields', 'specValues']);
-        $templates = SpecTemplate::query()->with('fields')->orderBy('sort_order')->orderBy('name')->get();
-        $switcher = app(ProductTemplateSwitcher::class);
-
-        $categoryTemplates = $product->exists
-            ? $product->categories->mapWithKeys(fn (Category $c) => [$c->name_zh ?: $c->name => $c->effectiveTemplate()])->filter()
-            : collect();
-        $mismatch = $categoryTemplates->filter(fn (SpecTemplate $t) => $t->id !== $product->spec_template_id)
-            ->map(fn (SpecTemplate $t) => $t->name)->all();
-
-        return [
-            'template' => $product->specTemplate,
-            'paramValues' => $product->specValues->pluck('value', 'spec_template_field_id')->all(),
-            'templates' => $templates->map(fn (SpecTemplate $t) => [
-                'id' => $t->id,
-                'name' => $t->name,
-                'description' => $t->description,
-                'uses_led_specs' => $t->uses_led_specs,
-                'uses_quote_components' => $t->uses_quote_components,
-                'fields' => $t->fields->count(),
-                'clears' => $product->exists && $t->id !== $product->spec_template_id
-                    ? ProductTemplateSwitcher::describe($switcher->impact([$product->id], $t->uses_led_specs, $t->uses_quote_components, $t->fields), true)
-                    : [],
-            ])->all(),
-            'categoryTemplateMismatch' => $mismatch,
-        ];
+        return view('admin.products.studio', ProductFormData::for($product));
     }
 
     /**

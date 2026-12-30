@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable([
     'brand_id', 'spec_template_id', 'name', 'name_zh', 'slug', 'sku', 'short_description', 'short_description_zh', 'description', 'description_zh',
     'price', 'compare_at_price', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'quantity', 'stock_status', 'lead_time', 'weight', 'images', 'image_alts',
-    'is_active', 'is_featured', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
+    'is_active', 'is_featured', 'setup_step', 'rating_avg', 'rating_count', 'meta_title', 'meta_title_zh', 'meta_keywords', 'meta_keywords_zh', 'meta_description', 'meta_description_zh',
 ])]
 class Product extends Model
 {
@@ -407,6 +407,7 @@ class Product extends Model
             'image_alts' => 'array',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
+            'setup_step' => 'integer',
             'price' => 'integer',
             'compare_at_price' => 'integer',
             'sale_percent' => 'integer',

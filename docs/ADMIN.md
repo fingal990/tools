@@ -119,6 +119,14 @@
 - 筛选：「在分类页筛选」的下拉参数出现在分类页、`/products` 和搜索页的筛选栏（`?attr[参数 id][]=值`，同一参数内「或」、不同参数「且」；只接受可筛选参数和它的选项，可选值取当前列表里商品实际填过的值）。
 - 权限和分类共用（`SpecTemplatePolicy` 的模块是 `categories`，权限表里显示「分类与参数模板」）。
 
+## 新建商品向导、复制商品
+
+- 「添加新商品」（`admin.products.create`）是分步向导 `Admin\ProductSetupController`，步骤定义在 `App\Support\Admin\ProductSetup::STEPS`（步骤号 => 名称、说明、保存的区块）；模板不用报价配套时跳过第 5 步。`ProductSetupRequest` 继承 `ProductRequest`，区块由路由里的步骤决定（不看表单的 `_sections`），第一步必须选模板，最后一步的「上架 / 暂不上架」按钮提交 `publish=1/0`，上架时价格要大于 0。
+- 第一步 `POST products/setup` 创建未上架商品（价格 0），之后 `GET/PUT products/{id}/setup/{step}`。`products.setup_step` 是还没完成的下一步（只增不减），null 表示完成；到过的步骤才能打开（`ProductSetup::reachable()`）。表单按钮的 `_go`：`prev` 上一步、`edit` 完整编辑页、数字 = 那一步，默认下一步；每个按钮都先保存当前步骤。第一步换模板走 `ProductTemplateSwitcher`，前端确认会清除的数据（`resources/js/admin/components/product-setup.js`）。
+- 只有新增权限、没有编辑权限的管理员创建后回到商品列表；在完整编辑页保存（带 `status` 区块）后 `setup_step` 清空。商品列表对未完成的商品显示「未完成 · 第 N 步」和「继续填写」。
+- 保存逻辑在 `App\Services\Catalog\ProductFormSaver`（完整编辑页和向导共用），表单区块需要的数据在 `App\Support\Admin\ProductFormData::for()`。
+- 复制：`POST products/{id}/duplicate`（要原商品的查看权限和新增权限），`App\Services\Catalog\ProductDuplicator` 复制字段、分类、模板、LED 参数、模板参数值、阶梯价、规格（规格 SKU 清空）和报价配套（保留关联的配件商品）；名称加「(Copy)」/「（副本）」，slug 重新生成，SKU 清空，未上架、不精选、没有评分。
+
 ## 分类树
 
 - 后台分类列表 `Admin\CategoryController::index()` 不分页，用 `App\Support\Admin\CategoryTree::flatten()` 把全部分类按前台顺序（`sort_order`、`name`）展开成带 `depth` 的扁平列表，交给 Alpine 组件 `adminCategoryTree`（`resources/js/admin/components/category-tree.js`）。拖动、按钮移动的树操作在 `resources/js/admin/lib/tree.js`（扁平列表 + depth，按子树移动；和导航菜单编辑器同样的放置规则，但不限层级），可以给别的树形列表复用。
