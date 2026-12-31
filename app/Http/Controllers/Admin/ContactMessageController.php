@@ -3,39 +3,57 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\InquiryStatus;
+use App\Models\Admin;
 use App\Models\ContactMessage;
 use App\Models\InquiryAttachment;
 use App\Models\InquiryNote;
 use App\Models\Order;
 use App\Models\Product;
-use App\Services\Inquiries\InquiryFollowUp;
+use App\Services\Sales\FollowUp;
 use App\Support\Admin\ListQuery;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * 询盘管理（联系我们页留言、商品页询盘、悬浮客服邮件）：按状态跟进、指派负责人、写跟进记录、下载附件、导出。
+ * 负责人范围 ?assignee=mine（我的）/ all（全部）/ none（未分配）/ 管理员 id；没带参数时，接收新线索的人默认看「我的」，其他人看「全部」。
  */
 class ContactMessageController extends AdminController
 {
+    /**
+     * 列表上方的负责人范围标签。
+     */
+    public const SCOPES = ['mine' => '我的', 'all' => '全部', 'none' => '未分配'];
+
     public function index(Request $request): View
     {
         $this->authorize('viewAny', ContactMessage::class);
 
+        $scope = $this->scope($request);
         $list = $this->filtered($request);
-        $counts = ContactMessage::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        // 状态标签的数量只算当前负责人范围，负责人标签的数量只算当前状态
+        $counts = $this->scoped(ContactMessage::query(), $scope)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $status = InquiryStatus::tryFrom((string) $request->query('status'));
+        $scopeCounts = ContactMessage::query()
+            ->when($status, fn (Builder $q) => $q->where('status', $status))
+            ->selectRaw('count(*) as all_count, sum(case when assigned_admin_id = ? then 1 else 0 end) as mine_count, sum(case when assigned_admin_id is null then 1 else 0 end) as none_count', [$this->admin()->id])
+            ->toBase()->first();
 
         return view('admin.contact-messages.index', [
             'messages' => $list->paginate(),
             'sort' => [$list->sortKey(), $list->sortDirection()],
+            'scope' => $scope,
+            'defaultScope' => $this->defaultScope(),
             'counts' => ['all' => (int) $counts->sum(), ...collect(InquiryStatus::cases())->mapWithKeys(fn (InquiryStatus $s) => [$s->value => (int) $counts->get($s->value, 0)])->all()],
-            'assignees' => InquiryFollowUp::assignees(),
+            'scopeCounts' => ['mine' => (int) $scopeCounts->mine_count, 'all' => (int) $scopeCounts->all_count, 'none' => (int) $scopeCounts->none_count],
+            'assignees' => FollowUp::assignees(),
             'filterProduct' => $request->filled('product') ? Product::query()->find((int) $request->query('product')) : null,
         ]);
     }
@@ -95,20 +113,20 @@ class ContactMessageController extends AdminController
         return view('admin.contact-messages.show', [
             'contactMessage' => $contactMessage,
             'order' => $order && $this->admin()->can('view', $order) ? $order : null,
-            'assignees' => InquiryFollowUp::assignees(),
+            'assignees' => FollowUp::assignees(),
         ]);
     }
 
     /**
      * 跟进：改状态、负责人，写备注（都可以单独提交）。
      */
-    public function update(Request $request, ContactMessage $contactMessage, InquiryFollowUp $followUp): RedirectResponse
+    public function update(Request $request, ContactMessage $contactMessage, FollowUp $followUp): RedirectResponse
     {
         $this->authorize('update', $contactMessage);
 
         $data = $request->validate([
             'status' => ['sometimes', 'required', Rule::enum(InquiryStatus::class)],
-            'assigned_admin_id' => ['sometimes', 'nullable', 'integer', Rule::in(InquiryFollowUp::assignees()->modelKeys())],
+            'assigned_admin_id' => ['sometimes', 'nullable', 'integer', Rule::in(FollowUp::assignees()->modelKeys())],
             'note' => ['nullable', 'string', 'max:5000'],
         ], ['assigned_admin_id.in' => '只能指派给能查看询盘的启用管理员。'], ['status' => '状态', 'assigned_admin_id' => '负责人', 'note' => '跟进备注']);
 
@@ -126,7 +144,7 @@ class ContactMessageController extends AdminController
     /**
      * 列表里批量改状态。
      */
-    public function bulkStatus(Request $request, InquiryFollowUp $followUp): RedirectResponse
+    public function bulkStatus(Request $request, FollowUp $followUp): RedirectResponse
     {
         $this->authorize('update', ContactMessage::class);
 
@@ -144,6 +162,36 @@ class ContactMessageController extends AdminController
         }
 
         return back()->with('success', "已把 {$changed} 条询盘改为「{$status->label()}」。");
+    }
+
+    /**
+     * 列表里批量指派负责人（assignee = 管理员 id，none = 取消负责人）。每条都记指派记录，指派给别人时发邮件提醒。
+     */
+    public function bulkAssign(Request $request, FollowUp $followUp): RedirectResponse
+    {
+        $this->authorize('update', ContactMessage::class);
+
+        $validator = Validator::make($request->all(), [
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer'],
+            'assignee' => ['required', Rule::in(['none', ...array_map('strval', FollowUp::assignees()->modelKeys())])],
+        ], [
+            'ids.required' => '请先勾选询盘。',
+            'assignee.required' => '请选择负责人。',
+            'assignee.in' => '只能指派给能查看询盘的启用管理员。',
+        ]);
+        if ($validator->fails()) {
+            return back()->with('error', $validator->errors()->first());
+        }
+
+        $data = $validator->validated();
+        $assignee = $data['assignee'] === 'none' ? null : Admin::query()->find((int) $data['assignee']);
+        $changed = 0;
+        foreach (ContactMessage::query()->whereKey($data['ids'])->get() as $message) {
+            $changed += $followUp->apply($message, $this->admin(), null, $assignee?->id, null) === [] ? 0 : 1;
+        }
+
+        return back()->with('success', $assignee ? "已把 {$changed} 条询盘指派给 {$assignee->name}。" : "已取消 {$changed} 条询盘的负责人。");
     }
 
     /**
@@ -183,20 +231,42 @@ class ContactMessageController extends AdminController
 
     private function filtered(Request $request): ListQuery
     {
-        $adminId = $this->admin()->id;
-
-        return ListQuery::for(ContactMessage::query()->with(['product', 'assignee']), $request)
+        return ListQuery::for($this->scoped(ContactMessage::query()->with(['product', 'assignee']), $this->scope($request)), $request)
             ->search(['name', 'email', 'company', 'phone', 'message', 'order_number'])
             ->filter('status', fn (Builder $q, mixed $v) => InquiryStatus::tryFrom((string) $v) ? $q->where('status', $v) : null)
             ->filter('source', fn (Builder $q, mixed $v) => array_key_exists((string) $v, ContactMessage::SOURCES) ? $q->where('source', $v) : null)
-            ->filter('assignee', fn (Builder $q, mixed $v) => match (true) {
-                $v === 'mine' => $q->where('assigned_admin_id', $adminId),
-                $v === 'none' => $q->whereNull('assigned_admin_id'),
-                is_numeric($v) => $q->where('assigned_admin_id', (int) $v),
-                default => null,
-            })
             ->filter('product', fn (Builder $q, mixed $v) => is_numeric($v) ? $q->where('product_id', (int) $v) : null)
             ->sorts(['created' => 'created_at', 'name' => 'name', 'activity' => 'last_activity_at'], default: 'created', defaultDirection: 'desc');
+    }
+
+    /**
+     * 当前负责人范围：mine / all / none 或管理员 id；没带参数（或看不懂）时用默认范围。
+     */
+    private function scope(Request $request): string
+    {
+        $value = $request->query('assignee');
+        $value = is_string($value) ? $value : '';
+
+        return array_key_exists($value, self::SCOPES) || ctype_digit($value) ? $value : $this->defaultScope();
+    }
+
+    private function defaultScope(): string
+    {
+        return $this->admin()->receives_leads ? 'mine' : 'all';
+    }
+
+    /**
+     * @param  Builder<ContactMessage>  $query
+     * @return Builder<ContactMessage>
+     */
+    private function scoped(Builder $query, string $scope): Builder
+    {
+        return match ($scope) {
+            'all' => $query,
+            'mine' => $query->where('assigned_admin_id', $this->admin()->id),
+            'none' => $query->whereNull('assigned_admin_id'),
+            default => $query->where('assigned_admin_id', (int) $scope),
+        };
     }
 
     /**

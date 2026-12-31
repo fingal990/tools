@@ -94,6 +94,10 @@
             @endif
             <x-admin.switch name="is_active" label="启用账号" en="Active" :checked="(bool) $account->is_active" :disabled="$self"
                             :hint="$self ? '不能停用自己的账号。' : '停用后无法登录，已登录的会话也会失效。'" />
+            <x-admin.switch name="receives_leads" label="接收新线索" en="Receive leads" :checked="(bool) $account->receives_leads"
+                            hint="打开后，前台提交的新询盘在打开了这一项的同事之间轮流分配。角色要有编辑询盘的权限才会分到。" />
+            <x-admin.switch name="leads_paused" label="暂停接单（请假）" en="Pause leads" :checked="(bool) $account->leads_paused"
+                            hint="请假时打开：暂时不分新询盘，已经分到的不变。本人也可以在个人资料里切换。" />
         </x-slot:publish>
 
         @if ($editing)

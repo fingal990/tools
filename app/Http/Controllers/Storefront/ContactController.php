@@ -7,6 +7,7 @@ use App\Http\Requests\ContactRequest;
 use App\Mail\ContactMessageReceived;
 use App\Mail\InquiryConfirmation;
 use App\Models\ContactMessage;
+use App\Services\Sales\LeadAssigner;
 use App\Support\Notifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * 留言和询盘（联系我们页、商品页询盘、悬浮客服邮件）：保存到后台「询盘管理」，通知店铺，并给顾客发确认邮件。
+ * 留言和询盘（联系我们页、商品页询盘、悬浮客服邮件）：保存到后台「询盘管理」，轮流分配给接收新线索的员工，
+ * 通知店铺，并给顾客发确认邮件。
  */
 class ContactController extends Controller
 {
@@ -25,7 +27,7 @@ class ContactController extends Controller
      */
     public const CONFIRMATIONS_PER_DAY = 3;
 
-    public function store(ContactRequest $request): RedirectResponse
+    public function store(ContactRequest $request, LeadAssigner $assigner): RedirectResponse
     {
         $source = $request->source();
         $back = redirect()->to(url()->previous().$request->anchor())
@@ -36,7 +38,7 @@ class ContactController extends Controller
             $back->with('inquiry_form', $request->formName());
         }
 
-        // 机器人看到的结果和真人一样，但不保存也不发信（上传的文件也不保存）
+        // 机器人看到的结果和真人一样，但不保存、不分配也不发信（上传的文件也不保存）
         if ($request->looksAutomated()) {
             return $back;
         }
@@ -44,7 +46,7 @@ class ContactController extends Controller
         $data = $request->validated();
         $optional = fn (string $key) => filled($data[$key] ?? null) ? trim((string) $data[$key]) : null;
 
-        $message = DB::transaction(function () use ($request, $data, $source, $optional): ContactMessage {
+        $message = DB::transaction(function () use ($request, $data, $source, $optional, $assigner): ContactMessage {
             $message = ContactMessage::query()->create([
                 'source' => $source,
                 'product_id' => $data['product_id'] ?? null,
@@ -68,6 +70,8 @@ class ContactController extends Controller
                     $this->storeAttachment($message, $file);
                 }
             }
+
+            $assigner->assign($message);
 
             return $message;
         });

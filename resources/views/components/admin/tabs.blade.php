@@ -1,9 +1,12 @@
-{{-- 列表标签页（例如订单状态）。:tabs="['all' => ['全部', 12], 'paid' => ['待发货', 3]]" param="tab" --}}
-@props(['tabs', 'param' => 'tab', 'default' => 'all'])
+{{--
+    列表标签页（例如订单状态）。:tabs="['all' => ['全部', 12], 'paid' => ['待发货', 3]]" param="tab"
+    default 的标签不带参数；current 指定高亮哪个标签（不传时看网址里的参数）；aria-label 默认「筛选」。
+--}}
+@props(['tabs', 'param' => 'tab', 'default' => 'all', 'current' => null])
 @php
-    $current = (string) request($param, $default);
+    $current = (string) ($current ?? request($param, $default));
 @endphp
-<nav {{ $attributes->class(['flex flex-wrap items-center gap-1.5']) }} aria-label="筛选">
+<nav {{ $attributes->class(['flex flex-wrap items-center gap-1.5'])->merge(['aria-label' => '筛选']) }}>
     @foreach ($tabs as $key => [$label, $count])
         @php
             $on = $current === (string) $key;

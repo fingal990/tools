@@ -1,11 +1,12 @@
 {{--
     列表上方的搜索 + 筛选（GET 表单）。插槽里的下拉框加 onchange="this.form.submit()" 即可选择后自动筛选。
     keep：需要保留的其他查询参数（例如当前标签页 status）。
+    resetKeep：「重置」时保留的参数，默认同 keep（插槽里的下拉框也管着某个标签页的参数时用）。
 --}}
-@props(['placeholder' => '搜索…', 'search' => true, 'keep' => [], 'filters' => []])
+@props(['placeholder' => '搜索…', 'search' => true, 'keep' => [], 'filters' => [], 'resetKeep' => null])
 @php
     $active = request()->filled('q') || collect($filters)->contains(fn ($f) => request()->filled($f));
-    $resetParams = collect($keep)->mapWithKeys(fn ($k) => [$k => request($k)])->filter()->all();
+    $resetParams = collect($resetKeep ?? $keep)->mapWithKeys(fn ($k) => [$k => request($k)])->filter()->all();
 @endphp
 <form method="GET" action="{{ url()->current() }}" {{ $attributes->class(['adm-card flex flex-wrap items-center gap-2.5 p-4']) }}>
     @foreach ($keep as $param)

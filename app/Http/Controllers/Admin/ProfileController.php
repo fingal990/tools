@@ -12,7 +12,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * 管理员自己的资料、密码和两步验证。
+ * 管理员自己的资料、密码、两步验证和暂停接单（「接收新线索」只能在员工账号里由能管理账号的人打开）。
  */
 class ProfileController extends AdminController
 {
@@ -39,6 +39,19 @@ class ProfileController extends AdminController
         $admin->update($data);
 
         return back()->with('success', '个人资料已保存。');
+    }
+
+    /**
+     * 请假时暂停接单：新线索暂时不轮到自己，已经分给自己的不变。
+     */
+    public function updateLeads(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['leads_paused' => ['required', 'boolean']], [], ['leads_paused' => '暂停接单']);
+
+        $paused = (bool) $data['leads_paused'];
+        $this->admin()->update(['leads_paused' => $paused]);
+
+        return back()->with('success', $paused ? '已暂停接单，新线索不会再分给你。' : '已恢复接单。');
     }
 
     public function updatePassword(Request $request): RedirectResponse

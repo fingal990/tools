@@ -67,6 +67,7 @@
 - 角色存在 `admin_roles`，`permissions` 是 JSON 数组。`is_system` 的超级管理员角色固定拥有全部权限，策略禁止修改和删除。`RolePreset` 只用来写入预设角色和在测试里取角色。
 - 策略继承 `PermissionPolicy`，只需实现 `module()`：`viewAny`/`view` → view，`create` → create，`update`（含列表开关）→ update，`delete`/`deleteAny`（含批量删除）→ delete。特殊操作写成策略里的方法，例如 `OrderPolicy::refund()`。
 - 停用的账号没有任何权限。
+- 员工账号编辑页「账号状态」卡片里的「接收新线索」「暂停接单（请假）」（`admins.receives_leads`、`leads_paused`）和其他字段一样，只有能编辑这个账号的人能改；个人资料页只能切换自己的「暂停接单」（`PUT profile/leads`）。
 
 **防止越权**
 
@@ -104,7 +105,9 @@
 - 预设页面在 `App\Support\PagePresets`（网址别名、中英文标题、分栏、模板），内容是 `database/seeders/pages/{slug}.html` 和 `{slug}.zh.html`。`PageSeeder` 创建已发布的页面；后台「一键生成」（`admin.pages.presets`，需要 `pages.create`）创建草稿。两者都只补缺少的，不覆盖已有页面。
 - 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存、不存附件、不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到每个线索通知邮箱（`Notifications::leadRecipients()`，见下面「店铺设置标签」），回复地址是顾客邮箱；同时给顾客发英文确认邮件 `InquiryConfirmation`（提交内容摘要和店铺联系方式，回复地址是店铺联系邮箱，没填时是第一个订单通知邮箱），同一邮箱 24 小时内最多 `ContactController::CONFIRMATIONS_PER_DAY`（3）封，用 `RateLimiter` 按邮箱计数。
 - 后台询盘管理：`Admin\ContactMessageController`（网址和路由名仍是 `contact-messages`）。`contact_messages.status` 是 `App\Enums\InquiryStatus`（new 新询盘 / following 跟进中 / quoted 已报价 / won 成交 / invalid 无效），菜单角标是新询盘数量（`awaitingReply()`）；`assigned_admin_id` 负责人，`last_activity_at` 最后跟进时间。升级迁移 `2027_01_14_000000` 把未处理改为新询盘、已处理改为跟进中，并删除 `handled_at`（回滚时按状态恢复）。
-- 跟进：`App\Services\Inquiries\InquiryFollowUp::apply()` 改状态、负责人、写备注，每个变化在 `inquiry_notes` 记一条（type = status / assign / note，详情页时间线），指派给别人时排队发 `InquiryAssigned` 给负责人（指派给自己不发）。可指派的人：启用的、有 `contact_messages.view` 的管理员（`InquiryFollowUp::assignees()`）。列表按状态分标签，可按来源、负责人（mine / none / id）、商品（`?product=ID`，商品编辑页侧栏「询盘」卡片链接到这里）筛选，批量改状态 `POST contact-messages/bulk-status`。
+- 跟进：`App\Services\Sales\FollowUp::apply()` 改状态、负责人、写备注，每个变化在 `inquiry_notes` 记一条（type = status / assign / note / auto_assign，详情页时间线），指派给别人时排队发 `InquiryAssigned` 给负责人（指派给自己不发）。操作人可以为空：系统分配写 `auto_assign`（时间线显示「系统自动分配给 A」，操作人显示「系统」），同样发邮件（标题「新询盘自动分配给你：…」），但不更新 `last_activity_at`。可指派的人：启用的、有 `contact_messages.view` 的管理员（`FollowUp::assignees()`）。
+- 自动分配：`App\Services\Sales\LeadAssigner::assign(ContactMessage|Quote)` 在 `ContactController::store` 的事务里调用（机器人提交在这之前就返回，不分配也不占次序）。候选人 = 启用 + `admins.receives_leads`（接收新线索）+ 没有 `leads_paused`（暂停接单）+ 有 `contact_messages.update`（报价单是 `quotes.update`）；加锁后选 `last_lead_assigned_at` 最早的（从没分到过的最先，再按 id），把这个时间更新成现在（存到微秒，同一秒进来的几条也会轮下去），再用 `FollowUp` 写分配记录。没有候选人时询盘留在未分配。报价单还没有接上自动分配，`FollowUp` 目前只处理询盘。
+- 列表：负责人标签「我的 / 全部 / 未分配」（`?assignee=mine|all|none`，也接受管理员 id，在「全部」下面的负责人下拉框里选）和状态标签排在一行。没带参数时，打开了「接收新线索」的人默认「我的」，其他人「全部」。状态标签的数量只算当前负责人范围，负责人标签的数量只算当前状态；搜索、来源、商品筛选和导出都在当前范围里。可按商品（`?product=ID`，商品编辑页侧栏「询盘」卡片链接到这里）筛选。批量改状态 `POST contact-messages/bulk-status`；批量指派 `POST contact-messages/bulk-assign`（`assignee` = 管理员 id 或 none，逐条走 `FollowUp`，写指派记录、发邮件）。
 - 留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
 
 ## 博客

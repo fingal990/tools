@@ -1,7 +1,7 @@
 {{-- 个人资料与安全：资料、密码、两步验证是三个独立的表单，各自在面板底部保存，不用底部保存栏。 --}}
 <x-layouts.admin title="个人资料与安全">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="个人资料与安全" description="修改姓名、登录邮箱和密码，管理两步验证。" />
+        <x-admin.page-header title="个人资料与安全" description="修改姓名、登录邮箱和密码，管理两步验证，请假时暂停接单。" />
 
         @if ($admin->last_login_at)
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-[13px] text-slate-600">
@@ -29,6 +29,32 @@
             </form>
         </x-admin.settings-panel>
 
+        <x-admin.settings-panel title="接收新线索" description="前台提交的新询盘，在打开了「接收新线索」的同事之间轮流分配。">
+            <x-slot:actions>
+                @if (! $admin->receives_leads)
+                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500 ring-1 ring-slate-200">没有接收</span>
+                @elseif ($admin->leads_paused)
+                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 ring-1 ring-amber-100">已暂停</span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-100">
+                        <x-admin.icon name="check-circle" class="h-3.5 w-3.5" /> 正在接单
+                    </span>
+                @endif
+            </x-slot:actions>
+            @if ($admin->receives_leads)
+                <form method="POST" action="{{ route('admin.profile.leads') }}" class="space-y-5">
+                    @csrf
+                    @method('PUT')
+                    <x-admin.switch name="leads_paused" label="暂停接单（请假）" en="Pause leads" :checked="(bool) $admin->leads_paused"
+                                    hint="打开后暂时不会分到新询盘，已经分给你的不变。回来上班后记得关掉。" />
+                    <div class="flex justify-end border-t border-slate-100 pt-5">
+                        <button type="submit" class="adm-btn adm-btn-primary">保存</button>
+                    </div>
+                </form>
+            @else
+                <p class="text-sm text-slate-600">你的账号没有打开「接收新线索」，不会自动分到新询盘。需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。</p>
+            @endif
+        </x-admin.settings-panel>
         <x-admin.settings-panel title="修改密码" description="修改后，其他设备上的登录会自动退出。">
             <form method="POST" action="{{ route('admin.profile.password') }}" class="space-y-5">
                 @csrf

@@ -1,11 +1,11 @@
 @use('App\Enums\InquiryStatus')
 @use('App\Models\InquiryNote')
-@use('App\Services\Inquiries\InquiryFollowUp')
+@use('App\Services\Sales\FollowUp')
 @php
     $canUpdate = auth('admin')->user()->can('update', $contactMessage);
     $subject = 'Re: '.config('app.name').($contactMessage->product ? ' - '.$contactMessage->product->name : '').($contactMessage->order_number ? ' #'.$contactMessage->order_number : '');
     $mailto = 'mailto:'.$contactMessage->email.'?subject='.rawurlencode($subject);
-    $noteIcons = [InquiryNote::TYPE_NOTE => 'chat', InquiryNote::TYPE_STATUS => 'refresh', InquiryNote::TYPE_ASSIGN => 'user'];
+    $noteIcons = [InquiryNote::TYPE_NOTE => 'chat', InquiryNote::TYPE_STATUS => 'refresh', InquiryNote::TYPE_ASSIGN => 'user', InquiryNote::TYPE_AUTO_ASSIGN => 'bolt'];
 @endphp
 <x-layouts.admin title="询盘管理">
     <div class="w-full space-y-6">
@@ -79,10 +79,10 @@
                                         <x-admin.icon :name="$noteIcons[$note->type] ?? 'chat'" class="h-3.5 w-3.5 text-slate-500" />
                                     </span>
                                     <p class="text-[11px] text-slate-400">
-                                        <span class="font-bold text-slate-600">{{ $note->admin?->name ?? '已删除的管理员' }}</span>
+                                        <span class="font-bold text-slate-600">{{ FollowUp::actor($note) }}</span>
                                         · <span title="{{ $note->created_at?->format('Y-m-d H:i:s') }}">{{ $note->created_at?->format('Y-m-d H:i') }}</span>
                                     </p>
-                                    <p @class(['mt-1 text-[13px] whitespace-pre-line', 'text-slate-800' => $note->type === InquiryNote::TYPE_NOTE, 'font-semibold text-slate-600' => $note->type !== InquiryNote::TYPE_NOTE])>{{ InquiryFollowUp::describe($note) }}</p>
+                                    <p @class(['mt-1 text-[13px] whitespace-pre-line', 'text-slate-800' => $note->type === InquiryNote::TYPE_NOTE, 'font-semibold text-slate-600' => $note->type !== InquiryNote::TYPE_NOTE])>{{ FollowUp::describe($note) }}</p>
                                 </li>
                             @endforeach
                         </ol>
@@ -98,7 +98,7 @@
                             @method('PATCH')
                             <x-admin.select name="status" label="状态" :options="InquiryStatus::options()" :value="$contactMessage->status->value" />
                             <x-admin.select name="assigned_admin_id" label="负责人" :options="$assignees->pluck('name', 'id')->all()" :value="$contactMessage->assigned_admin_id" placeholder="未分配"
-                                            hint="指派给别人时，会发邮件提醒负责人。" />
+                                            hint="指派给别人时，会发邮件提醒负责人。新询盘会自动轮流分配给打开了「接收新线索」的同事。" />
                             <button type="submit" class="adm-btn adm-btn-secondary w-full">保存</button>
                         </form>
                     @else

@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * 询盘的一条跟进记录：note 管理员写的备注，status 改了状态（meta.from / meta.to），assign 指派负责人（meta.to = 管理员 id）。
+ * 询盘的一条跟进记录：note 管理员写的备注，status 改了状态（meta.from / meta.to），assign 指派负责人（meta.to = 管理员 id），
+ * auto_assign 新询盘轮流分配给的人（没有操作人，meta 同 assign）。
  */
 #[Fillable(['contact_message_id', 'admin_id', 'type', 'body', 'meta'])]
 class InquiryNote extends Model
@@ -19,6 +20,8 @@ class InquiryNote extends Model
     public const TYPE_STATUS = 'status';
 
     public const TYPE_ASSIGN = 'assign';
+
+    public const TYPE_AUTO_ASSIGN = 'auto_assign';
 
     /**
      * @return BelongsTo<ContactMessage, $this>
