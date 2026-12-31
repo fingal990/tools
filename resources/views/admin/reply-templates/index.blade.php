@@ -27,7 +27,7 @@
             </x-slot:head>
             @foreach ($templates as $template)
                 <tr>
-                    <td class="font-bold text-slate-800">{{ $template->name }}</td>
+                    <td class="font-bold whitespace-nowrap text-slate-800">{{ $template->name }}</td>
                     <td class="max-w-md truncate text-slate-600" title="{{ $template->subject }}">{{ $template->subject }}</td>
                     <td>
                         @if ($template->is_active)

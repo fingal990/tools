@@ -23,7 +23,10 @@ class CustomerReply extends Mailable
         public string $body,
         public Admin $salesperson,
         public ?Attachment $file = null,
-    ) {}
+    ) {
+        // 在后台请求里当场发出，那时界面语言是中文；客户邮件（页脚、lang）要用英文
+        $this->locale('en');
+    }
 
     public function envelope(): Envelope
     {

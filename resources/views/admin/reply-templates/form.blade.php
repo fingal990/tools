@@ -15,13 +15,13 @@
                        :status-color="$editing ? ($template->is_active ? 'emerald' : 'slate') : null"
                        :delete-form="$canDelete ? 'delete-reply-template' : null" delete-label="删除模板">
         <x-admin.form-section icon="chat" title="模板内容" en="Template" required
-                              description="主题和正文用英文写，客户收到的就是这些文字。可以用右边的占位符，填进回复框时换成这位客户的信息。">
+                              description="主题和正文用英文写，客户收到的就是这些文字。可以用「占位符」里列出的词，填进回复框时换成这位客户的信息。">
             <div class="space-y-5">
                 <x-admin.input name="name" label="模板名称" en="Template Name" :value="$template->name" required maxlength="100" placeholder="感谢询盘"
                                hint="只在后台显示，回复客户时按这个名字选模板。" />
                 <x-admin.input name="subject" label="邮件主题" en="Subject" :value="$template->subject" required maxlength="255" placeholder="Thank you for your inquiry - {store_name}" />
                 <x-admin.textarea name="body" label="正文" en="Message" :value="$template->body" required rows="16" maxlength="10000" class="font-mono text-[13px] leading-relaxed"
-                                  hint="纯文本，空一行分段。不用写签名：邮件最后会自动加上发送人的名字、店铺名称、邮箱、电话和网址，所以写到「Best regards,」就可以。" />
+                                  hint="纯文本，空一行分段。每次要按客户改的地方用方括号标出，例如 [unit price]；业务员没改就点「发送」时会先提醒。不用写签名：邮件最后会自动加上发送人的名字、店铺名称、邮箱、电话和网址，所以写到「Best regards,」就可以。" />
             </div>
         </x-admin.form-section>
         <x-slot:publish>

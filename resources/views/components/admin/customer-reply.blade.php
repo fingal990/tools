@@ -7,6 +7,7 @@
     templates   ReplyComposer::templates()：启用的模板，占位符已经换好；选一个时 Alpine 填进主题和正文（components/customer-reply.js）
     subject     不选模板时的主题
     delivers    MailDiagnostics::mailer()['delivers']。false 时上方黄色提示，没有「发送」，换成「复制内容 / 用我的邮箱打开 / 我已回复」
+    「发送」前，正文或主题里还留着所选模板的方括号待填内容（例如 [number]）时先确认。
     发送失败（session reply_error）时显示原因，主题和正文用 old() 留在框里。
 --}}
 @use('App\Models\ReplyTemplate')
@@ -37,10 +38,10 @@
         @if (session('reply_error'))
             <p role="alert" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] break-words text-rose-700">{{ session('reply_error') }}</p>
         @endif
-        <form method="POST" action="{{ $action }}" x-ref="form" @submit="submitting = true" class="space-y-4">
+        <form method="POST" action="{{ $action }}" x-ref="form" @submit="send($event)" class="space-y-4">
             @csrf
             <input type="hidden" name="channel" value="email" x-ref="channel">
-            <p class="text-[13px] text-slate-500">收件人：<span class="font-semibold break-all text-slate-800">{{ $name ? $name.' <'.$email.'>' : $email }}</span></p>
+            <p class="text-[13px] text-slate-500">收件人：<span class="font-semibold break-words text-slate-800">{{ $name ? $name.' <'.$email.'>' : $email }}</span></p>
             @if ($templates !== [])
                 <x-admin.field label="选择模板" for="reply-template" hint="选好后主题和正文自动填好，可以再修改。">
                     <select id="reply-template" class="adm-input" x-model="templateId" @change="pick()">

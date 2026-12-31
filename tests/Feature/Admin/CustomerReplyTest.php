@@ -91,7 +91,11 @@ class CustomerReplyTest extends TestCase
 
         Mail::assertSent(CustomerReply::class, 1);
         Mail::assertSent(CustomerReply::class, function (CustomerReply $mail): bool {
-            app()->setLocale('en');
+            // 后台请求把界面语言换成了中文，客户邮件还是英文（页脚、lang）
+            $this->assertSame('zh_CN', app()->getLocale());
+            $mail->assertSeeInHtml('lang="en"', false);
+            $mail->assertSeeInHtml('All rights reserved.');
+            $mail->assertDontSeeInHtml('保留所有权利');
             $mail->assertSeeInHtml('Dear Jane,');
             $mail->assertSeeInHtml('Thanks for your message.<br>', false);
             $mail->assertSeeInText("Thanks for your message.\nWe will call you tomorrow.");
@@ -176,7 +180,8 @@ class CustomerReplyTest extends TestCase
             ->assertSessionHas('reply_error');
 
         $this->get("/admin/contact-messages/{$inquiry->id}")->assertOk()
-            ->assertSee('发送失败，没有记录')
+            ->assertSee('发送失败，邮件没有发出，也没有记录。')
+            ->assertSee('可以稍后再点「发送」')
             ->assertSee('535 Authentication failed')
             ->assertDontSee('sekret-pass-123')
             // 写好的主题和正文还在
@@ -188,6 +193,22 @@ class CustomerReplyTest extends TestCase
         $this->assertNull($inquiry->first_responded_at);
         $this->assertNull($inquiry->last_activity_at);
         $this->assertSame(0, $inquiry->notes()->count());
+    }
+
+    public function test_a_store_name_ending_with_a_period_is_not_followed_by_a_second_one(): void
+    {
+        config(['app.name' => 'Acme LED Co., Ltd.']);
+        $this->mailDelivers();
+        $inquiry = $this->inquiry();
+
+        // 内置模板「Thank you for contacting {store_name}. My name is …」
+        $this->get("/admin/contact-messages/{$inquiry->id}")->assertOk()
+            ->assertSee('Thank you for contacting Acme LED Co., Ltd. My name is Ada')
+            ->assertDontSee('Ltd..');
+
+        $this->post("/admin/contact-messages/{$inquiry->id}/reply", ['channel' => 'email', 'subject' => 'News from {store_name}', 'body' => "Greetings from {store_name}.\n\nWe ship worldwide."]);
+        Mail::assertSent(CustomerReply::class, fn (CustomerReply $mail) => $mail->hasSubject('News from Acme LED Co., Ltd.')
+            && $mail->body === "Greetings from Acme LED Co., Ltd.\n\nWe ship worldwide.");
     }
 
     public function test_without_a_mail_server_the_box_offers_the_manual_way(): void

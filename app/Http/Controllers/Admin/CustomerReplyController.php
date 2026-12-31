@@ -61,7 +61,7 @@ class CustomerReplyController extends AdminController
             } catch (Throwable $e) {
                 report($e);
 
-                return $back->withInput()->with('reply_error', '发送失败，没有记录：'.MailDiagnostics::safeMessage($e));
+                return $back->withInput()->with('reply_error', '发送失败，邮件没有发出，也没有记录。写好的主题和正文还在下面，可以稍后再点「发送」；一直发不出去请联系技术人员。错误信息：'.MailDiagnostics::safeMessage($e));
             }
         }
 

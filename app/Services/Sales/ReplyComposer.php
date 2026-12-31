@@ -30,6 +30,7 @@ final class ReplyComposer
 
     /**
      * 替换占位符。值为空时连同前面的一个空格一起去掉（「quotation {quote_number} for」→「quotation for」）。
+     * 值以句号结尾、占位符后面紧跟句号时只留一个（「contacting {store_name}.」+「Co., Ltd.」不会变成「Ltd..」）。
      * 一次替换完，客户姓名里碰巧有占位符也不会再被替换。
      *
      * @param  array<string, string>  $values
@@ -40,7 +41,15 @@ final class ReplyComposer
             $text = (string) preg_replace('/[ \t]?'.preg_quote($placeholder, '/').'/u', '', $text);
         }
 
-        return strtr($text, array_filter($values, fn (string $value) => $value !== ''));
+        $replace = array_filter($values, fn (string $value) => $value !== '');
+        foreach ($replace as $placeholder => $value) {
+            if (str_ends_with($value, '.')) {
+                // strtr 先匹配最长的键，「{store_name}.」优先于「{store_name}」
+                $replace[$placeholder.'.'] = $value;
+            }
+        }
+
+        return strtr($text, $replace);
     }
 
     /**
