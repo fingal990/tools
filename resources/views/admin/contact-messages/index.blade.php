@@ -6,7 +6,8 @@
     $canUpdate = $listAdmin->can('update', App\Models\ContactMessage::class);
     $canBulk = $canDelete || $canUpdate;
     $contactPage = App\Models\Page::query()->where('template', 'contact')->first();
-    $tabs = ['all' => ['全部', $counts['all']]];
+    // 「全部状态」和左边负责人的「全部」区分开
+    $tabs = ['all' => ['全部状态', $counts['all']]];
     foreach (InquiryStatus::cases() as $case) {
         $tabs[$case->value] = [$case->label(), $counts[$case->value]];
     }
@@ -71,21 +72,26 @@
                     @if ($canBulk)
                         <x-admin.bulk-bar :delete="$canDelete ? route('admin.contact-messages.bulk-destroy') : null" label="条询盘" confirm="附件会一起删除。">
                             @if ($canUpdate)
-                                <select name="status" class="adm-input w-auto py-1.5 text-xs" aria-label="批量设置状态">
-                                    @foreach (InquiryStatus::cases() as $case)
-                                        <option value="{{ $case->value }}">{{ $case->label() }}</option>
-                                    @endforeach
-                                </select>
-                                <button type="submit" formaction="{{ route('admin.contact-messages.bulk-status') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm">改状态</button>
+                                {{-- 下拉框和它的按钮放在一组，手机上换行时不分开 --}}
+                                <span class="flex items-center gap-2">
+                                    <select name="status" class="adm-input w-auto py-1.5 text-xs" aria-label="批量设置状态">
+                                        @foreach (InquiryStatus::cases() as $case)
+                                            <option value="{{ $case->value }}">{{ $case->label() }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" formaction="{{ route('admin.contact-messages.bulk-status') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm">改状态</button>
+                                </span>
                                 <span class="hidden h-5 w-px bg-sky-200 sm:block" aria-hidden="true"></span>
-                                <select name="assignee" class="adm-input w-auto py-1.5 text-xs" aria-label="批量指派给">
-                                    <option value="">选择负责人…</option>
-                                    @foreach ($assignees as $assignee)
-                                        <option value="{{ $assignee->id }}">{{ $assignee->name }}</option>
-                                    @endforeach
-                                    <option value="none">取消负责人</option>
-                                </select>
-                                <button type="submit" formaction="{{ route('admin.contact-messages.bulk-assign') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm">批量指派</button>
+                                <span class="flex items-center gap-2">
+                                    <select name="assignee" class="adm-input w-auto py-1.5 text-xs" aria-label="批量指派给">
+                                        <option value="">选择负责人…</option>
+                                        @foreach ($assignees as $assignee)
+                                            <option value="{{ $assignee->id }}">{{ $assignee->name }}</option>
+                                        @endforeach
+                                        <option value="none">取消负责人</option>
+                                    </select>
+                                    <button type="submit" formaction="{{ route('admin.contact-messages.bulk-assign') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm">批量指派</button>
+                                </span>
                             @endif
                         </x-admin.bulk-bar>
                     @endif
@@ -131,7 +137,7 @@
                                 <span class="mt-1 block max-w-[180px] truncate text-[11px] text-slate-400">{{ $message->product->name }}</span>
                             @endif
                         </td>
-                        <td @class(['text-[13px]', 'text-slate-600' => $message->assignee, 'text-slate-400' => ! $message->assignee])>{{ $message->assignee?->name ?? '未分配' }}</td>
+                        <td @class(['text-[13px] whitespace-nowrap', 'text-slate-600' => $message->assignee, 'text-slate-400' => ! $message->assignee])>{{ $message->assignee?->name ?? '未分配' }}</td>
                         <td><x-admin.badge :color="$message->status->color()">{{ $message->status->label() }}</x-admin.badge></td>
                         <td class="text-slate-500" title="{{ $message->last_activity_at?->format('Y-m-d H:i:s') }}">{{ $message->last_activity_at?->diffForHumans() ?? '—' }}</td>
                         <td class="text-slate-500" title="{{ $message->created_at?->format('Y-m-d H:i:s') }}">{{ $message->created_at?->diffForHumans() }}</td>

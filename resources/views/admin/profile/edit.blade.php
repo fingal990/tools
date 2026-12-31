@@ -52,7 +52,10 @@
                     </div>
                 </form>
             @else
-                <p class="text-sm text-slate-600">你的账号没有打开「接收新线索」，不会自动分到新询盘。需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。</p>
+                {{-- 两句话之间不能有换行，否则「。」后面多一个空格 --}}
+                <p class="text-sm text-slate-600">
+                    你的账号没有打开「接收新线索」，不会自动分到新询盘。@can('update', $admin)需要接单时，到 <a href="{{ route('admin.admins.edit', $admin) }}" class="font-semibold text-sky-700 hover:underline">管理员账号 → 编辑自己的账号</a> 里打开「接收新线索」。@else需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。@endcan
+                </p>
             @endif
         </x-admin.settings-panel>
         <x-admin.settings-panel title="修改密码" description="修改后，其他设备上的登录会自动退出。">

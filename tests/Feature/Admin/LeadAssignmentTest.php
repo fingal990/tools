@@ -150,6 +150,8 @@ class LeadAssignmentTest extends TestCase
         $this->get('/admin/contact-messages')->assertOk()
             ->assertSee('Mine Mary')->assertDontSee('Other Otto')->assertDontSee('Nobody Nick')
             ->assertSee('?assignee=all', false)
+            // 负责人的「全部」和状态的「全部状态」并排时分得清
+            ->assertSeeInOrder(['aria-label="负责人"', '我的', '全部', '未分配', 'aria-label="状态"', '全部状态', '新询盘'], false)
             ->assertViewHas('scopeCounts', ['mine' => 1, 'all' => 3, 'none' => 1])
             ->assertViewHas('counts', fn (array $c) => $c['all'] === 1 && $c['new'] === 1 && $c['following'] === 0);
 
@@ -261,8 +263,15 @@ class LeadAssignmentTest extends TestCase
         $this->put('/admin/profile/leads', ['leads_paused' => '0'])->assertSessionHas('success', '已恢复接单。');
         $this->assertFalse($amy->fresh()->leads_paused);
 
-        // 不接线索的人看到说明，没有开关
-        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
-        $this->get('/admin/profile')->assertOk()->assertSee('没有打开「接收新线索」')->assertDontSee('name="leads_paused"', false);
+        // 不接线索的人看到说明，没有开关；自己不能改账号的人去找同事
+        $manager = Admin::factory()->role(RolePreset::Manager)->create();
+        $this->actingAs($manager, 'admin');
+        $this->get('/admin/profile')->assertOk()->assertSee('没有打开「接收新线索」')->assertDontSee('name="leads_paused"', false)
+            ->assertSee('不会自动分到新询盘。需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。')->assertDontSee(route('admin.admins.edit', $manager), false);
+        // 能管理账号的人（例如店主）直接去改自己的账号
+        $owner = Admin::factory()->create();
+        $this->actingAs($owner, 'admin');
+        $this->get('/admin/profile')->assertOk()->assertSee('没有打开「接收新线索」')
+            ->assertSee('不会自动分到新询盘。需要接单时，到 <a href="'.route('admin.admins.edit', $owner).'"', false)->assertDontSee('请能管理员工账号的同事');
     }
 }
