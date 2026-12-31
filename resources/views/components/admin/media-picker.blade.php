@@ -26,7 +26,7 @@
 @endphp
 <x-admin.field :name="$name" :label="$label" :hint="$hint" :class="$attributes->get('class')">
     <div x-data="adminMediaPicker({ id: @js($pickerId), items: @js($items), multiple: @js((bool) $multiple), max: @js($max) })"
-         @media-picked.window="receive($event)" @media-picker-close="open = false" {{ $attributes->except('class') }}>
+         @media-picked.window="receive($event)" {{ $attributes->except('class') }}>
         @if ($multiple)
             <template x-for="item in items" :key="item.path">
                 <input type="hidden" name="{{ $name }}[]" :value="item.path">

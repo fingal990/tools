@@ -22,9 +22,9 @@
     $accept = $imagesOnly ? 'image/jpeg,image/png,image/gif,image/webp,image/avif' : 'image/jpeg,image/png,image/gif,image/webp,image/avif,application/pdf';
 @endphp
 <div x-data="adminMediaLibrary({ urls: @js($urls), mode: @js($mode), field: @js($field), multiple: @js((bool) $multiple), imagesOnly: @js((bool) $imagesOnly), max: @js($max), canUpload: @js($canUpload) })"
-     {{ $attributes->class(['flex min-h-0 flex-col gap-4']) }}
+     {{ $attributes->class(['flex min-h-0 flex-col', 'gap-4' => ! $isPicker]) }}
      @dragover.prevent="dragOver = true" @dragleave.self="dragOver = false" @drop.prevent="drop($event)"
-     @media-picker-open.window="if ($event.detail === field) boot()">
+     @media-picker-open.window="if ($event.detail === field) { picked = []; boot() }">
 
     @unless ($isPicker)
         {{-- 统计 --}}
@@ -41,9 +41,9 @@
         </div>
     @endunless
 
-    <div @class(['grid min-h-0 flex-1 gap-4', 'lg:grid-cols-[240px_1fr]' => ! $isPicker, 'md:grid-cols-[200px_1fr]' => $isPicker])>
+    <div @class(['grid min-h-0 flex-1', 'gap-4 lg:grid-cols-[240px_1fr]' => ! $isPicker, 'md:grid-cols-[210px_1fr]' => $isPicker])>
         {{-- 文件夹树 --}}
-        <aside @class(['adm-card flex min-h-0 flex-col overflow-hidden', 'hidden md:flex' => $isPicker])>
+        <aside @class(['min-h-0 flex-col overflow-hidden', 'adm-card flex' => ! $isPicker, 'hidden border-r border-slate-200 bg-slate-50/70 md:flex' => $isPicker])>
             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                 <span class="text-xs font-extrabold text-slate-900">文件夹</span>
                 @if ($canUpdate)
@@ -88,8 +88,8 @@
         </aside>
 
         {{-- 文件区 --}}
-        <section class="adm-card relative flex min-h-0 flex-col overflow-hidden">
-            <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+        <section @class(['relative flex min-h-0 flex-col overflow-hidden', 'adm-card' => ! $isPicker])>
+            <div @class(['flex flex-wrap items-center gap-2 border-b border-slate-100', 'p-3' => ! $isPicker, 'px-4 py-3' => $isPicker])>
                 <div class="relative min-w-[180px] flex-1">
                     <span class="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"><x-admin.icon name="search" class="h-4 w-4" /></span>
                     <input type="search" x-model="q" placeholder="搜索全部文件名…" class="adm-input bg-slate-50 py-2 pl-9" aria-label="搜索文件">
@@ -170,7 +170,7 @@
                     <template x-for="file in files" :key="file.id">
                         <div class="group relative overflow-hidden rounded-xl border bg-white transition"
                              :class="(isSelected(file) || isPicked(file)) ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'">
-                            <button type="button" class="adm-checker block aspect-square w-full" @click="clickFile(file)" :title="file.name">
+                            <button type="button" class="adm-checker block aspect-square w-full" @click="clickFile(file)" @if ($isPicker) @dblclick="quickPick(file)" @endif :title="file.name">
                                 <template x-if="file.is_image"><img :src="file.url" :alt="file.name" loading="lazy" class="h-full w-full object-contain"></template>
                                 <template x-if="!file.is_image">
                                     <span class="flex h-full w-full flex-col items-center justify-center gap-1 bg-rose-50 text-rose-500">
@@ -184,7 +184,13 @@
                                 <div class="text-[10px] text-slate-400"><span x-text="file.human_size"></span><span x-show="file.width"> · <span x-text="file.width"></span>×<span x-text="file.height"></span></span></div>
                             </div>
                             @if ($isPicker)
-                                <span x-show="isPicked(file)" class="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-sky-600 text-white shadow"><x-admin.icon name="check" class="h-3.5 w-3.5" stroke="3" /></span>
+                                <span x-show="isPicked(file)" class="pointer-events-none absolute top-2 right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-sky-600 px-1.5 text-[11px] font-extrabold text-white shadow ring-2 ring-white">
+                                    @if ($multiple)
+                                        <span x-text="pickedNumber(file)"></span>
+                                    @else
+                                        <x-admin.icon name="check" class="h-3.5 w-3.5" stroke="3" />
+                                    @endif
+                                </span>
                             @else
                                 <label @if (! $canUpdate && ! $canDelete) x-show="false" @endif class="absolute top-2 left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-white/90 shadow ring-1 ring-slate-200 transition"
                                        :class="isSelected(file) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'" @click.stop>
@@ -238,16 +244,40 @@
                     </table>
                 @endunless
 
-                <div x-show="!loading && files.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><x-admin.icon name="photo" class="h-6 w-6" /></div>
-                    <p class="mt-3 text-sm font-bold text-slate-600">这里还没有文件</p>
-                    <p class="mt-1 text-xs text-slate-400">{{ $canUpload ? '把文件拖到这里，或点击"上传文件"。' : '' }}支持 JPG、PNG、GIF、WebP、AVIF{{ $imagesOnly ? '' : ' 和 PDF' }}，单个文件最大 {{ App\Services\Media\MediaLibrary::MAX_KILOBYTES / 1024 }} MB。</p>
+                {{-- 没有搜到 --}}
+                <div x-show="!loading && files.length === 0 && q.trim()" x-cloak class="flex flex-col items-center justify-center py-16 text-center">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><x-admin.icon name="search" class="h-6 w-6" /></div>
+                    <p class="mt-3 text-sm font-bold text-slate-700">没有找到文件名包含「<span x-text="q.trim()"></span>」的文件</p>
+                    <p class="mt-1 text-xs text-slate-500">搜索的是所有文件夹里的文件名。</p>
+                    <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm mt-4" @click="q = ''">清除搜索</button>
+                </div>
+                {{-- 空文件夹 / 还没有文件：整块是上传区 --}}
+                <div x-show="!loading && files.length === 0 && !q.trim()" x-cloak
+                     class="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-6 py-12 text-center">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-sky-600 shadow-sm ring-1 ring-slate-200"><x-admin.icon name="{{ $canUpload ? 'upload' : 'photo' }}" class="h-6 w-6" /></div>
+                    <p class="mt-3 text-sm font-bold text-slate-700" x-text="scope === 'folder' ? '这个文件夹还是空的' : (scope === 'root' ? '没有未归类的文件' : '这里还没有文件')">这里还没有文件</p>
+                    @if ($canUpload)
+                        <p class="mt-1 text-xs text-slate-500">把文件拖到这里，或者点下面的按钮选择文件<span x-show="scope === 'folder' && currentFolder">，会上传到「<span x-text="currentFolder?.name"></span>」</span>。</p>
+                        <label class="adm-btn adm-btn-primary mt-4 cursor-pointer">
+                            <x-admin.icon name="upload" class="h-4 w-4" /> 上传{{ $imagesOnly ? '图片' : '文件' }}
+                            <input type="file" class="hidden" multiple accept="{{ $accept }}" @change="upload($event.target.files); $event.target.value = ''">
+                        </label>
+                    @endif
+                    <p class="mt-4 text-[11px] text-slate-400">支持 JPG、PNG、GIF、WebP、AVIF{{ $imagesOnly ? '' : ' 和 PDF' }}，单个文件最大 {{ App\Services\Media\MediaLibrary::MAX_KILOBYTES / 1024 }} MB。</p>
                 </div>
 
                 <div class="mt-4 text-center" x-show="hasMore">
                     <button type="button" class="adm-btn adm-btn-secondary" @click="loadMore()" :disabled="loading" x-text="loading ? '加载中…' : '加载更多'"></button>
                 </div>
-                <div x-show="loading && files.length === 0" class="py-16 text-center text-xs text-slate-400">加载中…</div>
+                {{-- 加载中：占位方块 --}}
+                <div x-show="loading && files.length === 0" @class(['grid gap-3', 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6' => ! $isPicker, 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' => $isPicker]) aria-label="加载中">
+                    @for ($i = 0; $i < ($isPicker ? 10 : 12); $i++)
+                        <div class="overflow-hidden rounded-xl border border-slate-100 bg-white">
+                            <div class="aspect-square animate-pulse bg-slate-100"></div>
+                            <div class="space-y-1.5 px-2 py-2"><div class="h-2.5 w-3/4 animate-pulse rounded bg-slate-100"></div><div class="h-2 w-1/2 animate-pulse rounded bg-slate-100"></div></div>
+                        </div>
+                    @endfor
+                </div>
 
                 {{-- 拖拽上传遮罩 --}}
                 <div x-show="dragOver" x-cloak class="pointer-events-none absolute inset-2 flex items-center justify-center rounded-2xl border-2 border-dashed border-sky-400 bg-sky-50/90 text-sm font-bold text-sky-700">
@@ -255,17 +285,44 @@
                 </div>
             </div>
 
-            @if ($isPicker)
-                <div class="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
-                    <span class="text-xs text-slate-500">已选 <strong class="text-slate-900" x-text="picked.length"></strong> 个{{ $max ? '，最多 '.$max.' 个' : '' }}</span>
-                    <div class="flex gap-2">
-                        <button type="button" class="adm-btn adm-btn-secondary" @click="picked = []; $dispatch('media-picker-close')">取消</button>
-                        <button type="button" class="adm-btn adm-btn-primary" :disabled="picked.length === 0" @click="confirmPick()">确定</button>
-                    </div>
-                </div>
-            @endif
         </section>
     </div>
+
+    @if ($isPicker)
+        {{-- 底栏：已选的文件（可以单个移除）和按钮 --}}
+        <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 bg-slate-50/80 px-5 py-3">
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+                <div class="flex shrink-0 items-center gap-1.5" x-show="picked.length > 0" x-cloak>
+                    <template x-for="(file, index) in picked.slice(0, 6)" :key="file.id">
+                        <button type="button" class="group/thumb adm-checker relative h-10 w-10 overflow-hidden rounded-lg ring-1 ring-slate-200" @click="unpick(file)" :title="'移除 ' + file.name" :aria-label="'移除 ' + file.name">
+                            <template x-if="file.is_image"><img :src="file.url" alt="" class="h-full w-full object-cover"></template>
+                            <template x-if="!file.is_image"><span class="flex h-full w-full items-center justify-center bg-rose-50 text-rose-500"><x-admin.icon name="doc" class="h-5 w-5" /></span></template>
+                            <span class="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-white opacity-0 transition group-hover/thumb:opacity-100"><x-admin.icon name="x" class="h-4 w-4" stroke="2.4" /></span>
+                        </button>
+                    </template>
+                    <span x-show="picked.length > 6" class="flex h-10 min-w-10 items-center justify-center rounded-lg bg-slate-200/70 px-1.5 text-xs font-bold text-slate-600" x-text="'+' + (picked.length - 6)"></span>
+                </div>
+                <p class="min-w-0 text-xs text-slate-500">
+                    <span x-show="picked.length === 0">还没有选择{{ $imagesOnly ? '图片' : '文件' }}{{ $max ? '，最多可以选 '.$max.' 个' : '' }}</span>
+                    <span x-show="picked.length > 0" x-cloak>已选 <strong class="text-slate-900" x-text="picked.length"></strong> 个{{ $max ? '，最多 '.$max.' 个' : '' }}</span>
+                </p>
+                @if ($multiple)
+                    <button type="button" x-show="picked.length > 1" x-cloak class="adm-btn adm-btn-ghost adm-btn-sm shrink-0" @click="picked = []">清空</button>
+                @endif
+            </div>
+            <div class="flex shrink-0 gap-2">
+                <button type="button" class="adm-btn adm-btn-secondary" @click="cancelPick()">取消</button>
+                <button type="button" class="adm-btn adm-btn-primary" :disabled="picked.length === 0" @click="confirmPick()">
+                    <x-admin.icon name="check" class="h-4 w-4" stroke="2.4" />
+                    @if ($multiple)
+                        <span x-text="picked.length ? '使用所选（' + picked.length + '）' : '使用所选'">使用所选</span>
+                    @else
+                        使用所选
+                    @endif
+                </button>
+            </div>
+        </div>
+    @endif
 
     @unless ($isPicker)
         {{-- 详情抽屉 --}}
