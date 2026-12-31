@@ -293,6 +293,24 @@ class QuoteFollowUpTest extends TestCase
         $this->get('/admin/quotes')->assertSee('Mine Mary')->assertSee('Other Otto')->assertSee('Nobody Nick')->assertSee('?assignee=mine', false);
     }
 
+    public function test_unassigned_only_counts_quotes_the_customer_has_submitted(): void
+    {
+        $this->submittedQuote(['name' => 'Nobody Nick']);
+        $draft = $this->quote();
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
+
+        // 只生成、没提交询盘的报价单还不是线索，不进「未分配」
+        $this->get('/admin/quotes?assignee=none')->assertOk()
+            ->assertSee('Nobody Nick')->assertDontSee($draft->number)
+            ->assertViewHas('scopeCounts', ['mine' => 0, 'all' => 2, 'none' => 1])
+            ->assertViewHas('counts', fn (array $c) => $c['all'] === 1 && $c['submitted'] === 1 && $c['generated'] === 0);
+        $this->get('/admin/quotes?assignee=all')->assertSee('Nobody Nick')->assertSee($draft->number);
+        $this->get('/admin/quotes?assignee=none&status=generated')->assertDontSee($draft->number)
+            ->assertViewHas('scopeCounts', ['mine' => 0, 'all' => 1, 'none' => 0]);
+        $csv = $this->get('/admin/quotes/export?assignee=none')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString($draft->number, $csv);
+    }
+
     public function test_bulk_assign(): void
     {
         $manager = Admin::factory()->role(RolePreset::Manager)->create(['name' => 'Mia']);

@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
  * 询盘和报价单列表共用：负责人范围和批量指派（用在 AdminController 的子类里）。
  * 范围 ?assignee=mine（我的）/ all（全部）/ none（未分配）/ 管理员 id；没带参数（或看不懂）时，
  * 打开了「接收新线索」的人默认看「我的」，其他人看「全部」。
+ * 「未分配」只放还在等人跟进的线索，哪些记录算线索由使用的控制器在 leadsOnly() 里决定。
  */
 trait ListsLeadsByAssignee
 {
@@ -38,6 +39,16 @@ trait ListsLeadsByAssignee
     }
 
     /**
+     * 只留下算作线索的记录（「未分配」用）。
+     *
+     * @template TModel of ContactMessage|Quote
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    abstract private function leadsOnly(Builder $query): Builder;
+
+    /**
      * @template TModel of ContactMessage|Quote
      *
      * @param  Builder<TModel>  $query
@@ -48,7 +59,7 @@ trait ListsLeadsByAssignee
         return match ($scope) {
             'all' => $query,
             'mine' => $query->where('assigned_admin_id', $this->admin()->id),
-            'none' => $query->whereNull('assigned_admin_id'),
+            'none' => $this->leadsOnly($query)->whereNull('assigned_admin_id'),
             default => $query->where('assigned_admin_id', (int) $scope),
         };
     }
@@ -61,11 +72,12 @@ trait ListsLeadsByAssignee
      */
     private function scopeCounts(Builder $query): array
     {
-        $row = $query
-            ->selectRaw('count(*) as all_count, sum(case when assigned_admin_id = ? then 1 else 0 end) as mine_count, sum(case when assigned_admin_id is null then 1 else 0 end) as none_count', [$this->admin()->id])
-            ->toBase()->first();
-
-        return ['mine' => (int) $row->mine_count, 'all' => (int) $row->all_count, 'none' => (int) $row->none_count];
+        // 和列表用同一个 scoped()，标签上的数和点进去看到的条数一致
+        return [
+            'mine' => $this->scoped(clone $query, 'mine')->count(),
+            'all' => $this->scoped(clone $query, 'all')->count(),
+            'none' => $this->scoped(clone $query, 'none')->count(),
+        ];
     }
 
     /**

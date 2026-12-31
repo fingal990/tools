@@ -168,6 +168,17 @@ class QuoteController extends AdminController
         }, 'quotes-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * 只生成、没提交询盘的报价单还不是线索（没有顾客的联系方式），不进「未分配」。
+     *
+     * @param  Builder<Quote>  $query
+     * @return Builder<Quote>
+     */
+    private function leadsOnly(Builder $query): Builder
+    {
+        return $query->where('status', '!=', QuoteStatus::Generated);
+    }
+
     private function filtered(Request $request): ListQuery
     {
         return ListQuery::for($this->scoped(Quote::query()->with('assignee'), $this->scope($request)), $request)

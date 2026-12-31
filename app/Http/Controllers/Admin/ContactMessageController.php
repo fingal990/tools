@@ -200,6 +200,17 @@ class ContactMessageController extends AdminController
         return redirect()->route('admin.contact-messages.index')->with('success', "已删除 {$messages->count()} 条询盘。");
     }
 
+    /**
+     * 每条询盘都是线索，没有负责人的都进「未分配」。
+     *
+     * @param  Builder<ContactMessage>  $query
+     * @return Builder<ContactMessage>
+     */
+    private function leadsOnly(Builder $query): Builder
+    {
+        return $query;
+    }
+
     private function filtered(Request $request): ListQuery
     {
         return ListQuery::for($this->scoped(ContactMessage::query()->with(['product', 'assignee']), $this->scope($request)), $request)
