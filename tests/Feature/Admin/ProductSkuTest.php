@@ -103,7 +103,8 @@ class ProductSkuTest extends TestCase
         $this->get('/admin/products')->assertOk()
             ->assertSee('sort=sku', false)
             ->assertSee("\$copy('BBB-200', '已复制 SKU')", false)
-            ->assertSeeInOrder(['BBB-200', 'Bravo', 'Indoor', 'Rental', '+1', 'LED 箱体']);
+            // SKU 在商品名称下面一行，分类和参数模板在第三行
+            ->assertSeeInOrder(['Bravo', 'BBB-200', 'Indoor', 'Rental', '+1', 'LED 箱体']);
 
         $this->get('/admin/products?sort=sku&dir=asc')->assertSeeInOrder(['AAA-100', 'BBB-200']);
         $this->get('/admin/products?sort=sku&dir=desc')->assertSeeInOrder(['BBB-200', 'AAA-100']);
