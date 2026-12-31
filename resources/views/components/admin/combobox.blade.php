@@ -1,8 +1,9 @@
 {{--
     可搜索的下拉框。<x-admin.combobox name="country_code" label="国家/地区" :options="config('countries')" :value="$rate->country_code" required />
     multiple 时提交 name[]，value 传数组。没有选中值时提交空字符串（multiple 时什么都不提交，后端按空数组处理）。
+    en：标签后面浅色的英文名（见 x-admin.field）。
 --}}
-@props(['name', 'label' => null, 'options' => [], 'value' => null, 'placeholder' => '请选择', 'hint' => null, 'required' => false, 'multiple' => false, 'max' => null, 'wrapperClass' => ''])
+@props(['name', 'label' => null, 'en' => null, 'options' => [], 'value' => null, 'placeholder' => '请选择', 'hint' => null, 'required' => false, 'multiple' => false, 'max' => null, 'wrapperClass' => ''])
 @php
     $errorKey = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $id = 'f-'.\Illuminate\Support\Str::slug($errorKey, '-');
@@ -16,7 +17,7 @@
     $optionList = collect($options)->map(fn ($label, $key) => ['value' => (string) $key, 'label' => (string) $label])->values()->all();
     $invalid = $errors->has($errorKey) || $errors->has($errorKey.'.*');
 @endphp
-<x-admin.field :name="$name" :label="$label" :hint="$hint" :required="$required" :for="$id" :class="$wrapperClass">
+<x-admin.field :name="$name" :label="$label" :en="$en" :hint="$hint" :required="$required" :for="$id" :class="$wrapperClass">
     <div class="relative" x-data="adminCombobox({ options: @js($optionList), selected: @js($current), multiple: @js((bool) $multiple), max: @js($max) })"
          @click.outside="close()" @keydown.escape.stop="close()" {{ $attributes }}>
         @if ($multiple)

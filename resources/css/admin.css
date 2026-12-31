@@ -132,6 +132,13 @@
     margin-top: 4px;
 }
 
+/* 编辑页内容卡片的「English | 中文」切换（x-admin.form-section langs、components/lang-tabs.js）：只显示当前语言的 x-admin.lang-pane。
+   !important 压过 lang-pane 上的 grid / flex 等工具类（utilities 层在 components 层后面）。 */
+[data-lang-tab="en"] [data-lang-pane="zh"],
+[data-lang-tab="zh"] [data-lang-pane="en"] {
+    display: none !important;
+}
+
 /* 底部保存栏（x-admin.form-actions）：表单撑满 .adm-main，内容很短时保存栏也贴在窗口底边 */
 .adm-main > form:has(> .adm-form-actions) {
     display: flex;
