@@ -142,6 +142,32 @@ class SpecTemplateAdminTest extends TestCase
         $this->assertSame(['Novastar'], $other->specValues()->pluck('value')->all());
     }
 
+    public function test_the_clear_confirmation_submits_with_the_form_and_the_sidebar_shows_where_the_template_is_used(): void
+    {
+        $template = SpecTemplate::factory()->cabinet()->create(['name' => 'Rental']);
+        $category = Category::factory()->create(['name' => 'Rental screens', 'spec_template_id' => $template->id]);
+        ProductSpec::factory()->for(Product::factory()->create(['spec_template_id' => $template->id]))->create();
+        $editUrl = "/admin/spec-templates/{$template->id}/edit";
+
+        $this->get($editUrl)->assertOk()
+            ->assertSeeInOrder(['>使用情况</h2>', '>1 个商品</span>', 'href="'.route('admin.categories.edit', $category).'"', 'Rental screens'], false);
+
+        // 关掉 LED 核心参数会清除商品数据：先提示，勾选「确认清除」后才保存
+        $payload = ['name' => 'Rental', 'uses_led_specs' => '0', 'uses_quote_components' => '1'];
+        $this->from($editUrl)->put("/admin/spec-templates/{$template->id}", $payload)->assertRedirect($editUrl);
+
+        $html = $this->get($editUrl)->assertOk()->assertSee('这次修改会清除商品已填写的数据：1 个商品的 LED 核心参数')->getContent();
+
+        // 勾选框在保存表单里面，跟页头和侧栏的「保存修改」一起提交
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8"?>'.$html, LIBXML_NOERROR);
+        $form = '//form[@action="'.route('admin.spec-templates.update', $template).'"]';
+        $this->assertSame(1, (new \DOMXPath($dom))->query($form.'//input[@type="checkbox"][@name="confirm_clear"]')->length);
+
+        $this->put("/admin/spec-templates/{$template->id}", [...$payload, 'confirm_clear' => '1'])->assertSessionHasNoErrors();
+        $this->assertFalse($template->fresh()->uses_led_specs);
+    }
+
     public function test_deleting_a_template_unlinks_products_and_categories(): void
     {
         $template = SpecTemplate::factory()->create();

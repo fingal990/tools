@@ -7,6 +7,7 @@ use App\Models\Admin;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AdminBlogPostsTest extends TestCase
@@ -94,6 +95,69 @@ class AdminBlogPostsTest extends TestCase
 
         $this->delete("/admin/blog-posts/{$post->id}")->assertRedirect('/admin/blog-posts');
         $this->assertModelMissing($post);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function statuses(): iterable
+    {
+        yield 'draft' => ['draft', '草稿', false];
+        yield 'scheduled' => ['scheduled', '定时发布', false];
+        yield 'published' => ['published', '已发布', true];
+    }
+
+    #[DataProvider('statuses')]
+    public function test_the_edit_page_shows_the_status_and_links_to_the_storefront_only_when_public(string $state, string $label, bool $public): void
+    {
+        $post = BlogPost::factory()->{$state}()->create();
+        $storefrontUrl = route('blog.show', $post);
+
+        $response = $this->get("/admin/blog-posts/{$post->id}/edit")->assertOk()->assertSee('>'.$label.'</span>', false);
+
+        $public ? $response->assertSee('href="'.$storefrontUrl.'"', false) : $response->assertDontSee($storefrontUrl, false);
+        $this->get($storefrontUrl)->assertStatus($public ? 200 : 404);
+    }
+
+    public function test_the_edit_page_shows_views_and_the_last_change(): void
+    {
+        $post = BlogPost::factory()->draft()->create();
+        $post->forceFill(['view_count' => 1234, 'updated_at' => '2026-03-04 05:06:00'])->saveQuietly();
+
+        $this->get("/admin/blog-posts/{$post->id}/edit")->assertOk()
+            ->assertSeeInOrder(['>数据</h2>', '浏览量', '1,234', '最后修改', '2026-03-04 05:06'], false);
+    }
+
+    public function test_with_the_chinese_storefront_excerpt_content_and_seo_switch_between_english_and_chinese(): void
+    {
+        $post = BlogPost::factory()->create(['title_zh' => '如何选择灯带', 'excerpt_zh' => '一篇短指南', 'content_zh' => '<p>先看亮度。</p>', 'meta_title_zh' => '灯带选购']);
+        $this->enableChineseStorefront();
+
+        $html = $this->get("/admin/blog-posts/{$post->id}/edit")->assertOk()->getContent();
+
+        // 「摘要和正文」和「搜索引擎优化」各一组切换，默认打开 English
+        $this->assertSame(2, preg_match_all('/<button type="button" aria-pressed="true"[^>]*>English<\/button>\s*<button type="button" aria-pressed="false"[^>]*>中文<\/button>/', $html));
+        $this->assertSame(0, preg_match_all('/data-lang-pane="zh"[^>]*\bhidden\b/', $html));
+        $this->assertStringContainsString('value="如何选择灯带"', $html);
+        $this->assertStringContainsString('一篇短指南', $html);
+        $this->assertStringContainsString('先看亮度。', $html);
+        $this->assertStringContainsString('value="灯带选购"', $html);
+    }
+
+    public function test_after_a_failed_save_the_card_with_the_chinese_error_opens_chinese(): void
+    {
+        $post = BlogPost::factory()->create();
+        $this->enableChineseStorefront();
+        $editUrl = "/admin/blog-posts/{$post->id}/edit";
+
+        // 不在这里用 assertSessionHasErrors：调用它以后，下一个页面就读不到闪存的错误了
+        $this->from($editUrl)->put("/admin/blog-posts/{$post->id}", $this->form(['excerpt_zh' => str_repeat('长', 501)]))->assertRedirect($editUrl);
+
+        $html = $this->get($editUrl)->assertOk()->assertSee('中文摘要不能超过 500 个字符')->getContent();
+
+        // 摘要和正文打开中文，搜索引擎优化还是 English
+        preg_match_all('/data-lang-tab="(en|zh)"/', $html, $tabs);
+        $this->assertSame(['zh', 'en'], $tabs[1]);
     }
 
     public function test_bulk_delete(): void

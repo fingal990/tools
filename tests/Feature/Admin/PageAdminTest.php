@@ -59,6 +59,60 @@ class PageAdminTest extends TestCase
         $this->get(route('pages.show', $page->fresh()))->assertSee('Fast')->assertDontSee('<script>alert', false);
     }
 
+    public function test_the_edit_page_shows_the_publish_status_and_links_to_the_storefront_only_when_published(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $page = Page::factory()->create(['slug' => 'size-guide']);
+        $storefrontUrl = route('pages.show', $page);
+
+        $this->get(route('admin.pages.edit', $page))->assertOk()
+            ->assertSee('>已发布</span>', false)
+            ->assertSee('href="'.$storefrontUrl.'"', false);
+        $this->get($storefrontUrl)->assertOk();
+
+        $page->update(['is_published' => false]);
+
+        $this->get(route('admin.pages.edit', $page))->assertOk()
+            ->assertSee('>草稿</span>', false)
+            ->assertDontSee($storefrontUrl, false);
+        $this->get($storefrontUrl)->assertNotFound();
+    }
+
+    public function test_with_the_chinese_storefront_content_and_seo_switch_between_english_and_chinese(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $page = Page::factory()->create(['title_zh' => '尺码表', 'content_zh' => '<p>先量胸围。</p>', 'meta_title_zh' => '尺码表说明']);
+        $this->enableChineseStorefront();
+
+        $html = $this->get(route('admin.pages.edit', $page))->assertOk()->getContent();
+
+        // 「正文」和「搜索引擎优化」各一组切换，默认打开 English
+        $this->assertSame(2, preg_match_all('/<button type="button" aria-pressed="true"[^>]*>English<\/button>\s*<button type="button" aria-pressed="false"[^>]*>中文<\/button>/', $html));
+        $this->assertSame(0, preg_match_all('/data-lang-pane="zh"[^>]*\bhidden\b/', $html));
+        $this->assertStringContainsString('value="尺码表"', $html);
+        $this->assertStringContainsString('先量胸围。', $html);
+        $this->assertStringContainsString('value="尺码表说明"', $html);
+    }
+
+    public function test_after_a_failed_save_the_card_with_the_chinese_error_opens_chinese(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $page = Page::factory()->create();
+        $this->enableChineseStorefront();
+        $editUrl = route('admin.pages.edit', $page);
+
+        // 不在这里用 assertSessionHasErrors：调用它以后，下一个页面就读不到闪存的错误了
+        $this->from($editUrl)->put(route('admin.pages.update', $page), [
+            'title' => $page->title, 'content' => $page->content, 'slug' => $page->slug, 'meta_title_zh' => str_repeat('长', 256),
+        ])->assertRedirect($editUrl);
+
+        $html = $this->get($editUrl)->assertOk()->assertSee('不能超过 255 个字符')->getContent();
+
+        // 正文还是 English，搜索引擎优化打开中文
+        preg_match_all('/data-lang-tab="(en|zh)"/', $html, $tabs);
+        $this->assertSame(['en', 'zh'], $tabs[1]);
+    }
+
     public function test_editor_uploads_go_into_the_file_manager(): void
     {
         Storage::fake('public');

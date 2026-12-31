@@ -77,4 +77,57 @@ class ProjectCaseTest extends TestCase
         $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
         $this->get('/admin/project-cases')->assertForbidden();
     }
+
+    public function test_the_edit_page_counts_linked_products_and_links_to_the_storefront_only_when_active(): void
+    {
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
+        $case = ProjectCase::factory()->create();
+        $case->products()->attach([Product::factory()->create()->id => ['sort_order' => 0], Product::factory()->create()->id => ['sort_order' => 1]]);
+        $storefrontUrl = route('projects.show', $case);
+
+        $this->get(route('admin.project-cases.edit', $case))->assertOk()
+            ->assertSeeInOrder(['>关联商品</h2>', '>2 个</span>'], false)
+            ->assertSee('href="'.$storefrontUrl.'"', false);
+        $this->get($storefrontUrl)->assertOk();
+
+        $case->update(['is_active' => false]);
+
+        $this->get(route('admin.project-cases.edit', $case))->assertOk()->assertDontSee($storefrontUrl, false);
+        $this->get($storefrontUrl)->assertNotFound();
+    }
+
+    public function test_with_the_chinese_storefront_summary_content_and_seo_switch_between_english_and_chinese(): void
+    {
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
+        $case = ProjectCase::factory()->create(['title_zh' => '迪拜体育场', 'summary_zh' => '环形屏项目', 'content_zh' => '<p>三天装好。</p>', 'meta_title_zh' => '体育场 LED 屏']);
+        $this->enableChineseStorefront();
+
+        $html = $this->get(route('admin.project-cases.edit', $case))->assertOk()->getContent();
+
+        // 「摘要和正文」和「搜索引擎优化」各一组切换，默认打开 English
+        $this->assertSame(2, preg_match_all('/<button type="button" aria-pressed="true"[^>]*>English<\/button>\s*<button type="button" aria-pressed="false"[^>]*>中文<\/button>/', $html));
+        $this->assertSame(0, preg_match_all('/data-lang-pane="zh"[^>]*\bhidden\b/', $html));
+        $this->assertStringContainsString('value="迪拜体育场"', $html);
+        $this->assertStringContainsString('环形屏项目', $html);
+        $this->assertStringContainsString('三天装好。', $html);
+        $this->assertStringContainsString('value="体育场 LED 屏"', $html);
+    }
+
+    public function test_after_a_failed_save_the_card_with_the_chinese_error_opens_chinese(): void
+    {
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
+        $case = ProjectCase::factory()->create();
+        $this->enableChineseStorefront();
+        $editUrl = route('admin.project-cases.edit', $case);
+
+        // 不在这里用 assertSessionHasErrors：调用它以后，下一个页面就读不到闪存的错误了
+        $this->from($editUrl)->put(route('admin.project-cases.update', $case), ['title' => $case->title, 'summary_zh' => str_repeat('长', 1001)])
+            ->assertRedirect($editUrl);
+
+        $html = $this->get($editUrl)->assertOk()->assertSee('不能超过 1000 个字符')->getContent();
+
+        // 摘要和正文打开中文，搜索引擎优化还是 English
+        preg_match_all('/data-lang-tab="(en|zh)"/', $html, $tabs);
+        $this->assertSame(['zh', 'en'], $tabs[1]);
+    }
 }
