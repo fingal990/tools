@@ -32,14 +32,17 @@
 
 ## 界面约定
 
-后台按「新手看一眼就知道怎么操作」来写页面。下面的规则 A–C 由 `tests/Feature/Admin/AdminUiConventionsTest.php` 检查，每页一个 `<h1>`、位置导航和页头说明由 `AdminPagesSmokeTest` 检查。
+后台按「新手看一眼就知道怎么操作」来写页面。下面的规则 A–D 由 `tests/Feature/Admin/AdminUiConventionsTest.php` 检查（A 不居中、B 不手写删除表单、C 不出现开发者用语、D 新增 / 编辑页用 `edit-page` 且标签带 `en`），每页一个 `<h1>`、位置导航和页头说明由 `AdminPagesSmokeTest` 检查。
 
 - **菜单**：`Navigation::definition()` 按日常工作分组（工作台、待处理、商品、客户与营销、网站内容、设置、高级设置）。`collapsible` 的分组默认收起，打开其中一页时展开，展开状态存在浏览器里。权限表（`AdminPermission::MODULES`）用同样的分组和顺序，新增菜单项时两处一起改。
 - **页面外壳**：顶栏是位置导航（`Navigation::breadcrumb()`：分组 › 菜单项 › 当前页），页面标题只由 `x-admin.page-header` 显示一次（`<h1>`）。`page-header` 的 `description` 每页都要写（冒烟测试会检查），用一句话说明这页是做什么的。
 - **宽度**：页面左对齐铺满（外层 `w-full space-y-6`），不要用 `mx-auto max-w-3xl…7xl` 把整页居中（规则 A）。
-- **表单**：一个 `x-admin.settings-panel`（白色大卡片）里放带编号的 `x-admin.settings-group`（灰色内嵌卡片，标题显示成「1. 标题」），字段排成两三列。有条件显示的分组先在 `@php` 里算好序号（见 `payments/partials/method.blade.php` 的 `$groups` + `$no()`），不要在组件属性里写 `++`，Blade 可能会算两次。
-- **保存栏**：单表单页面的最后一个元素是 `<x-admin.form-actions submit="保存修改" :cancel="…" :readonly="$readonly" delete-form="…" />`，固定在窗口底部。默认插槽放额外的提交按钮（例如「保存并继续添加」），`submitName` / `submitValue` 给主按钮带参数。保存按钮不要再放在页头。一页有几个独立表单时（个人资料），每个面板右下角放自己的按钮。
-- **删除**：编辑页在主表单外面放 `<x-admin.delete-form id="…" :action="…" title="…" message="…" />`，把 id 传给保存栏的 `delete-form`，删除按钮显示在保存栏左边；列表行用 `x-admin.delete-button`。不要在页面里手写 `@method('DELETE')`（规则 B）。
+- **新增 / 编辑页**（分类、参数模板、品牌、客户、优惠券、轮播图、工程案例、页面、博客文章、博客分类、运费区域、税率、管理员账号、角色）：整页用 `<x-admin.edit-page>`（规则 D），参照 `admin/categories/form.blade.php`。组件输出整个 `<form>`：页头（方形返回按钮、标题、说明，右上角「取消返回 / 删除 / 保存」），左边 8 列是内容卡片 `x-admin.form-section`（图标块 + 标题 + 说明，不带序号；第一张卡片加 `required` 显示「* 标记为必填字段」），右边 4 列是侧栏（桌面端跟着滚动）：第一张「发布与排序」卡片放 `publish` 插槽里的显示开关、排序（`x-admin.sort-input`，带 −10 / +10）、发布时间，下面是保存、`buttons` 插槽（例如「保存并继续添加」）、取消和删除；`aside` 插槽放 `x-admin.side-card`（关联数据数量、`links` 前台直达链接），只在有数据或有前台页面时显示。表单级的 Alpine 状态（`x-data` / `:x-data`）、`novalidate`、`autocomplete` 写在 `edit-page` 上，会加到 `<form>`。只读时页头和侧栏只剩「返回」，左边内容和 `publish` 插槽禁用，`aside` 不禁用（管理员页的「重置两步验证」放在这里）。左边内容很宽时（角色的权限表）加 `wide`，1280 宽以上改成 9 : 3。各组件的参数写在组件文件顶部。
+- **字段标签**：输入组件（`input`、`select`、`combobox`、`textarea`、`money`、`switch`、`media-picker`、`sort-input`、`field`）写 `label="中文" en="English"`，显示成「中文 (English)」；规则 D 检查新增 / 编辑页的每个带 `label` 的输入组件都有 `en`。校验错误里的字段名仍然只用中文（各个 Request 的 `attributes()`）。
+- **中英文内容**：名称这类短字段中英文并排，中文的包在 `<x-admin.zh>` 里；描述、正文、搜索引擎优化（SEO）这类长内容放在 `<x-admin.form-section langs>` 里，用 `<x-admin.lang-pane lang="en">` / `lang="zh"` 分开。前台开启中文时卡片右上角出现「English | 中文」切换，默认打开 English；服务器返回的校验错误在哪种语言里，就默认打开那一栏并加红点；浏览器拦住提交时（必填项在没打开的一栏）自动切过去（`resources/js/admin/components/lang-tabs.js`）。前台没开中文时没有切换按钮，中文一栏隐藏但仍然提交。
+- **设置类页面**（店铺设置、支付方式、访问统计设置）：一个 `x-admin.settings-panel`（白色大卡片）里放带编号的 `x-admin.settings-group`（灰色内嵌卡片，标题显示成「1. 标题」），字段排成两三列。有条件显示的分组先在 `@php` 里算好序号（见 `payments/partials/method.blade.php` 的 `$groups` + `$no()`），不要在组件属性里写 `++`，Blade 可能会算两次。
+- **底部保存栏**：`<x-admin.form-actions submit="…" :cancel="…" :readonly="$readonly" />` 只留给店铺设置页和新建商品向导，放在 `<form>` 的最后，固定在窗口底部；默认插槽放额外的提交按钮，`submitName` / `submitValue` 给主按钮带参数。新增 / 编辑页不用它。一页有几个独立表单时（个人资料），每个面板右下角放自己的按钮。
+- **删除**：编辑页在 `edit-page` 后面（表单外面，表单不能嵌套）放 `<x-admin.delete-form id="…" :action="…" title="…" message="…" />`，只给能删除的管理员输出，把 id 传给 `edit-page` 的 `delete-form`，页头和侧栏都会出现删除按钮；列表行用 `x-admin.delete-button`。不要在页面里手写 `@method('DELETE')`（规则 B）。
 - **按钮**：一页只有一个主操作用 `adm-btn-primary`；取消订单、退款、删除这类不能撤销的操作用红色并先确认；其他用 `adm-btn-secondary`。深色横幅上用 `adm-btn-on-dark`。
 - **空列表**：`x-admin.table` 的 `empty` + `emptyHint` + `emptyAction` 插槽（「添加第一个…」按钮，只给能新建的人看）。顾客产生的数据（订单、报价、询盘、评价）不放按钮，提示写清数据从哪里来。网址里有 page/sort/dir 以外的参数时，表格自动显示「没有符合条件的记录」和「清除筛选」。
 - **文字**：提示写店主看得懂的话，写之前对照代码确认属实。网址别名叫「网址名称」，并给出前台网址的例子。服务器上的设置写成「需要技术人员在服务器配置文件（.env）里修改」，不要写 `APP_KEY`、`php artisan` 这类命令，也不要指向 `docs/` 里的文档（规则 C）。校验错误的中文在 `lang/zh_CN/validation.php`，字段名在各个 Request 的 `attributes()`。
@@ -114,7 +117,7 @@
 
 - `.env` 的 `STOREFRONT_LOCALES`（`config('shop.storefront_locales')`）：`en` 只显示英文（默认，前台没有语言下拉框）；`en,zh_CN` 恢复中英文切换。
 - 判断用 `App\Support\Locales`：`storefront()`、`isEnabled()`、`switchable()`、`chineseEnabled()`。`SetStorefrontLocale` 和 `LocaleController` 只接受已开启的语言。
-- `*_zh` 字段和 `HasLocalizedFields::localized()` 保留。中文没开启时，后台表单的中文输入框隐藏但仍然提交，已保存的中文内容不会被清空：网格里的字段包在 `<x-admin.zh>` 里；中英文标签页的表单在 `$zh = Locales::chineseEnabled()` 为假时隐藏标签栏、默认显示 English。新表单照这两种写法做。
+- `*_zh` 字段和 `HasLocalizedFields::localized()` 保留。中文没开启时，后台表单的中文输入框隐藏但仍然提交，已保存的中文内容不会被清空：网格里的字段包在 `<x-admin.zh>` 里；新增 / 编辑页的长内容用 `x-admin.form-section langs` + `x-admin.lang-pane`，没开中文时不显示「English | 中文」切换、中文一栏隐藏（见上面「界面约定」）。新表单照这两种写法做。
 - 测试默认只有英文；需要中文时调用 `$this->enableChineseStorefront()`。
 
 ## LED 参数、库存状态、阶梯价

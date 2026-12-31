@@ -3,6 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Admin;
+use App\Models\BlogPost;
+use App\Models\Page;
+use App\Models\ProjectCase;
+use App\Models\SpecTemplate;
 use App\Support\Admin\Navigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -64,6 +68,25 @@ class AdminPagesSmokeTest extends TestCase
             }
 
             $this->assertSame(1, preg_match('/<p [^>]*data-page-description[^>]*>\s*\S/u', $html), "{$url} should describe the page in its header (x-admin.page-header description)");
+        }
+    }
+
+    public function test_the_long_content_forms_open_with_the_chinese_storefront(): void
+    {
+        $this->enableChineseStorefront();
+        $this->actingAs(Admin::factory()->create(), 'admin');
+
+        $urls = [
+            ...array_map(fn (string $module) => url("/admin/{$module}/create"), ['pages', 'blog-posts', 'project-cases', 'spec-templates']),
+            route('admin.pages.edit', Page::factory()->create()),
+            route('admin.blog-posts.edit', BlogPost::factory()->create()),
+            route('admin.project-cases.edit', ProjectCase::factory()->create()),
+            route('admin.spec-templates.edit', SpecTemplate::factory()->create()),
+        ];
+
+        foreach ($urls as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, '<h1'), "{$url} should have exactly one <h1>");
         }
     }
 

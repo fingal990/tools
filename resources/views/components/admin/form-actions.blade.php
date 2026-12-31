@@ -1,6 +1,7 @@
 {{--
     表单底部的保存栏，滚动时固定在窗口底部。必须是 <form> 里的最后一个元素（负外边距抵消 .adm-main 的 p-4 / sm:p-8，贴住底边）。
-    <x-admin.form-actions submit="保存修改" :cancel="route('admin.tax-rates.index')" :readonly="$readonly" delete-form="delete-tax-rate" />
+    只用在店铺设置页和新建商品向导；新增 / 编辑页用 x-admin.edit-page（页头和侧栏的保存按钮）。
+    <x-admin.form-actions submit="保存全部设置" note="所有标签里的修改会一起保存。" :readonly="$readonly" />
     deleteForm：主表单外面 x-admin.delete-form 的 id，删除按钮显示在左边。
     插槽：放在主按钮前面的其他提交按钮（例如「保存并继续添加」）。
     submitName / submitValue：主按钮自己提交的 name=value（例如新建商品向导最后一步的「上架」publish=1）。

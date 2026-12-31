@@ -45,6 +45,28 @@ class CustomerAdminTest extends TestCase
         $this->get('/admin/customers?q=buyer')->assertSee('Jane Buyer')->assertDontSee('Nobody Yet');
     }
 
+    public function test_the_edit_page_counts_the_account_orders_and_links_to_the_customer_page(): void
+    {
+        $customer = User::factory()->create(['email' => 'guest@example.com']);
+        $this->placeTestOrder($customer);
+        app(OrderService::class)->cancel($this->placeTestOrder($customer));
+        // 同一个邮箱以游客身份下的单、别的客户的单都不算
+        $this->placeTestOrder();
+        $this->placeTestOrder(User::factory()->create());
+
+        $html = $this->get(route('admin.customers.edit', $customer))->assertOk()
+            ->assertSeeText('2 笔订单')
+            ->assertSeeText('这位客户登录账号后下的订单 2 笔')
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<a href="'.preg_quote(route('admin.customers.show', $customer), '/').'"[^>]*>\s*<span[^>]*>在客户详情页查看订单<\/span>/u',
+            $html,
+        );
+
+        $this->get(route('admin.customers.create'))->assertOk()->assertDontSeeText('订单概览');
+    }
+
     public function test_the_customer_page_shows_addresses_and_orders(): void
     {
         $customer = User::factory()->create();

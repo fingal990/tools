@@ -44,6 +44,46 @@ class CouponAdminTest extends TestCase
         $this->get('/admin/coupons')->assertSee('SPRING15')->assertSee('自动满减')->assertSee('15% off')->assertSee('进行中');
     }
 
+    public function test_the_edit_page_status_follows_the_dates_and_the_usage_limit(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $status = fn (Coupon $coupon) => $this->publishStatus($this->get("/admin/coupons/{$coupon->id}/edit")->assertOk()->getContent());
+
+        $this->assertSame('进行中', $status(Coupon::factory()->create(['starts_at' => now()->subDay(), 'ends_at' => now()->addDay()])));
+        $this->assertSame('未开始', $status(Coupon::factory()->create(['starts_at' => now()->addDay()])));
+        $this->assertSame('已结束', $status(Coupon::factory()->create(['ends_at' => now()->subMinute()])));
+        $this->assertSame('已停用', $status(Coupon::factory()->create(['is_active' => false])));
+        // 结算时次数用完的优惠码不能再用
+        $this->assertSame('已用完', $status(Coupon::factory()->create(['usage_limit' => 5, 'times_used' => 5])));
+        $this->assertSame('新建', $this->publishStatus($this->get('/admin/coupons/create')->assertOk()->getContent()));
+    }
+
+    public function test_the_edit_page_shows_how_often_the_coupon_was_used(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $limited = Coupon::factory()->create(['usage_limit' => 10, 'times_used' => 3]);
+        $unlimited = Coupon::factory()->create(['times_used' => 4]);
+
+        $this->get("/admin/coupons/{$limited->id}/edit")->assertOk()->assertSeeText('使用情况')->assertSeeText('已使用 3 次，还可使用 7 次。');
+        $this->get("/admin/coupons/{$unlimited->id}/edit")->assertOk()->assertSeeText('已使用 4 次，不限次数。');
+        $this->get('/admin/coupons/create')->assertOk()->assertDontSeeText('使用情况');
+    }
+
+    public function test_the_automatic_switch_and_the_type_cards_share_the_form_state(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $coupon = Coupon::factory()->automatic()->fixed(1000)->create();
+
+        $html = $this->get("/admin/coupons/{$coupon->id}/edit")->assertOk()->getContent();
+
+        // 侧栏和左边的卡片都在这个表单里，用同一份 Alpine 状态（优惠码框、立减金额框按它显示）
+        $this->assertMatchesRegularExpression(
+            '/<form method="POST" action="'.preg_quote(route('admin.coupons.update', $coupon), '/').'"[^>]*x-data="\{ automatic: true, type: &#039;fixed&#039; \}"/',
+            $html,
+        );
+        $this->assertStringContainsString('x-show="!automatic"', $html);
+    }
+
     public function test_free_shipping_coupons_store_zero_and_codes_can_change(): void
     {
         $this->actingAs(Admin::factory()->create(), 'admin');
@@ -90,5 +130,13 @@ class CouponAdminTest extends TestCase
 
         $this->get('/admin/coupons')->assertForbidden();
         $this->post('/admin/coupons', [])->assertForbidden();
+    }
+
+    /**
+     * 「发布与排序」卡片标题右边的状态标签。
+     */
+    private function publishStatus(string $html): ?string
+    {
+        return preg_match('/>发布与排序<\/h2>\s*<span[^>]*>([^<]+)<\/span>/u', $html, $m) ? $m[1] : null;
     }
 }

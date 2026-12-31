@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\TogglesFields;
 use App\Http\Requests\Admin\BrandRequest;
 use App\Models\Brand;
+use App\Models\Product;
 use App\Support\Admin\ListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -49,7 +50,11 @@ class BrandController extends AdminController
     {
         $this->authorize('view', $brand);
 
-        return view('admin.brands.form', ['brand' => $brand]);
+        return view('admin.brands.form', [
+            'brand' => $brand,
+            'productCount' => $brand->products()->count(),
+            'canViewProducts' => $this->admin()->can('viewAny', Product::class),
+        ]);
     }
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse

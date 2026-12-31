@@ -1,8 +1,8 @@
 {{--
-    表单里的开关（提交 1 / 0）。<x-admin.switch name="is_active" label="上架" :checked="$product->is_active" />
-    列表里直接保存的开关用 x-admin.toggle。
+    表单里的开关（提交 1 / 0）。<x-admin.switch name="is_active" label="上架" en="Active" :checked="$product->is_active" />
+    en：标签后面浅色的英文名（同 x-admin.field）。列表里直接保存的开关用 x-admin.toggle。
 --}}
-@props(['name', 'label', 'checked' => false, 'hint' => null, 'disabled' => false])
+@props(['name', 'label', 'en' => null, 'checked' => false, 'hint' => null, 'disabled' => false])
 @php
     $errorKey = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $on = (bool) old($errorKey, $checked);
@@ -10,7 +10,7 @@
 <div {{ $attributes->only('class') }} x-data="{ on: @js($on) }">
     <label @class(['flex items-start justify-between gap-4 select-none', 'cursor-pointer' => ! $disabled, 'cursor-not-allowed opacity-60' => $disabled])>
         <span class="min-w-0">
-            <span class="block text-[13px] font-bold text-slate-700">{{ $label }}</span>
+            <span class="block text-[13px] font-bold text-slate-700">{{ $label }}@if ($en) <span class="font-medium text-slate-400">({{ $en }})</span>@endif</span>
             @if ($hint)
                 <span class="mt-0.5 block text-[11px] text-slate-400">{{ $hint }}</span>
             @endif

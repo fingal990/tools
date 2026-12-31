@@ -168,6 +168,8 @@ class CategoryController extends AdminController
             'templateOptions' => SpecTemplate::options(),
             'inheritedTemplate' => $category->parent_id ? Category::query()->find($category->parent_id)?->effectiveTemplate() : null,
             'productCount' => $category->exists ? $category->products()->count() : 0,
+            // 侧栏「下属子分类」和删除确认框里的子分类数（只算直接子分类）
+            'children' => $category->exists ? $category->children()->get(['id', 'parent_id', 'name', 'name_zh']) : collect(),
             'canViewProducts' => $this->admin()->can('viewAny', Product::class),
         ]);
     }
