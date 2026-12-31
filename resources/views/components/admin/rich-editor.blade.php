@@ -25,7 +25,7 @@
 @endphp
 <x-admin.field :name="$name" :label="$label" :hint="$hint" :required="$required" {{ $attributes->only('class') }}>
     <div x-data="adminRichEditor({ uploadUrl: @js(route('admin.media.editor-upload')), pickerId: @js($pickerId), placeholder: @js($placeholder), canUpload: @js((bool) $canUpload) })"
-         @media-picked.window="receive($event)" @media-picker-close="open = false"
+         @media-picked.window="receive($event)"
          @class(['overflow-hidden rounded-xl border bg-white focus-within:border-sky-400 focus-within:ring-3 focus-within:ring-sky-100', 'border-rose-300' => $invalid, 'border-slate-200' => ! $invalid])>
         <div class="flex flex-wrap items-center gap-0.5 border-b border-slate-100 bg-slate-50 px-2 py-1.5" role="toolbar" aria-label="编辑工具栏" x-show="!readonly">
             <template x-if="!source">

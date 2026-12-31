@@ -1,7 +1,9 @@
 /* 媒体库（components/admin/media-library.blade.php）：文件管理器页面和图片选择器弹窗共用。
  *
  * mode = 'manager'：浏览、上传、重命名、移动、删除。
- * mode = 'picker'：点选文件后点"确定"，向 window 派发 media-picked 事件 { field, files }。 */
+ * mode = 'picker'：点选文件后点「使用所选」，向 window 派发 media-picked 事件 { field, files }；
+ *   点「取消」派发 media-picker-close（detail 是 field），由 media-modal 关闭弹窗。
+ *   弹窗被 teleport 到 body，所以都用 window 事件，普通 DOM 事件冒泡不到外面的组件。 */
 const toast = (message, type) => window.adminToast(message, type);
 
 export default function (Alpine) {
@@ -234,6 +236,30 @@ export default function (Alpine) {
         confirmPick() {
             window.dispatchEvent(new CustomEvent('media-picked', { detail: { field: this.field, files: this.picked } }));
             this.picked = [];
+        },
+
+        cancelPick() {
+            this.picked = [];
+            window.dispatchEvent(new CustomEvent('media-picker-close', { detail: this.field }));
+        },
+
+        unpick(file) {
+            this.picked = this.picked.filter((p) => p.id !== file.id);
+        },
+
+        /* 多选时角标显示第几个选中的（媒体字段里第一张是主图） */
+        pickedNumber(file) {
+            return this.picked.findIndex((p) => p.id === file.id) + 1;
+        },
+
+        /* 单选时双击直接使用这个文件 */
+        quickPick(file) {
+            if (this.multiple || (this.imagesOnly && !file.is_image)) {
+                return;
+            }
+
+            this.picked = [file];
+            this.confirmPick();
         },
 
         clickFile(file) {
