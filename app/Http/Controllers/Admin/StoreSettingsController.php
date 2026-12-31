@@ -43,6 +43,7 @@ class StoreSettingsController extends AdminController
             'menuInstalled' => $menuInstalled = MainMenu::installed(),
             'menuPreview' => $menuInstalled ? $menu->tree(includeHidden: true) : [],
             'mail' => $mail->mailer(),
+            'queueChecks' => $mail->queueChecks($mail->queueHealth()),
             'security' => $mail->securityChecks(),
         ]);
     }

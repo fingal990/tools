@@ -1,7 +1,15 @@
 <?php
 
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Stats\Stats;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
+
+// Heartbeat: proves the cron entry runs. 店铺设置 → 邮件与安全 shows its age, and admins who may
+// open the settings see a warning on every admin page when it stops (MailDiagnostics::queueHealth()).
+Schedule::call(fn () => Cache::forever(MailDiagnostics::HEARTBEAT_KEY, now()->toIso8601String()))
+    ->everyMinute()
+    ->name('cron-heartbeat');
 
 /*
 | Shared hosting has no long-running queue worker. A single cron entry
@@ -14,6 +22,7 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
 // Deletes guest carts that have not been touched for 30 days.
 Schedule::command('model:prune')->daily();
 
+// Bank transfer payment reminders, then auto-cancel of unpaid orders past their deadline (with e-mails).
 Schedule::command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlapping();
 
 // The European Central Bank publishes new reference rates on working days around 16:00 CET.

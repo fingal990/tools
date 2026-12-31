@@ -48,6 +48,14 @@ class BankTransferGateway implements PaymentGateway
         return (int) $this->settings->options($this->id())['days'];
     }
 
+    /**
+     * Hours before the deadline when orders:expire-unpaid sends the payment reminder.
+     */
+    public function remindHours(): int
+    {
+        return (int) $this->settings->options($this->id())['remind_hours'];
+    }
+
     public function instructions(): ?string
     {
         return $this->settings->options($this->id())['instructions'];
@@ -67,7 +75,7 @@ class BankTransferGateway implements PaymentGateway
      */
     public function start(Order $order): string
     {
-        $order->update(['expires_at' => now()->addDays($this->days())]);
+        $order->update(['expires_at' => now()->addDays($this->days()), 'payment_reminder_sent_at' => null]);
 
         // Choosing bank transfer again (e.g. after trying a card) does not send the e-mails twice an hour.
         if (Cache::add("bank-transfer-mailed.{$order->id}", true, now()->addHour())) {

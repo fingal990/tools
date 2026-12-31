@@ -173,13 +173,25 @@ class PaymentSettingsTest extends TestCase
         $settings = $this->settings();
 
         $this->assertFalse($settings->isEnabled('bank_transfer'));
-        $this->assertSame(['days' => 7, 'instructions' => null], $settings->options('bank_transfer'));
+        $this->assertSame(['days' => 7, 'instructions' => null, 'remind_hours' => 24], $settings->options('bank_transfer'));
 
         $settings->save('bank_transfer', ['is_enabled' => true, 'options' => ['days' => 99, 'instructions' => 'Swift only']]);
 
         $this->assertTrue($settings->isEnabled('bank_transfer'));
-        $this->assertSame(['days' => 60, 'instructions' => 'Swift only'], $settings->options('bank_transfer'));
+        $this->assertSame(['days' => 60, 'instructions' => 'Swift only', 'remind_hours' => 24], $settings->options('bank_transfer'));
         $this->assertTrue(PaymentMethod::query()->find('bank_transfer')->is_enabled);
+    }
+
+    public function test_the_payment_reminder_always_comes_before_the_deadline(): void
+    {
+        $settings = $this->settings();
+
+        // Saved before the reminder existed: a 1-day window with the default 24 hours.
+        $settings->save('bank_transfer', ['is_enabled' => true, 'options' => ['days' => 1]]);
+        $this->assertSame(23, $settings->options('bank_transfer')['remind_hours']);
+
+        $settings->save('bank_transfer', ['is_enabled' => true, 'options' => ['days' => 7, 'remind_hours' => 0]]);
+        $this->assertSame(1, $settings->options('bank_transfer')['remind_hours']);
     }
 
     public function test_paypal_mode_can_be_saved(): void

@@ -21,14 +21,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class OrderController extends AdminController
 {
     /**
-     * 标签页 => [标题, 状态]
+     * 标签页 => [标题, 状态, 支付方式（null = 不限）]
      */
     private const TABS = [
-        'all' => ['全部订单', null],
-        'pending' => ['待付款', OrderStatus::Pending],
-        'paid' => ['待发货', OrderStatus::Paid],
-        'shipped' => ['已发货', OrderStatus::Shipped],
-        'completed' => ['已完成', OrderStatus::Completed],
+        'all' => ['全部订单', null, null],
+        'pending' => ['待付款', OrderStatus::Pending, null],
+        'transfer' => ['待付款（转账）', OrderStatus::Pending, 'bank_transfer'],
+        'paid' => ['待发货', OrderStatus::Paid, null],
+        'shipped' => ['已发货', OrderStatus::Shipped, null],
+        'completed' => ['已完成', OrderStatus::Completed, null],
     ];
 
     public function index(Request $request): View
@@ -38,17 +39,24 @@ class OrderController extends AdminController
         $counts = Order::query()->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
 
         $tabs = [];
-        foreach (self::TABS as $key => [$label, $status]) {
-            $tabs[$key] = [$label, $status ? (int) ($counts[$status->value] ?? 0) : (int) $counts->sum()];
+        foreach (self::TABS as $key => [$label, $status, $method]) {
+            $tabs[$key] = [$label, match (true) {
+                $method !== null => Order::query()->where('status', $status)->where('payment_method', $method)->count(),
+                $status !== null => (int) ($counts[$status->value] ?? 0),
+                default => (int) $counts->sum(),
+            }];
         }
 
         $list = $this->filtered($request);
+        $tabStatus = self::TABS[$this->tab($request)][1];
 
         return view('admin.orders.index', [
             'orders' => $list->paginate(),
             'sort' => [$list->sortKey(), $list->sortDirection()],
             'tabs' => $tabs,
             'countries' => config('countries'),
+            // 「付款截止」只在可能有待付款订单的标签里显示
+            'showDeadline' => $tabStatus === null || $tabStatus === OrderStatus::Pending,
         ]);
     }
 
@@ -188,11 +196,15 @@ class OrderController extends AdminController
      */
     private function filtered(Request $request): ListQuery
     {
-        $tab = array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'all';
+        [, $status, $method] = self::TABS[$this->tab($request)];
         $query = Order::query();
 
-        if ($status = self::TABS[$tab][1]) {
+        if ($status) {
             $query->where('status', $status);
+        }
+
+        if ($method) {
+            $query->where('payment_method', $method);
         }
 
         return ListQuery::for($query, $request)
@@ -207,6 +219,11 @@ class OrderController extends AdminController
                 $statuses !== [] && $query->whereIn('status', $statuses);
             })
             ->sorts(['created' => 'id', 'total' => 'total'], default: 'created', defaultDirection: 'desc');
+    }
+
+    private function tab(Request $request): string
+    {
+        return array_key_exists((string) $request->query('tab'), self::TABS) ? (string) $request->query('tab') : 'all';
     }
 
     /**

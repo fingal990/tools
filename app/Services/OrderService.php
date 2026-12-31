@@ -3,8 +3,12 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Mail\BankTransferReminder;
+use App\Mail\BankTransferReminderAlert;
 use App\Mail\NewOrderAlert;
 use App\Mail\OrderConfirmation;
+use App\Mail\OrderExpiredAlert;
+use App\Mail\OrderPaymentExpired;
 use App\Mail\OrderShipped;
 use App\Models\Admin;
 use App\Models\Coupon;
@@ -12,6 +16,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Payments\BankTransferGateway;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -86,7 +91,7 @@ class OrderService
 
             Mail::to($order->email)->queue(new OrderConfirmation($order));
 
-            if ($alertEmail = config('shop.order_notification_email')) {
+            if ($alertEmail = self::staffEmail()) {
                 Mail::to($alertEmail)->queue(new NewOrderAlert($order));
             }
         }
@@ -137,19 +142,7 @@ class OrderService
     {
         DB::transaction(function () use ($order, $note, $admin): void {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
-            $wasPaid = $locked->status === OrderStatus::Paid;
-
-            if ($wasPaid) {
-                $note = trim($note.' Refund the payment in '.self::gatewayName($locked->payment_method).'.');
-            }
-
-            $this->transition($locked, OrderStatus::Canceled, $note, $admin, ['canceled_at' => now(), 'expires_at' => null]);
-            $this->restock($locked);
-
-            // A canceled order gives its coupon use back.
-            if ($locked->coupon_id !== null) {
-                Coupon::query()->whereKey($locked->coupon_id)->where('times_used', '>', 0)->decrement('times_used');
-            }
+            $this->cancelLocked($locked, $note, $admin);
 
             $order->setRawAttributes($locked->getAttributes(), true);
         });
@@ -165,26 +158,93 @@ class OrderService
     }
 
     /**
-     * Cancels unpaid orders whose payment window has passed.
+     * Bank transfer orders whose deadline is within the reminder window (设置 → 支付方式 →
+     * 到期前多少小时提醒) and that were not reminded yet: the customer gets the bank details
+     * again, the shop a copy. Once per deadline (a new deadline clears payment_reminder_sent_at).
      *
-     * @return int number of canceled orders
+     * @return int number of reminders sent
+     */
+    public function sendPaymentReminders(): int
+    {
+        $due = Order::query()
+            ->where('status', OrderStatus::Pending)
+            ->where('payment_method', 'bank_transfer')
+            ->whereNull('paid_at')
+            ->whereNull('payment_reminder_sent_at')
+            ->where('expires_at', '>', now())
+            ->where('expires_at', '<=', now()->addHours(app(BankTransferGateway::class)->remindHours()))
+            ->get();
+
+        $sent = 0;
+
+        foreach ($due as $order) {
+            // Claim the reminder first, so two runs never send it twice.
+            $claimed = Order::query()->whereKey($order->id)->whereNull('payment_reminder_sent_at')->update(['payment_reminder_sent_at' => now()]);
+
+            if ($claimed === 0) {
+                continue;
+            }
+
+            $sent++;
+            Mail::to($order->email)->queue(new BankTransferReminder($order));
+
+            if ($alertEmail = self::staffEmail()) {
+                Mail::to($alertEmail)->queue(new BankTransferReminderAlert($order));
+            }
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Cancels unpaid orders whose payment window has passed and tells the customer and the shop.
+     *
+     * @return int number of orders actually canceled (not the ones paid or given a new deadline meanwhile)
      */
     public function expireUnpaid(): int
     {
         $expired = Order::query()
             ->where('status', OrderStatus::Pending)
             ->where('expires_at', '<', now())
-            ->get();
+            ->pluck('id');
 
-        foreach ($expired as $order) {
-            try {
-                $this->cancel($order, 'Payment was not completed in time.');
-            } catch (InvalidArgumentException) {
-                // Paid in the meantime.
+        $canceled = 0;
+
+        foreach ($expired as $id) {
+            $order = DB::transaction(function () use ($id): ?Order {
+                $locked = Order::query()->lockForUpdate()->find($id);
+
+                // Paid, canceled or given a new deadline since the list was read.
+                if ($locked === null || $locked->status !== OrderStatus::Pending || $locked->expires_at === null || $locked->expires_at->isFuture()) {
+                    return null;
+                }
+
+                $this->cancelLocked($locked, 'Payment was not completed in time.', null);
+
+                return $locked;
+            });
+
+            if ($order === null) {
+                continue;
+            }
+
+            $canceled++;
+            Mail::to($order->email)->queue(new OrderPaymentExpired($order));
+
+            if ($alertEmail = self::staffEmail()) {
+                Mail::to($alertEmail)->queue(new OrderExpiredAlert($order));
             }
         }
 
-        return $expired->count();
+        return $canceled;
+    }
+
+    /**
+     * Where order e-mails for the shop go (店铺设置 → 邮件与安全 → 新订单通知邮箱); null = none.
+     */
+    private static function staffEmail(): ?string
+    {
+        return filled($email = config('shop.order_notification_email')) ? (string) $email : null;
     }
 
     public static function gatewayName(?string $gateway): string
@@ -220,6 +280,24 @@ class OrderService
             'note' => $note !== '' ? $note : null,
             'admin_id' => $admin?->id,
         ]);
+    }
+
+    /**
+     * Cancels an order the caller has locked: history, stock and the coupon use.
+     */
+    private function cancelLocked(Order $locked, ?string $note, ?Admin $admin): void
+    {
+        if ($locked->status === OrderStatus::Paid) {
+            $note = trim($note.' Refund the payment in '.self::gatewayName($locked->payment_method).'.');
+        }
+
+        $this->transition($locked, OrderStatus::Canceled, $note, $admin, ['canceled_at' => now(), 'expires_at' => null]);
+        $this->restock($locked);
+
+        // A canceled order gives its coupon use back.
+        if ($locked->coupon_id !== null) {
+            Coupon::query()->whereKey($locked->coupon_id)->where('times_used', '>', 0)->decrement('times_used');
+        }
     }
 
     private function restock(Order $order): void

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'shipping_address', 'shipping_method_id', 'shipping_method_name',
     'tax_name', 'tax_rate', 'payment_method',
     'tracking_number', 'tracking_url', 'customer_note',
-    'expires_at', 'paid_at', 'shipped_at', 'canceled_at',
+    'expires_at', 'payment_reminder_sent_at', 'paid_at', 'shipped_at', 'canceled_at',
 ])]
 class Order extends Model
 {
@@ -108,6 +108,7 @@ class Order extends Model
             'shipping_address' => 'array',
             'tax_rate' => 'decimal:3',
             'expires_at' => 'datetime',
+            'payment_reminder_sent_at' => 'datetime',
             'paid_at' => 'datetime',
             'shipped_at' => 'datetime',
             'canceled_at' => 'datetime',

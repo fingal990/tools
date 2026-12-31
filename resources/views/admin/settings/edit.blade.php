@@ -303,7 +303,7 @@
              x-show="tab === 'mail'" @if ($tab !== 'mail') x-cloak @endif>
             <x-admin.settings-panel title="邮件通知与后台安全" description="新订单提醒邮箱、当前的发信配置（只读）和测试邮件，以及根据服务器配置自动检查的安全清单。">
                 <x-admin.settings-group number="1" title="邮件通知">
-                    <x-admin.input name="order_notification_email" label="新订单通知邮箱" type="email" :value="$settings['order_notification_email']" maxlength="255" hint="每笔已付款订单都发提醒到这个邮箱；留空则不发送。" />
+                    <x-admin.input name="order_notification_email" label="新订单通知邮箱" type="email" :value="$settings['order_notification_email']" maxlength="255" hint="已付款订单、新的银行转账订单、转账快到期的提醒和超时自动取消的订单都发到这个邮箱；留空则不发送。" />
                 </x-admin.settings-group>
 
                 <x-admin.settings-group number="2" title="发信服务器（SMTP）" description="这些设置保存在服务器配置文件（.env）里，这里只能查看。需要修改请联系技术人员。密码不显示，也不保存在后台数据库里。">
@@ -338,8 +338,29 @@
 
                 </x-admin.settings-group>
 
+                <x-admin.settings-group number="3" id="queue-health" title="定时任务和邮件队列" description="服务器上的定时任务每分钟运行一次：发出排队的邮件；每 5 分钟给快到期的转账订单发付款提醒、取消超时未付款的订单。定时任务需要技术人员在服务器上设置好。">
+                    <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4">
+                        @foreach ($queueChecks as $check)
+                            <li class="flex gap-3 py-2.5">
+                                @if ($check['ok'])
+                                    <x-admin.icon name="check-circle" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                                @else
+                                    <x-admin.icon name="warn" class="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                                @endif
+                                <div class="min-w-0 flex-1">
+                                    <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-[13px]">
+                                        <span class="font-bold text-slate-800">{{ $check['label'] }}</span>
+                                        <span @class(['font-semibold', 'text-slate-700' => $check['ok'], 'text-amber-700' => ! $check['ok']])>{{ $check['value'] }}</span>
+                                    </p>
+                                    <p class="text-xs text-slate-500">{{ $check['detail'] }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-admin.settings-group>
+
                 @unless ($readonly)
-                    <x-admin.settings-group number="3" title="发送测试邮件" description="用上面的设置马上发一封邮件，检查能不能正常发信。">
+                    <x-admin.settings-group number="4" title="发送测试邮件" description="用上面的设置马上发一封邮件，检查能不能正常发信。">
                         @if (session('test_mail_error'))
                             <p role="alert" class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{{ session('test_mail_error') }}</p>
                         @endif
@@ -353,7 +374,7 @@
                     </x-admin.settings-group>
                 @endunless
 
-                <x-admin.settings-group :number="$readonly ? 3 : 4" title="安全检查" description="根据服务器的设置自动检查。没通过的项目需要技术人员在服务器配置文件（.env）里修改。">
+                <x-admin.settings-group :number="$readonly ? 4 : 5" title="安全检查" description="根据服务器的设置自动检查。没通过的项目需要技术人员在服务器配置文件（.env）里修改。">
                     <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4">
                         @foreach ($security as $check)
                             <li class="flex gap-3 py-2.5">

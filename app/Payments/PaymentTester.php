@@ -218,6 +218,7 @@ class PaymentTester
             'details' => [
                 ['银行信息', $rows === [] ? '未填写' : count($rows).' 行（'.collect($rows)->pluck('label')->implode('、').'）'],
                 ['付款期限', $options['days'].' 天，过期自动取消订单并释放库存'],
+                ['到期提醒', '截止前 '.$options['remind_hours'].' 小时给还没付款的顾客发提醒邮件'],
                 ['付款说明', $options['instructions'] ?: '未填写（可选）'],
             ],
         ];
