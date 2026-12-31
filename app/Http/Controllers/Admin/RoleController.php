@@ -95,6 +95,7 @@ class RoleController extends AdminController
             'selected' => $role->is_system ? $all : AdminPermission::normalize($role->permissions ?? []),
             'grantable' => $admin->isOwner() ? null : $this->grantable($all),
             'presets' => $presets,
+            'adminCount' => $role->exists ? $role->admins()->count() : 0,
         ]);
     }
 

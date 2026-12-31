@@ -80,6 +80,34 @@ class ResetTwoFactorTest extends TestCase
         $this->assertFalse($staff->fresh()->hasTwoFactorEnabled());
     }
 
+    public function test_a_read_only_viewer_with_the_permission_resets_from_the_edit_page(): void
+    {
+        $this->actingAs(Admin::factory()->withPermissions(['admins.view', 'admins.reset_2fa', 'orders.view', 'orders.ship', 'orders.complete'])->create(), 'admin');
+        $staff = $this->staffWithTwoFactor();
+        $editUrl = route('admin.admins.edit', $staff);
+        $resetForm = 'reset-2fa-form-'.$staff->id;
+
+        $html = $this->get($editUrl)->assertOk()->assertSee('只读')->assertSeeText('登录与安全')->assertDontSee('保存修改')->getContent();
+
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8"?>'.$html, LIBXML_NOERROR);
+        $xpath = new \DOMXPath($dom);
+        $mainForm = '//form[@action="'.route('admin.admins.update', $staff).'"]';
+
+        // 密码框和按钮在编辑页的侧栏里，没有被只读的 fieldset 禁用
+        $this->assertSame(1, $xpath->query($mainForm.'//button[@type="submit"][@form="'.$resetForm.'"]')->length);
+        $this->assertSame(1, $xpath->query($mainForm.'//input[@name="current_password"][@form="'.$resetForm.'"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@form="'.$resetForm.'"][ancestor::fieldset[@disabled]]')->length);
+        // 重置用的隐藏表单在主表单外面（表单不能嵌套）
+        $this->assertSame(1, $xpath->query('//form[@id="'.$resetForm.'"][@action="'.route('admin.admins.reset-two-factor', $staff).'"]')->length);
+        $this->assertSame(0, $xpath->query('//form[ancestor::form]')->length);
+
+        $this->from($editUrl)->post(route('admin.admins.reset-two-factor', $staff), ['current_password' => 'password'])
+            ->assertRedirect($editUrl)
+            ->assertSessionHas('success');
+        $this->assertFalse($staff->fresh()->hasTwoFactorEnabled());
+    }
+
     public function test_after_a_reset_the_admin_must_set_up_again_when_required(): void
     {
         config(['shop.admin_require_mfa' => true]);

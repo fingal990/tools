@@ -35,17 +35,12 @@ class AdminUiConventionsTest extends TestCase
         'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admins',
     ];
 
-    /** 还没改成 x-admin.edit-page 的页面。只能删不能加：页面改好后从这里删掉（已经符合规则还留在这里，测试会失败）。 */
-    private const EDIT_PAGES_NOT_MIGRATED = [
-        'customers', 'coupons', 'roles', 'admins',
-    ];
-
     /** 规则 D：带 label 时必须同时写 en 的输入组件。 */
     private const LABELLED_INPUTS = 'input|select|combobox|textarea|money|switch|media-picker|sort-input|field';
 
     private const EDIT_PAGE_FIX = '页面改用 <x-admin.edit-page …>：左边的字段放进 <x-admin.form-section> 卡片，保存、取消和删除按钮由 edit-page 输出'
         .'（不再用 x-admin.form-actions、x-admin.settings-panel、x-admin.settings-group）；带 label 的输入组件加上英文名，'
-        .'例如 label="网址名称" en="URL Slug"。改好的页面从 EDIT_PAGES_NOT_MIGRATED 里删掉。用法见 resources/views/components/admin/edit-page.blade.php 顶部的注释。';
+        .'例如 label="网址名称" en="URL Slug"。用法见 resources/views/components/admin/edit-page.blade.php 顶部的注释。';
 
     /**
      * @return iterable<string, array{string}>
@@ -78,13 +73,7 @@ class AdminUiConventionsTest extends TestCase
         foreach (self::EDIT_PAGES as $module) {
             $file = "resources/views/admin/{$module}/form.blade.php";
             $found = self::editPageProblems(file_get_contents("{$root}/{$file}"));
-            $allowlisted = in_array($module, self::EDIT_PAGES_NOT_MIGRATED, true);
-
-            if ($allowlisted && $found === []) {
-                $problems[] = "  {$file}：已经符合规则，把 '{$module}' 从 EDIT_PAGES_NOT_MIGRATED 里删掉";
-            } elseif (! $allowlisted) {
-                array_push($problems, ...array_map(fn (string $problem) => "  {$file}{$problem}", $found));
-            }
+            array_push($problems, ...array_map(fn (string $problem) => "  {$file}{$problem}", $found));
         }
 
         $this->assertSame([], $problems, sprintf("这些新建/编辑页违反了规则「edit-page」：\n%s\n怎么改：%s", implode("\n", $problems), self::EDIT_PAGE_FIX));

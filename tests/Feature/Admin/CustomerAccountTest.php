@@ -104,6 +104,29 @@ class CustomerAccountTest extends TestCase
         $this->get(route('account.profile.edit'))->assertOk()->assertDontSee('迪拜展会');
     }
 
+    public function test_the_create_page_reopens_in_the_password_mode_that_was_posted(): void
+    {
+        $this->asManager();
+
+        // 默认是邀请方式，密码框隐藏
+        $html = $this->get('/admin/customers/create')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<form method="POST" action="'.preg_quote(route('admin.customers.store'), '/').'"[^>]*autocomplete="off"[^>]*x-data="\{ mode: &#039;invite&#039; \}"/', $html);
+        $this->assertMatchesRegularExpression('/<div x-show="mode === \'password\'"\s+x-cloak/', $html);
+
+        // 密码方式保存失败：回到页面时还是密码方式，密码框直接显示
+        $this->from('/admin/customers/create')->post('/admin/customers', [...$this->profile(), 'password_mode' => 'password', 'password' => 'Expo2027pass', 'password_confirmation' => 'other'])
+            ->assertRedirect('/admin/customers/create');
+
+        $html = $this->get('/admin/customers/create')->assertOk()->assertSeeText('不一致')->getContent();
+        $this->assertStringContainsString('x-data="{ mode: &#039;password&#039; }"', $html);
+        $this->assertMatchesRegularExpression('/<input type="radio" name="password_mode" value="password"[^>]*checked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<div x-show="mode === \'password\'"\s+x-cloak/', $html);
+
+        $this->post('/admin/customers', [...$this->profile(), 'password_mode' => 'password', 'password' => 'Expo2027pass', 'password_confirmation' => 'Expo2027pass'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('Expo2027pass', User::query()->sole()->password));
+    }
+
     public function test_the_welcome_email_is_optional_and_never_contains_the_password(): void
     {
         $this->asManager();

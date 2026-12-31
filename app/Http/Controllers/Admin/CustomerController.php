@@ -122,7 +122,7 @@ class CustomerController extends AdminController
     {
         $this->authorize('update', $user);
 
-        return view('admin.customers.form', ['customer' => $user, 'countries' => config('countries')]);
+        return view('admin.customers.form', ['customer' => $user, 'countries' => config('countries'), 'orderCount' => $user->orders()->count()]);
     }
 
     public function update(CustomerRequest $request, User $user): RedirectResponse

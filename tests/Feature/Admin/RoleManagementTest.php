@@ -78,6 +78,29 @@ class RoleManagementTest extends TestCase
         $this->assertModelMissing($role);
     }
 
+    public function test_the_edit_page_counts_the_accounts_using_the_role(): void
+    {
+        $this->actingAsOwner();
+        $role = Role::factory()->permissions(['orders.view'])->create();
+        Admin::factory()->count(3)->create(['role_id' => $role->id, 'name' => 'Role Member']);
+        Admin::factory()->create(['name' => 'Someone Else']);
+        $adminsUrl = route('admin.admins.index', ['role' => $role->id]);
+
+        $this->get("/admin/roles/{$role->id}/edit")->assertOk()
+            ->assertSeeText('使用这个角色的账号')
+            ->assertSeeText('有 3 个员工账号使用这个角色。')
+            ->assertSee('href="'.$adminsUrl.'"', false);
+
+        // 链接打开的员工列表只有这个角色的账号
+        $this->get($adminsUrl)->assertOk()->assertSee('Role Member')->assertDontSee('Someone Else');
+
+        // 看不了员工列表的管理员只看到数量
+        $this->actingAs(Admin::factory()->withPermissions(['roles.view', 'roles.update'])->create(), 'admin');
+        $this->get("/admin/roles/{$role->id}/edit")->assertOk()
+            ->assertSeeText('有 3 个员工账号使用这个角色。')
+            ->assertDontSee($adminsUrl, false);
+    }
+
     public function test_roles_can_be_copied(): void
     {
         $this->actingAsOwner();
