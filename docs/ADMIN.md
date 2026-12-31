@@ -61,7 +61,7 @@
   - 管理员账号 `admins`：`reset_2fa` 重置别人的两步验证
   - 博客文章 `blog_posts`、博客分类 `blog_categories`：只有增删改查
   - 询盘管理 `contact_messages`：查看（含下载附件）、编辑（改状态、指派负责人、写跟进记录）、删除、`export` 导出 CSV；询盘只由前台表单创建，没有新增
-  - 报价单 `quotes`：查看、编辑（状态、内部备注）、删除、`export` 导出 CSV；报价单只由前台报价器生成，没有新增
+  - 报价单 `quotes`：查看、编辑（改状态、指派负责人、写跟进备注）、删除、`export` 导出 CSV；报价单只由前台报价器生成，没有新增
   - 首页轮播图 `banners`、工程案例 `project_cases`：只有增删改查
 - 有任何一项权限时自动带上同一模块的「查看」（`AdminPermission::normalize()`，保存角色时调用）。
 - 角色存在 `admin_roles`，`permissions` 是 JSON 数组。`is_system` 的超级管理员角色固定拥有全部权限，策略禁止修改和删除。`RolePreset` 只用来写入预设角色和在测试里取角色。
@@ -105,9 +105,9 @@
 - 预设页面在 `App\Support\PagePresets`（网址别名、中英文标题、分栏、模板），内容是 `database/seeders/pages/{slug}.html` 和 `{slug}.zh.html`。`PageSeeder` 创建已发布的页面；后台「一键生成」（`admin.pages.presets`，需要 `pages.create`）创建草稿。两者都只补缺少的，不覆盖已有页面。
 - 联系表单：`POST /contact`（`contact.store`，每 IP 10 分钟 5 次）。`ContactRequest::looksAutomated()` 判断机器人：陷阱字段 `website` 有值，或加密时间戳 `_t` 无效、打开不到 3 秒就提交。机器人看到同样的成功提示，但不保存、不存附件、不发信。留言存 `contact_messages`，邮件 `ContactMessageReceived` 排队发到每个线索通知邮箱（`Notifications::leadRecipients()`，见下面「店铺设置标签」），回复地址是顾客邮箱；同时给顾客发英文确认邮件 `InquiryConfirmation`（提交内容摘要和店铺联系方式，回复地址是店铺联系邮箱，没填时是第一个订单通知邮箱），同一邮箱 24 小时内最多 `ContactController::CONFIRMATIONS_PER_DAY`（3）封，用 `RateLimiter` 按邮箱计数。
 - 后台询盘管理：`Admin\ContactMessageController`（网址和路由名仍是 `contact-messages`）。`contact_messages.status` 是 `App\Enums\InquiryStatus`（new 新询盘 / following 跟进中 / quoted 已报价 / won 成交 / invalid 无效），菜单角标是新询盘数量（`awaitingReply()`）；`assigned_admin_id` 负责人，`last_activity_at` 最后跟进时间。升级迁移 `2027_01_14_000000` 把未处理改为新询盘、已处理改为跟进中，并删除 `handled_at`（回滚时按状态恢复）。
-- 跟进：`App\Services\Sales\FollowUp::apply()` 改状态、负责人、写备注，每个变化在 `inquiry_notes` 记一条（type = status / assign / note / auto_assign，详情页时间线），指派给别人时排队发 `InquiryAssigned` 给负责人（指派给自己不发）。操作人可以为空：系统分配写 `auto_assign`（时间线显示「系统自动分配给 A」，操作人显示「系统」），同样发邮件（标题「新询盘自动分配给你：…」），但不更新 `last_activity_at`。可指派的人：启用的、有 `contact_messages.view` 的管理员（`FollowUp::assignees()`）。
-- 自动分配：`App\Services\Sales\LeadAssigner::assign(ContactMessage|Quote)` 在 `ContactController::store` 的事务里调用（机器人提交在这之前就返回，不分配也不占次序）。候选人 = 启用 + `admins.receives_leads`（接收新线索）+ 没有 `leads_paused`（暂停接单）+ 有 `contact_messages.update`（报价单是 `quotes.update`）；加锁后选 `last_lead_assigned_at` 最早的（从没分到过的最先，再按 id），把这个时间更新成现在（存到微秒，同一秒进来的几条也会轮下去），再用 `FollowUp` 写分配记录。没有候选人时询盘留在未分配。报价单还没有接上自动分配，`FollowUp` 目前只处理询盘。
-- 列表：负责人标签「我的 / 全部 / 未分配」（`?assignee=mine|all|none`，也接受管理员 id，在「全部」下面的负责人下拉框里选）和状态标签排在一行。没带参数时，打开了「接收新线索」的人默认「我的」，其他人「全部」。状态标签的数量只算当前负责人范围，负责人标签的数量只算当前状态；搜索、来源、商品筛选和导出都在当前范围里。可按商品（`?product=ID`，商品编辑页侧栏「询盘」卡片链接到这里）筛选。批量改状态 `POST contact-messages/bulk-status`；批量指派 `POST contact-messages/bulk-assign`（`assignee` = 管理员 id 或 none，逐条走 `FollowUp`，写指派记录、发邮件）。
+- 跟进：`App\Services\Sales\FollowUp::apply(ContactMessage|Quote, …)` 询盘和报价单共用，改状态、负责人、写备注，每个变化记一条跟进记录（询盘 `inquiry_notes`，报价单 `quote_notes`，模型都继承 `FollowUpNote`；type = status / assign / note / auto_assign，详情页时间线 `x-admin.follow-up-timeline`），指派给别人时排队发 `InquiryAssigned` / `QuoteAssigned` 给负责人（指派给自己不发）。操作人可以为空：系统分配写 `auto_assign`（时间线显示「系统自动分配给 A」，操作人显示「系统」），同样发邮件（标题「新询盘自动分配给你：…」/「新报价单自动分配给你：…」），但不更新 `last_activity_at`。可指派的人：启用的、能查看这类线索的管理员（`FollowUp::assignees(ContactMessage::class)` 要 `contact_messages.view`，报价单要 `quotes.view`）。
+- 自动分配：`App\Services\Sales\LeadAssigner::assign(ContactMessage|Quote)` 在 `ContactController::store` 的事务里调用（机器人提交在这之前就返回，不分配也不占次序）。候选人 = 启用 + `admins.receives_leads`（接收新线索）+ 没有 `leads_paused`（暂停接单）+ 有 `contact_messages.update`（报价单是 `quotes.update`）；加锁后选 `last_lead_assigned_at` 最早的（从没分到过的最先，再按 id），把这个时间更新成现在（存到微秒，同一秒进来的几条也会轮下去），再用 `FollowUp` 写分配记录。没有候选人时询盘留在未分配。报价单在顾客第一次提交询盘时分配，见下面「在线报价」。
+- 列表：负责人标签「我的 / 全部 / 未分配」（询盘和报价单列表共用 `Admin\Concerns\ListsLeadsByAssignee`；`?assignee=mine|all|none`，也接受管理员 id，在「全部」下面的负责人下拉框里选）和状态标签排在一行。没带参数时，打开了「接收新线索」的人默认「我的」，其他人「全部」。状态标签的数量只算当前负责人范围，负责人标签的数量只算当前状态；搜索、来源、商品筛选和导出都在当前范围里。可按商品（`?product=ID`，商品编辑页侧栏「询盘」卡片链接到这里）筛选。批量改状态 `POST contact-messages/bulk-status`；批量指派 `POST contact-messages/bulk-assign`（`assignee` = 管理员 id 或 none，逐条走 `FollowUp`，写指派记录、发邮件）。
 - 留言里的订单号只有在订单邮箱和留言邮箱一致、并且当前管理员能查看订单时才链接到订单页。
 
 ## 博客
@@ -168,7 +168,10 @@
 - 计算：`App\Services\Quote\QuoteCalculator` 返回 `ScreenQuote`（summary + items + total，单位毫米和分）。列数 = round(屏宽 / 箱宽)，店铺设置 `quote_rounding = up` 时向上取整，最少 1、最多 `MAX_SIDE_CABINETS`。分辨率 = 列数 × round(箱宽 / 点间距)。关联配件下架时该行改为「Price on request」。
 - 前台：`/quote` 计算器（Alpine `quoteCalculator` 调 `POST /quote/calculate`，返回服务端渲染的结果表 `storefront/quote/partials/result.blade.php`），「Generate quotation」`POST /quote` 保存 `quotes`（summary/items 是快照，含参数表和图片路径），跳转到 `/quotes/{token}`。报价单页可下载 PDF、整单加入购物车（按当天价格）、提交询盘（`QuoteInquiryRequest`，防垃圾规则同联系表单，邮件 `QuoteInquiryReceived` 发到每个线索通知邮箱）。会员中心 Quotations 列出自己的报价单。
 - PDF：`App\Services\Quote\QuotePdf`（barryvdh/laravel-dompdf，DejaVu Serif Condensed，不加载远程资源），视图 `pdf/quote.blade.php`。页码和 45° 水印在 `page_script` 里画。Logo、标语、价格条款、付款条款、交期、质保、银行信息（每行「名称: 内容」）来自店铺设置「在线报价单」。
-- 后台：`Admin\QuoteController`（列表按状态分标签、搜索、详情、改状态和备注、PDF、CSV 导出、删除），菜单角标是「新询盘」数量。
+- 后台：`Admin\QuoteController`（列表、搜索、详情、跟进、PDF、CSV 导出、删除），菜单角标是「新询盘」数量。
+- 跟进：`quotes.assigned_admin_id` 负责人、`last_activity_at` 最后跟进时间、`first_responded_at` 首次回复时间（目前还没有功能写入，留给以后的「回复客户」），跟进记录在 `quote_notes`（删除报价单时一起删除，批量删除靠外键级联）。详情页右侧「状态和负责人」（状态只能选 `QuoteStatus::adminChoices()`，没有「已生成」；还没提交询盘的报价单状态留空表示不改）和「跟进记录」（只能追加备注，样式同询盘）都走 `FollowUp`。`quotes.admin_note`（旧的内部备注）由迁移 `2027_01_17_000000` 复制成一条跟进记录（`meta.legacy`，时间线操作人显示「旧内部备注」，时间是报价单当时的更新时间），列保留但不再写入；有旧备注或状态是已联系 / 已成交 / 已关闭的报价单，迁移时最后跟进时间取当时的更新时间。
+- 自动分配：`Storefront\QuoteController::inquiry` 在顾客第一次提交（`submitted_at` 为空）、报价单还没有负责人时，在同一个事务里改状态并调用 `LeadAssigner::assign($quote)`（候选人要有 `quotes.update`）；再次提交不重新分配，也不占次序；机器人提交不保存也不分配。
+- 列表：负责人标签「我的 / 全部 / 未分配」、负责人列和「批量指派」（`POST quotes/bulk-assign`），规则同询盘列表。导出跟着当前范围，多了负责人、跟进次数（备注条数）、最后跟进时间，「最新备注」是最近一条跟进备注。
 
 ## 询盘、客服、轮播图、工程案例、SEO
 

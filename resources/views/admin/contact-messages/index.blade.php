@@ -82,16 +82,7 @@
                                     <button type="submit" formaction="{{ route('admin.contact-messages.bulk-status') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm">改状态</button>
                                 </span>
                                 <span class="hidden h-5 w-px bg-sky-200 sm:block" aria-hidden="true"></span>
-                                <span class="flex items-center gap-2">
-                                    <select name="assignee" class="adm-input w-auto py-1.5 text-xs" aria-label="批量指派给">
-                                        <option value="">选择负责人…</option>
-                                        @foreach ($assignees as $assignee)
-                                            <option value="{{ $assignee->id }}">{{ $assignee->name }}</option>
-                                        @endforeach
-                                        <option value="none">取消负责人</option>
-                                    </select>
-                                    <button type="submit" formaction="{{ route('admin.contact-messages.bulk-assign') }}" data-skip-confirm class="adm-btn adm-btn-secondary adm-btn-sm">批量指派</button>
-                                </span>
+                                <x-admin.bulk-assign :assignees="$assignees" :action="route('admin.contact-messages.bulk-assign')" />
                             @endif
                         </x-admin.bulk-bar>
                     @endif

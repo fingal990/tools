@@ -29,7 +29,7 @@
             </form>
         </x-admin.settings-panel>
 
-        <x-admin.settings-panel title="接收新线索" description="前台提交的新询盘，在打开了「接收新线索」的同事之间轮流分配。">
+        <x-admin.settings-panel title="接收新线索" description="前台的新询盘和顾客第一次提交的报价单，在打开了「接收新线索」的同事之间轮流分配。">
             <x-slot:actions>
                 @if (! $admin->receives_leads)
                     <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500 ring-1 ring-slate-200">没有接收</span>
@@ -46,7 +46,7 @@
                     @csrf
                     @method('PUT')
                     <x-admin.switch name="leads_paused" label="暂停接单（请假）" en="Pause leads" :checked="(bool) $admin->leads_paused"
-                                    hint="打开后暂时不会分到新询盘，已经分给你的不变。回来上班后记得关掉。" />
+                                    hint="打开后暂时不会分到新询盘和报价单，已经分给你的不变。回来上班后记得关掉。" />
                     <div class="flex justify-end border-t border-slate-100 pt-5">
                         <button type="submit" class="adm-btn adm-btn-primary">保存</button>
                     </div>
@@ -54,7 +54,7 @@
             @else
                 {{-- 两句话之间不能有换行，否则「。」后面多一个空格 --}}
                 <p class="text-sm text-slate-600">
-                    你的账号没有打开「接收新线索」，不会自动分到新询盘。@can('update', $admin)需要接单时，到 <a href="{{ route('admin.admins.edit', $admin) }}" class="font-semibold text-sky-700 hover:underline">管理员账号 → 编辑自己的账号</a> 里打开「接收新线索」。@else需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。@endcan
+                    你的账号没有打开「接收新线索」，不会自动分到新询盘和报价单。@can('update', $admin)需要接单时，到 <a href="{{ route('admin.admins.edit', $admin) }}" class="font-semibold text-sky-700 hover:underline">管理员账号 → 编辑自己的账号</a> 里打开「接收新线索」。@else需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。@endcan
                 </p>
             @endif
         </x-admin.settings-panel>

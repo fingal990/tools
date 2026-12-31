@@ -156,7 +156,7 @@ enum AdminPermission: string
             'update' => match ($this) {
                 self::MediaUpdate => '编辑（重命名、移动、文件夹）',
                 self::ContactMessagesUpdate => '编辑（状态、跟进、指派）',
-                self::QuotesUpdate => '编辑（状态、备注）',
+                self::QuotesUpdate => '编辑（状态、跟进、指派）',
                 self::CustomersUpdate => '编辑（资料、停用）',
                 self::PaymentsUpdate => '编辑（开关、密钥、测试）',
                 default => '编辑',

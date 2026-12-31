@@ -1,11 +1,8 @@
 @use('App\Enums\InquiryStatus')
-@use('App\Models\InquiryNote')
-@use('App\Services\Sales\FollowUp')
 @php
     $canUpdate = auth('admin')->user()->can('update', $contactMessage);
     $subject = 'Re: '.config('app.name').($contactMessage->product ? ' - '.$contactMessage->product->name : '').($contactMessage->order_number ? ' #'.$contactMessage->order_number : '');
     $mailto = 'mailto:'.$contactMessage->email.'?subject='.rawurlencode($subject);
-    $noteIcons = [InquiryNote::TYPE_NOTE => 'chat', InquiryNote::TYPE_STATUS => 'refresh', InquiryNote::TYPE_ASSIGN => 'user', InquiryNote::TYPE_AUTO_ASSIGN => 'bolt'];
 @endphp
 <x-layouts.admin title="询盘管理">
     <div class="w-full space-y-6">
@@ -69,24 +66,7 @@
                         </form>
                     @endif
 
-                    @if ($contactMessage->notes->isEmpty())
-                        <p class="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-[13px] text-slate-400">还没有跟进记录。</p>
-                    @else
-                        <ol class="relative space-y-4 border-l border-slate-200 pl-6">
-                            @foreach ($contactMessage->notes as $note)
-                                <li class="relative">
-                                    <span class="absolute top-0.5 -left-[2.05rem] flex h-6 w-6 items-center justify-center rounded-full bg-white ring-1 ring-slate-200">
-                                        <x-admin.icon :name="$noteIcons[$note->type] ?? 'chat'" class="h-3.5 w-3.5 text-slate-500" />
-                                    </span>
-                                    <p class="text-[11px] text-slate-400">
-                                        <span class="font-bold text-slate-600">{{ FollowUp::actor($note) }}</span>
-                                        · <span title="{{ $note->created_at?->format('Y-m-d H:i:s') }}">{{ $note->created_at?->format('Y-m-d H:i') }}</span>
-                                    </p>
-                                    <p @class(['mt-1 text-[13px] whitespace-pre-line', 'text-slate-800' => $note->type === InquiryNote::TYPE_NOTE, 'font-semibold text-slate-600' => $note->type !== InquiryNote::TYPE_NOTE])>{{ FollowUp::describe($note) }}</p>
-                                </li>
-                            @endforeach
-                        </ol>
-                    @endif
+                    <x-admin.follow-up-timeline :notes="$contactMessage->notes" />
                 </x-admin.card>
             </div>
 

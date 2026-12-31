@@ -267,11 +267,11 @@ class LeadAssignmentTest extends TestCase
         $manager = Admin::factory()->role(RolePreset::Manager)->create();
         $this->actingAs($manager, 'admin');
         $this->get('/admin/profile')->assertOk()->assertSee('没有打开「接收新线索」')->assertDontSee('name="leads_paused"', false)
-            ->assertSee('不会自动分到新询盘。需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。')->assertDontSee(route('admin.admins.edit', $manager), false);
+            ->assertSee('不会自动分到新询盘和报价单。需要接单时，请能管理员工账号的同事在「管理员账号」里为你打开。')->assertDontSee(route('admin.admins.edit', $manager), false);
         // 能管理账号的人（例如店主）直接去改自己的账号
         $owner = Admin::factory()->create();
         $this->actingAs($owner, 'admin');
         $this->get('/admin/profile')->assertOk()->assertSee('没有打开「接收新线索」')
-            ->assertSee('不会自动分到新询盘。需要接单时，到 <a href="'.route('admin.admins.edit', $owner).'"', false)->assertDontSee('请能管理员工账号的同事');
+            ->assertSee('不会自动分到新询盘和报价单。需要接单时，到 <a href="'.route('admin.admins.edit', $owner).'"', false)->assertDontSee('请能管理员工账号的同事');
     }
 }

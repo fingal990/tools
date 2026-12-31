@@ -85,6 +85,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
 
         Route::get('/quotes/export', [QuoteController::class, 'export'])->middleware('throttle:10,1')->name('quotes.export');
         Route::post('/quotes/bulk-destroy', [QuoteController::class, 'bulkDestroy'])->name('quotes.bulk-destroy');
+        Route::post('/quotes/bulk-assign', [QuoteController::class, 'bulkAssign'])->name('quotes.bulk-assign');
         Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->whereNumber('quote')->middleware('throttle:30,1')->name('quotes.pdf');
         Route::resource('quotes', QuoteController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('quote');
 

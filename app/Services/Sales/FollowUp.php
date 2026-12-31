@@ -4,86 +4,94 @@ namespace App\Services\Sales;
 
 use App\Enums\AdminPermission;
 use App\Enums\InquiryStatus;
+use App\Enums\QuoteStatus;
 use App\Mail\InquiryAssigned;
+use App\Mail\QuoteAssigned;
 use App\Models\Admin;
 use App\Models\ContactMessage;
-use App\Models\InquiryNote;
+use App\Models\FollowUpNote;
+use App\Models\Quote;
+use App\Models\QuoteNote;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * 跟进线索：改状态、指派负责人、写备注。每个变化记一条跟进记录，更新「最后跟进」时间；
- * 指派给别人时发邮件提醒负责人（指派给自己不发）。
+ * 跟进线索（询盘和报价单）：改状态、指派负责人、写备注。每个变化记一条跟进记录，更新「最后跟进」时间；
+ * 指派给别人时发邮件提醒负责人（询盘 InquiryAssigned，报价单 QuoteAssigned；指派给自己不发）。
  * 没有操作人（$by = null）是系统操作：新线索轮流分配（LeadAssigner）记成 auto_assign，
  * 照样发邮件提醒负责人，但不算跟进，不更新「最后跟进」时间。
  */
 final class FollowUp
 {
     /**
-     * 可以指派的管理员：启用的、能查看询盘的。
+     * 可以指派的管理员：启用的、能查看这类线索的（询盘 contact_messages.view，报价单 quotes.view）。
      *
+     * @param  class-string<ContactMessage|Quote>  $lead
      * @return Collection<int, Admin>
      */
-    public static function assignees(): Collection
+    public static function assignees(string $lead): Collection
     {
+        $permission = $lead === Quote::class ? AdminPermission::QuotesView : AdminPermission::ContactMessagesView;
+
         return Admin::query()->where('is_active', true)->with('role')->orderBy('name')->get()
-            ->filter(fn (Admin $admin) => $admin->hasPermission(AdminPermission::ContactMessagesView))
+            ->filter(fn (Admin $admin) => $admin->hasPermission($permission))
             ->values();
     }
 
     /**
+     * @param  InquiryStatus|QuoteStatus|null  $status  询盘用 InquiryStatus，报价单用 QuoteStatus
      * @param  int|null|false  $assigneeId  false = 不改负责人
      * @return list<string> 改了什么（给提示用）
      */
-    public function apply(ContactMessage $inquiry, ?Admin $by, ?InquiryStatus $status, int|null|false $assigneeId, ?string $note): array
+    public function apply(ContactMessage|Quote $lead, ?Admin $by, InquiryStatus|QuoteStatus|null $status, int|null|false $assigneeId, ?string $note): array
     {
         $changes = [];
         $notify = null;
 
-        DB::transaction(function () use ($inquiry, $by, $status, $assigneeId, $note, &$changes, &$notify): void {
-            if ($status !== null && $status !== $inquiry->status) {
-                $inquiry->notes()->create([
+        DB::transaction(function () use ($lead, $by, $status, $assigneeId, $note, &$changes, &$notify): void {
+            if ($status !== null && $status !== $lead->status) {
+                $lead->notes()->create([
                     'admin_id' => $by?->id,
-                    'type' => InquiryNote::TYPE_STATUS,
-                    'meta' => ['from' => $inquiry->status->value, 'to' => $status->value],
+                    'type' => FollowUpNote::TYPE_STATUS,
+                    'meta' => ['from' => $lead->status->value, 'to' => $status->value],
                 ]);
                 $changes[] = "状态改为「{$status->label()}」";
-                $inquiry->status = $status;
+                $lead->status = $status;
             }
 
-            if ($assigneeId !== false && $assigneeId !== $inquiry->assigned_admin_id) {
+            if ($assigneeId !== false && $assigneeId !== $lead->assigned_admin_id) {
                 $assignee = $assigneeId ? Admin::query()->find($assigneeId) : null;
                 $automatic = $by === null && $assignee !== null;
-                $inquiry->notes()->create([
+                $lead->notes()->create([
                     'admin_id' => $by?->id,
-                    'type' => $automatic ? InquiryNote::TYPE_AUTO_ASSIGN : InquiryNote::TYPE_ASSIGN,
-                    'meta' => ['from' => $inquiry->assigned_admin_id, 'to' => $assignee?->id, 'name' => $assignee?->name],
+                    'type' => $automatic ? FollowUpNote::TYPE_AUTO_ASSIGN : FollowUpNote::TYPE_ASSIGN,
+                    'meta' => ['from' => $lead->assigned_admin_id, 'to' => $assignee?->id, 'name' => $assignee?->name],
                 ]);
                 $changes[] = match (true) {
                     $assignee === null => '取消了负责人',
                     $automatic => "系统自动分配给 {$assignee->name}",
                     default => "指派给 {$assignee->name}",
                 };
-                $inquiry->assigned_admin_id = $assignee?->id;
+                $lead->assigned_admin_id = $assignee?->id;
                 $notify = $assignee && $assignee->id !== $by?->id ? $assignee : null;
             }
 
             if (filled($note)) {
-                $inquiry->notes()->create(['admin_id' => $by?->id, 'type' => InquiryNote::TYPE_NOTE, 'body' => trim((string) $note)]);
+                $lead->notes()->create(['admin_id' => $by?->id, 'type' => FollowUpNote::TYPE_NOTE, 'body' => trim((string) $note)]);
                 $changes[] = '添加了跟进备注';
             }
 
             if ($changes !== []) {
                 if ($by !== null) {
-                    $inquiry->last_activity_at = now();
+                    $lead->last_activity_at = now();
                 }
-                $inquiry->save();
+                $lead->save();
             }
         });
 
         if ($notify) {
-            Mail::to($notify)->queue(new InquiryAssigned($inquiry, $by));
+            Mail::to($notify)->queue($lead instanceof Quote ? new QuoteAssigned($lead, $by) : new InquiryAssigned($lead, $by));
         }
 
         return $changes;
@@ -92,24 +100,30 @@ final class FollowUp
     /**
      * 跟进记录的一行说明。
      */
-    public static function describe(InquiryNote $note): string
+    public static function describe(FollowUpNote $note): string
     {
         $meta = $note->meta ?? [];
         $assigneeName = $meta['name'] ?? '#'.($meta['to'] ?? '');
+        $statuses = $note instanceof QuoteNote ? QuoteStatus::class : InquiryStatus::class;
+        $statusLabel = fn (string $key): string => $statuses::tryFrom((string) ($meta[$key] ?? ''))?->label() ?? '—';
 
         return match ($note->type) {
-            InquiryNote::TYPE_STATUS => '状态：'.(InquiryStatus::tryFrom((string) ($meta['from'] ?? ''))?->label() ?? '—').' → '.(InquiryStatus::tryFrom((string) ($meta['to'] ?? ''))?->label() ?? '—'),
-            InquiryNote::TYPE_ASSIGN => filled($meta['to'] ?? null) ? '指派给 '.$assigneeName : '取消了负责人',
-            InquiryNote::TYPE_AUTO_ASSIGN => '系统自动分配给 '.$assigneeName,
+            FollowUpNote::TYPE_STATUS => '状态：'.$statusLabel('from').' → '.$statusLabel('to'),
+            FollowUpNote::TYPE_ASSIGN => filled($meta['to'] ?? null) ? '指派给 '.$assigneeName : '取消了负责人',
+            FollowUpNote::TYPE_AUTO_ASSIGN => '系统自动分配给 '.$assigneeName,
             default => (string) $note->body,
         };
     }
 
     /**
-     * 时间线上显示的操作人：管理员姓名；系统分配显示「系统」。
+     * 时间线上显示的操作人：管理员姓名；系统分配显示「系统」，升级前的内部备注显示「旧内部备注」。
      */
-    public static function actor(InquiryNote $note): string
+    public static function actor(FollowUpNote $note): string
     {
-        return $note->admin?->name ?? ($note->type === InquiryNote::TYPE_AUTO_ASSIGN ? '系统' : '已删除的管理员');
+        return $note->admin?->name ?? match (true) {
+            $note->type === FollowUpNote::TYPE_AUTO_ASSIGN => '系统',
+            $note instanceof QuoteNote && $note->isLegacy() => '旧内部备注',
+            default => '已删除的管理员',
+        };
     }
 }

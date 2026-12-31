@@ -1,18 +1,21 @@
+@use('App\Enums\QuoteStatus')
 @php
     $s = $screen->summary;
     $mailto = $quote->email ? 'mailto:'.$quote->email.'?subject='.rawurlencode('Re: '.config('app.name').' quotation '.$quote->number) : null;
     $whatsapp = $quote->phone ? preg_replace('/\D+/', '', $quote->phone) : null;
     $canUpdate = auth('admin')->user()->can('update', $quote);
+    // 「已生成」只由前台产生，后台不能选；还没提交询盘的报价单留空表示不改状态
+    $statusOptions = collect(QuoteStatus::adminChoices())->mapWithKeys(fn (QuoteStatus $status) => [$status->value => $status->label()])->all();
 @endphp
 <x-layouts.admin title="报价单">
     <div class="w-full space-y-6">
         <x-admin.page-header :title="'报价单 '.$quote->number" :back="route('admin.quotes.index')"
                              :description="$quote->isSubmitted()
-                                 ? '顾客已提交询盘。先用邮件回复顾客'.($canUpdate ? '，跟进后在「跟进」里改状态。' : '。')
+                                 ? '顾客已提交询盘。先用邮件回复顾客'.($canUpdate ? '，跟进后在「状态和负责人」里改状态，跟进情况记在「跟进记录」里。' : '。')
                                  : '顾客只生成了报价单，还没有提交询盘，所以没有联系方式。'">
             <x-slot:actions>
                 @can('delete', $quote)
-                    <x-admin.delete-button :action="route('admin.quotes.destroy', $quote)" title="删除报价单" message="删除后顾客的报价链接也会失效。" label="删除" />
+                    <x-admin.delete-button :action="route('admin.quotes.destroy', $quote)" title="删除报价单" message="删除后顾客的报价链接也会失效，跟进记录会一起删除。" label="删除" />
                 @endcan
                 <a href="{{ route('admin.quotes.pdf', $quote) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="doc" class="h-4 w-4" /> PDF</a>
                 <a href="{{ route('quotes.show', $quote) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="external" class="h-4 w-4" /> 顾客页面</a>
@@ -74,19 +77,41 @@
                     <p class="mt-4 border-t border-slate-100 pt-3 text-[11px] text-slate-400">生成于 {{ $quote->created_at?->format('Y-m-d H:i') }} · IP {{ $quote->ip ?: '—' }}</p>
                 </x-admin.card>
 
-                <x-admin.card title="跟进">
-                    <form method="POST" action="{{ route('admin.quotes.update', $quote) }}" class="space-y-4">
-                        @csrf
-                        @method('PATCH')
-                        <fieldset @disabled(! $canUpdate) class="space-y-4">
-                            <x-admin.select name="status" label="状态" :value="$quote->status->value" required
-                                            :options="collect(App\Enums\QuoteStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()" />
-                            <x-admin.textarea name="admin_note" label="内部备注" :value="$quote->admin_note" rows="4" maxlength="5000" hint="只在后台显示，顾客看不到。" />
-                            @if ($canUpdate)
-                                <button type="submit" class="adm-btn adm-btn-secondary w-full">保存</button>
-                            @endif
-                        </fieldset>
-                    </form>
+                <x-admin.card title="状态和负责人">
+                    @if ($canUpdate)
+                        <form method="POST" action="{{ route('admin.quotes.update', $quote) }}" class="space-y-4">
+                            @csrf
+                            @method('PATCH')
+                            <x-admin.select name="status" label="状态" :options="$statusOptions" :value="$quote->status->value"
+                                            :placeholder="$quote->status === QuoteStatus::Generated ? '顾客还没提交询盘' : null" />
+                            <x-admin.select name="assigned_admin_id" label="负责人" :options="$assignees->pluck('name', 'id')->all()" :value="$quote->assigned_admin_id" placeholder="未分配"
+                                            hint="指派给别人时，会发邮件提醒负责人。顾客第一次提交询盘时，会自动轮流分配给打开了「接收新线索」的同事。" />
+                            <button type="submit" class="adm-btn adm-btn-secondary w-full">保存</button>
+                        </form>
+                    @else
+                        <dl class="space-y-3 text-[13px]">
+                            <div><dt class="text-[11px] font-bold text-slate-400">状态</dt><dd class="mt-0.5 font-semibold text-slate-800">{{ $quote->status->label() }}</dd></div>
+                            <div><dt class="text-[11px] font-bold text-slate-400">负责人</dt><dd class="mt-0.5 font-semibold text-slate-800">{{ $quote->assignee?->name ?? '未分配' }}</dd></div>
+                        </dl>
+                    @endif
+                    @if ($quote->last_activity_at)
+                        <p class="mt-4 text-[11px] text-slate-400">最后跟进：{{ $quote->last_activity_at->format('Y-m-d H:i') }}</p>
+                    @endif
+                </x-admin.card>
+
+                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。改状态和指派负责人会自动记下来。">
+                    @if ($canUpdate)
+                        <form method="POST" action="{{ route('admin.quotes.update', $quote) }}" class="mb-6">
+                            @csrf
+                            @method('PATCH')
+                            <x-admin.textarea name="note" label="添加备注" rows="3" maxlength="5000" placeholder="例如：已发报价单，客户下周确认尺寸。" hint="添加后不能修改，最新的显示在最上面。" />
+                            <div class="mt-3 flex justify-end">
+                                <button type="submit" class="adm-btn adm-btn-secondary adm-btn-sm"><x-admin.icon name="plus" class="h-3.5 w-3.5" /> 添加备注</button>
+                            </div>
+                        </form>
+                    @endif
+
+                    <x-admin.follow-up-timeline :notes="$quote->notes" />
                 </x-admin.card>
             </div>
         </div>
