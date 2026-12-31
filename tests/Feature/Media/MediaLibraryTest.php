@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Media;
 
+use App\Models\Banner;
+use App\Models\BlogPost;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProjectCase;
+use App\Models\Quote;
+use App\Models\Setting;
 use App\Services\Media\MediaLibrary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -120,6 +125,115 @@ class MediaLibraryTest extends TestCase
         $this->assertModelMissing($unused);
         Storage::disk('public')->assertMissing($unused->path);
         Storage::disk('public')->assertExists($used['brand']->path);
+    }
+
+    public function test_banner_images_in_use_are_kept(): void
+    {
+        $desktop = $this->library->store(UploadedFile::fake()->image('desktop.jpg'));
+        $mobile = $this->library->store(UploadedFile::fake()->image('mobile.jpg'));
+        Banner::factory()->create(['title' => 'Summer Sale', 'image' => $desktop->path]);
+        Banner::factory()->create(['title' => 'Rental Week', 'mobile_image' => $mobile->path]);
+
+        $this->assertSame(['首页轮播图：Summer Sale'], $this->library->usages($desktop->path));
+        $this->assertSame(['首页轮播图：Rental Week'], $this->library->usages($mobile->path));
+        $this->assertKeptAndListed([$desktop, $mobile]);
+    }
+
+    public function test_blog_cover_and_content_images_in_use_are_kept(): void
+    {
+        $cover = $this->library->store(UploadedFile::fake()->image('cover.jpg'));
+        $inline = $this->library->store(UploadedFile::fake()->image('inline.jpg'));
+        $inlineZh = $this->library->store(UploadedFile::fake()->image('inline-zh.jpg'));
+        BlogPost::factory()->create(['title' => 'Choosing a Pitch', 'cover_image' => $cover->path]);
+        // The rich editor saves full URLs
+        BlogPost::factory()->create(['title' => 'Rental Tips', 'content' => '<p><img src="https://shop.example/storage/'.$inline->path.'"></p>']);
+        BlogPost::factory()->create(['title' => 'GOB vs COB', 'content_zh' => '<img src="/storage/'.$inlineZh->path.'" alt="">']);
+
+        $this->assertSame(['博客封面：Choosing a Pitch'], $this->library->usages($cover->path));
+        $this->assertSame(['博客正文：Rental Tips'], $this->library->usages($inline->path));
+        $this->assertSame(['博客正文：GOB vs COB'], $this->library->usages($inlineZh->path));
+        $this->assertKeptAndListed([$cover, $inline, $inlineZh]);
+    }
+
+    public function test_project_case_cover_gallery_and_content_images_in_use_are_kept(): void
+    {
+        $cover = $this->library->store(UploadedFile::fake()->image('cover.jpg'));
+        $gallery = $this->library->store(UploadedFile::fake()->image('gallery.jpg'));
+        $inline = $this->library->store(UploadedFile::fake()->image('inline.jpg'));
+        ProjectCase::factory()->create(['title' => 'Dubai Mall', 'cover' => $cover->path, 'images' => ['media/other.jpg', $gallery->path]]);
+        ProjectCase::factory()->create(['title' => 'Berlin Stage', 'content_zh' => '<img src="https://shop.example/storage/'.$inline->path.'">']);
+
+        $this->assertSame(['工程案例封面：Dubai Mall'], $this->library->usages($cover->path));
+        $this->assertSame(['工程案例图集：Dubai Mall'], $this->library->usages($gallery->path));
+        $this->assertSame(['工程案例正文：Berlin Stage'], $this->library->usages($inline->path));
+        $this->assertKeptAndListed([$cover, $gallery, $inline]);
+    }
+
+    public function test_store_setting_images_in_use_are_kept_with_the_field_name(): void
+    {
+        $logo = $this->library->store(UploadedFile::fake()->image('logo.png'));
+        $hero = $this->library->store(UploadedFile::fake()->image('hero.jpg'));
+        Setting::query()->create(['key' => 'site_logo', 'value' => $logo->path]);
+        Setting::query()->create(['key' => 'quote_logo', 'value' => $logo->path]);
+        Setting::query()->create(['key' => 'home_hero_image', 'value' => $hero->path]);
+        // Other settings that happen to contain the path are not images
+        Setting::query()->create(['key' => 'footer_about', 'value' => $hero->path]);
+
+        $this->assertSame(['店铺设置：网站 Logo', '店铺设置：PDF 报价单 Logo'], $this->library->usages($logo->path));
+        $this->assertSame(['店铺设置：首页横幅背景图'], $this->library->usages($hero->path));
+        $this->assertKeptAndListed([$logo, $hero]);
+    }
+
+    public function test_quotations_using_a_product_photo_are_counted_in_one_entry(): void
+    {
+        $photo = $this->library->store(UploadedFile::fake()->image('cabinet.jpg'));
+        $other = $this->library->store(UploadedFile::fake()->image('other.jpg'));
+        foreach ([[$photo->path], [$other->path, $photo->path], [$photo->path], [$other->path]] as $i => $images) {
+            Quote::query()->create([
+                'token' => "token-{$i}", 'status' => 'generated', 'summary' => ['product_name' => 'P4.81', 'images' => $images],
+                'items' => [], 'total' => 100, 'currency' => 'USD',
+            ]);
+        }
+
+        $this->assertSame(['报价单（3 张）'], $this->library->usages($photo->path));
+        $this->assertSame(['报价单（2 张）'], $this->library->usages($other->path));
+        $this->assertKeptAndListed([$photo, $other]);
+    }
+
+    public function test_json_escaped_urls_count_as_used(): void
+    {
+        $file = $this->library->store(UploadedFile::fake()->image('escaped.jpg'));
+        $escaped = str_replace('/', '\/', 'https://shop.example/storage/'.$file->path);
+        Page::factory()->create(['title' => 'About', 'content' => '<div data-gallery=\'["'.$escaped.'"]\'></div>']);
+
+        $this->assertSame(['页面：About'], $this->library->usages($file->path));
+    }
+
+    public function test_files_with_similar_names_are_not_mistaken_for_each_other(): void
+    {
+        Storage::disk('public')->put('banner.jpg', UploadedFile::fake()->image('x.jpg', 10, 10)->getContent());
+        $this->library->importExisting();
+        $root = MediaFile::query()->where('path', 'banner.jpg')->sole();
+        Page::factory()->create(['content' => '<img src="/storage/media/2027/01/summer-banner.jpg"><img src="/storage/banner.jpg.webp">']);
+        BlogPost::factory()->create(['content' => '<img src="/storage/old-banner.jpg">']);
+
+        $this->assertSame([], $this->library->usages($root->path));
+        $this->assertSame(1, $this->library->deleteFiles([$root->id])['deleted']);
+    }
+
+    /**
+     * @param  list<MediaFile>  $files
+     */
+    private function assertKeptAndListed(array $files): void
+    {
+        $result = $this->library->deleteFiles(array_map(fn (MediaFile $file) => $file->id, $files));
+
+        $this->assertSame(0, $result['deleted']);
+        foreach ($files as $file) {
+            $this->assertModelExists($file);
+            Storage::disk('public')->assertExists($file->path);
+            $this->assertSame($this->library->usages($file->path), $result['kept'][$file->name]);
+        }
     }
 
     public function test_existing_files_are_imported_into_folders(): void

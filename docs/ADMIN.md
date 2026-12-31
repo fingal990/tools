@@ -25,6 +25,7 @@
 - 带 slug 的模型（商品、分类、品牌、页面）在后台按 id 绑定：`->scoped(['product' => 'id'])` 或 `{product:id}`。
 - 金额：表单里是元（美元），数据库里是分，用 `x-admin.money` 和 `App\Support\Money::toCents()`。
 - 图片字段用 `x-admin.media-picker`，后端用 `App\Rules\MediaPath` 校验路径。
+- 文件管理器删除文件前用 `MediaLibrary::usages()` 查哪里在用（商品、分类、品牌、页面、首页轮播图、博客、工程案例、店铺设置里的 7 张图、报价单快照），在用的文件不删并列出位置。正文和 JSON 按路径匹配（选择器存的相对路径、富文本里的完整网址、JSON 里的 `\/` 写法都算），再在 PHP 里确认不是名字相近的另一个文件。新增存图片的字段时在 `usages()` 里加上。
 - 列表开关用 `x-admin.toggle` + `TogglesFields`（只允许白名单布尔字段）。
 - 删除、批量删除先弹确认框（`x-confirm` 或 `$store.confirm.ask()`）。
 - 富文本在前台显示前用 `Str::sanitizeHtml()` 过滤（`AppServiceProvider` 里注册）。
@@ -41,6 +42,7 @@
 - **字段标签**：输入组件（`input`、`select`、`combobox`、`textarea`、`money`、`switch`、`media-picker`、`sort-input`、`field`）写 `label="中文" en="English"`，显示成「中文 (English)」；规则 D 检查新增 / 编辑页的每个带 `label` 的输入组件都有 `en`。校验错误里的字段名仍然只用中文（各个 Request 的 `attributes()`）。
 - **中英文内容**：名称这类短字段中英文并排，中文的包在 `<x-admin.zh>` 里；描述、正文、搜索引擎优化（SEO）这类长内容放在 `<x-admin.form-section langs>` 里，用 `<x-admin.lang-pane lang="en">` / `lang="zh"` 分开。前台开启中文时卡片右上角出现「English | 中文」切换，默认打开 English；服务器返回的校验错误在哪种语言里，就默认打开那一栏并加红点；浏览器拦住提交时（必填项在没打开的一栏）自动切过去（`resources/js/admin/components/lang-tabs.js`）。前台没开中文时没有切换按钮，中文一栏隐藏但仍然提交。
 - **设置类页面**（店铺设置、支付方式、访问统计设置）：一个 `x-admin.settings-panel`（白色大卡片）里放带编号的 `x-admin.settings-group`（灰色内嵌卡片，标题显示成「1. 标题」），字段排成两三列。有条件显示的分组先在 `@php` 里算好序号（见 `payments/partials/method.blade.php` 的 `$groups` + `$no()`），不要在组件属性里写 `++`，Blade 可能会算两次。
+- **离开页面提醒**：`x-admin.edit-page` 和店铺设置的表单带 `x-unsaved-guard`（`resources/js/admin/components/unsaved-guard.js`，只读时不加）。改过这个表单的字段（含下拉框、图片选择器）、还没保存就关闭或离开页面时，浏览器弹出自带的确认框。提交这个表单、点表单里用 `form=` 关联到其他表单的按钮（删除、发送测试邮件）不提醒；保存失败回到页面时一打开就算改过。商品编辑页、分类树、导航菜单有自己的提醒，不要再加。
 - **底部保存栏**：`<x-admin.form-actions submit="…" :cancel="…" :readonly="$readonly" />` 只留给店铺设置页和新建商品向导，放在 `<form>` 的最后，固定在窗口底部；默认插槽放额外的提交按钮，`submitName` / `submitValue` 给主按钮带参数。新增 / 编辑页不用它。一页有几个独立表单时（个人资料），每个面板右下角放自己的按钮。
 - **删除**：编辑页在 `edit-page` 后面（表单外面，表单不能嵌套）放 `<x-admin.delete-form id="…" :action="…" title="…" message="…" />`，只给能删除的管理员输出，把 id 传给 `edit-page` 的 `delete-form`，页头和侧栏都会出现删除按钮；列表行用 `x-admin.delete-button`。不要在页面里手写 `@method('DELETE')`（规则 B）。
 - **按钮**：一页只有一个主操作用 `adm-btn-primary`；取消订单、退款、删除这类不能撤销的操作用红色并先确认；其他用 `adm-btn-secondary`。深色横幅上用 `adm-btn-on-dark`。

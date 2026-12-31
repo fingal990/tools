@@ -1,3 +1,4 @@
+@use('App\Services\Catalog\ProductDuplicator')
 @php
     $editing = $product->exists;
     $readonly = $editing && ! auth('admin')->user()->can('update', $product);
@@ -36,7 +37,7 @@
 
     @if ($editing && auth('admin')->user()->can('create', App\Models\Product::class))
         <form id="duplicate-product" method="POST" action="{{ route('admin.products.duplicate', $product) }}" x-data
-              x-confirm="{ title: '复制商品', message: '复制出一个未上架的新商品（名称加 (Copy)，SKU 清空），页面上还没保存的修改不会复制。', confirmText: '复制' }">
+              x-confirm="{ title: '复制商品', message: @js('复制出一个未上架的新商品（'.ProductDuplicator::summary($product).'），页面上还没保存的修改不会复制。'), confirmText: '复制' }">
             @csrf
         </form>
     @endif

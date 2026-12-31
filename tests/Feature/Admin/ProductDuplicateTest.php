@@ -65,6 +65,32 @@ class ProductDuplicateTest extends TestCase
         $this->get('/admin/products')->assertSee(route('admin.products.duplicate', $source), false);
     }
 
+    public function test_the_copy_buttons_ask_first_and_say_what_happens_to_the_skus(): void
+    {
+        $this->actingAs(Admin::factory()->role(RolePreset::Catalog)->create(), 'admin');
+        $product = Product::factory()->create(['name' => 'P4.81 Cabinet', 'sku' => 'ISR-P4.81']);
+        $plain = Product::factory()->create(['name' => 'Old Lamp', 'sku' => null]);
+        $what = '名称加 (Copy)，SKU 设为『原 SKU-COPY』，规格 SKU 清空';
+
+        $studio = $this->get("/admin/products/{$product->id}/edit")->assertOk()->getContent();
+        $this->assertStringContainsString("复制出一个未上架的新商品（{$what}），页面上还没保存的修改不会复制。", $this->confirmOf($studio, 'id="duplicate-product"'));
+
+        $list = $this->get('/admin/products')->assertOk()->getContent();
+        $this->assertStringContainsString("把「P4.81 Cabinet」复制成一个未上架的新商品（{$what}）。", $this->confirmOf($list, 'action="'.route('admin.products.duplicate', $product).'"'));
+        // 原商品没有 SKU 时，副本的 SKU 也是空的
+        $this->assertStringContainsString('把「Old Lamp」复制成一个未上架的新商品（名称加 (Copy)，SKU 留空，规格 SKU 清空）。', $this->confirmOf($list, 'action="'.route('admin.products.duplicate', $plain).'"'));
+    }
+
+    /**
+     * The x-confirm attribute of the form tag that contains $marker.
+     */
+    private function confirmOf(string $html, string $marker): string
+    {
+        $this->assertSame(1, preg_match('/<form\b[^>]*'.preg_quote($marker, '/').'[^>]*\sx-confirm="([^"]*)"/', $html, $match), "No confirmed form with {$marker}");
+
+        return $match[1];
+    }
+
     public function test_copying_needs_the_create_permission(): void
     {
         $product = Product::factory()->create();

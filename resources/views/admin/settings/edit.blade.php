@@ -14,7 +14,9 @@
         </form>
     @endunless
 
+    {{-- 离开页面提醒（unsaved-guard.js）；点「发送测试邮件」提交上面的表单时不提醒 --}}
     <form method="POST" action="{{ route('admin.settings.update') }}" class="w-full space-y-6"
+          @unless ($readonly) x-unsaved-guard="{{ $errors->any() ? 'true' : 'false' }}" @endunless
           x-data="adminSettingsTabs({ tab: @js($tab), tabs: @js(array_keys($tabs)) })">
         @csrf
         @method('PUT')

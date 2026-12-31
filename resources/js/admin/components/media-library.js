@@ -401,7 +401,7 @@ export default function (Alpine) {
         async askDelete(ids) {
             const ok = await Alpine.store('confirm').ask({
                 title: ids.length > 1 ? `删除 ${ids.length} 个文件` : '删除文件',
-                message: '删除后无法恢复。仍被商品、分类、品牌或页面使用的文件会自动保留。',
+                message: '删除后无法恢复。商品、分类、品牌、页面、首页轮播图、博客、工程案例、店铺设置或报价单里正在用的文件会自动保留。',
                 danger: true,
             });
 

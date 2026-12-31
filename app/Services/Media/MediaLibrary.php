@@ -3,12 +3,18 @@
 namespace App\Services\Media;
 
 use App\Models\Admin;
+use App\Models\Banner;
+use App\Models\BlogPost;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProjectCase;
+use App\Models\Quote;
+use App\Models\Setting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -39,6 +45,20 @@ class MediaLibrary
      * Larger photos are scaled down on upload, which keeps pages fast.
      */
     public const MAX_IMAGE_WIDTH = 2000;
+
+    /**
+     * Store settings that hold an image => the field's name on the settings page.
+     * Both hero images are labelled 背景图 there, so their tab is added.
+     */
+    private const SETTING_IMAGES = [
+        'site_logo' => '网站 Logo',
+        'site_favicon' => '网站图标（Favicon）',
+        'home_hero_image' => '首页横幅背景图',
+        'products_hero_image' => '产品中心首屏背景图',
+        'seo_default_image' => '默认分享图',
+        'wechat_qr' => '微信二维码',
+        'quote_logo' => 'PDF 报价单 Logo',
+    ];
 
     /**
      * Validation rule for one uploaded file.
@@ -168,22 +188,19 @@ class MediaLibrary
     }
 
     /**
-     * Where the file is used, e.g. "Product: Rain Jacket".
+     * Where the file is used, e.g. "商品图片：Rain Jacket".
      *
      * @return list<string>
      */
     public function usages(string $path): array
     {
-        $like = '%'.addcslashes($path, '%_\\').'%';
         $usages = [];
 
         foreach (Product::query()->whereJsonContains('images', $path)->limit(20)->pluck('name') as $name) {
             $usages[] = "商品图片：{$name}";
         }
 
-        foreach (Product::query()->where(fn ($q) => $q->where('description', 'like', $like)->orWhere('description_zh', 'like', $like))->limit(20)->pluck('name') as $name) {
-            $usages[] = "商品描述：{$name}";
-        }
+        array_push($usages, ...$this->mentionedIn(Product::query(), 'name', ['description' => '商品描述', 'description_zh' => '商品描述'], $path));
 
         foreach (Category::query()->where('image', $path)->pluck('name') as $name) {
             $usages[] = "分类图片：{$name}";
@@ -193,11 +210,103 @@ class MediaLibrary
             $usages[] = "品牌 Logo：{$name}";
         }
 
-        foreach (Page::query()->where(fn ($q) => $q->where('content', 'like', $like)->orWhere('content_zh', 'like', $like))->pluck('title') as $title) {
-            $usages[] = "页面：{$title}";
+        array_push(
+            $usages,
+            ...$this->mentionedIn(Page::query(), 'title', ['content' => '页面', 'content_zh' => '页面'], $path),
+            ...$this->mentionedIn(Banner::query(), 'title', ['image' => '首页轮播图', 'mobile_image' => '首页轮播图'], $path),
+            ...$this->mentionedIn(BlogPost::query(), 'title', ['cover_image' => '博客封面', 'content' => '博客正文', 'content_zh' => '博客正文'], $path),
+            ...$this->mentionedIn(ProjectCase::query(), 'title', [
+                'cover' => '工程案例封面', 'images' => '工程案例图集', 'content' => '工程案例正文', 'content_zh' => '工程案例正文',
+            ], $path),
+        );
+
+        $settings = Setting::query()->whereKey(array_keys(self::SETTING_IMAGES))->pluck('value', 'key');
+
+        foreach (self::SETTING_IMAGES as $key => $label) {
+            if ($this->mentions($settings[$key] ?? null, $path)) {
+                $usages[] = "店铺设置：{$label}";
+            }
+        }
+
+        // Quotations keep a copy of the product photos (summary.images, JSON strings), so
+        // the quoted path is exact. There can be many, so they are counted in one entry.
+        $quotes = Quote::query()->where(function (Builder $query) use ($path) {
+            foreach (self::spellings($path) as $spelling) {
+                $query->orWhere('summary', 'like', '%"'.addcslashes($spelling, '%_\\').'"%');
+            }
+        })->count();
+
+        if ($quotes > 0) {
+            $usages[] = "报价单（{$quotes} 张）";
         }
 
         return array_values(array_unique($usages));
+    }
+
+    /**
+     * Labels for the rows whose columns mention the file, e.g. "博客正文：Rental Tips".
+     *
+     * @param  array<string, string>  $columns  column => label
+     * @return list<string>
+     */
+    private function mentionedIn(Builder $query, string $titleColumn, array $columns, string $path): array
+    {
+        $rows = $this->whereMentions($query, array_keys($columns), $path)
+            ->limit(20)
+            ->toBase()
+            ->get([$titleColumn, ...array_keys($columns)]);
+        $usages = [];
+
+        foreach ($rows as $row) {
+            foreach ($columns as $column => $label) {
+                if ($this->mentions($row->{$column}, $path)) {
+                    $usages[] = "{$label}：{$row->{$titleColumn}}";
+                }
+            }
+        }
+
+        return $usages;
+    }
+
+    /**
+     * Rows where any of the columns contains the path, as written by the file
+     * picker ("media/2027/01/a.jpg"), inside a full URL from the rich editor,
+     * or JSON-escaped ("media\/2027\/01\/a.jpg"). mentions() checks the hits.
+     *
+     * @param  list<string>  $columns
+     */
+    private function whereMentions(Builder $query, array $columns, string $path): Builder
+    {
+        return $query->where(function (Builder $query) use ($columns, $path) {
+            foreach ($columns as $column) {
+                foreach (self::spellings($path) as $spelling) {
+                    $query->orWhere($column, 'like', '%'.addcslashes($spelling, '%_\\').'%');
+                }
+            }
+        });
+    }
+
+    /**
+     * Whether the text refers to this file, not just to one whose name ends or
+     * starts the same ("summer-banner.jpg" or "banner.jpg.webp" for "banner.jpg").
+     */
+    private function mentions(?string $text, string $path): bool
+    {
+        foreach (self::spellings($path) as $spelling) {
+            if (preg_match('~(?<![\w.\-])'.preg_quote($spelling, '~').'(?![\w\-]|\.\w)~u', (string) $text)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function spellings(string $path): array
+    {
+        return array_values(array_unique([$path, str_replace('/', '\/', $path)]));
     }
 
     /**
