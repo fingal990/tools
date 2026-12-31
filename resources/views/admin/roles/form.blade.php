@@ -17,7 +17,7 @@
                        :method="$editing ? 'PUT' : 'POST'" :editing="$editing" :readonly="$readonly"
                        :readonly-message="$role->is_system ? '超级管理员是内置角色，固定拥有全部权限，不能修改或删除。' : '你的角色没有编辑角色的权限，只能查看。需要修改请联系超级管理员。'"
                        :submit="$editing ? '保存修改' : '创建角色'" publish-title="角色状态"
-                       :status="$role->is_system ? '内置' : null" :status-color="$role->is_system ? 'slate' : null">
+                       :status="$role->is_system ? '内置' : null" :status-color="$role->is_system ? 'slate' : null" wide>
         @if ($source)
             <div class="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3 text-[13px] text-sky-800" role="status">
                 <x-admin.icon name="copy" class="h-4 w-4 shrink-0" />

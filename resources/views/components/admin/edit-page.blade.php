@@ -29,6 +29,7 @@
       status          「发布与排序」标题右边的状态标签，默认编辑时「已保存」、新建时「新建」
       statusColor     状态标签颜色：emerald、sky、amber、rose、slate；默认编辑时 emerald、新建时 sky
       publishTitle    侧栏第一张卡片的标题，默认「发布与排序」
+      wide            左边内容需要更宽时（角色的权限表）：1280 宽以上左右改成 9 : 3，默认 8 : 4
     插槽：
       默认            左边的内容卡片（x-admin.form-section）
       publish         「发布与排序」卡片里的字段（显示开关、排序……），在保存按钮上面
@@ -39,7 +40,7 @@
 @props([
     'title', 'description', 'back', 'action', 'method' => 'POST', 'editing' => false, 'readonly' => false, 'readonlyMessage' => null,
     'submit' => '保存修改', 'sideSubmit' => null, 'deleteForm' => null, 'deleteLabel' => '删除',
-    'status' => null, 'statusColor' => null, 'publishTitle' => '发布与排序',
+    'status' => null, 'statusColor' => null, 'publishTitle' => '发布与排序', 'wide' => false,
 ])
 @php
     $method = strtoupper($method);
@@ -83,11 +84,11 @@
     </x-admin.page-header>
 
     <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <fieldset @disabled($readonly) class="min-w-0 space-y-6 lg:col-span-8">
+        <fieldset @disabled($readonly) @class(['min-w-0 space-y-6 lg:col-span-8', 'xl:col-span-9' => $wide])>
             {{ $slot }}
         </fieldset>
 
-        <div class="min-w-0 space-y-6 lg:sticky lg:top-0 lg:col-span-4 lg:max-h-[calc(100dvh-68px-4rem)] lg:self-start lg:overflow-y-auto" data-edit-sidebar>
+        <div @class(['min-w-0 space-y-6 lg:sticky lg:top-0 lg:col-span-4 lg:max-h-[calc(100dvh-68px-4rem)] lg:self-start lg:overflow-y-auto', 'xl:col-span-3' => $wide]) data-edit-sidebar>
             <section class="adm-card space-y-4 p-5">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <h2 class="text-xs font-extrabold tracking-wider text-slate-900 uppercase">{{ $publishTitle }}</h2>
