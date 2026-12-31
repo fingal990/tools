@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  *
  * @property QuoteStatus $status
  * @property Carbon|null $last_activity_at
+ * @property Carbon|null $first_responded_at
  */
 #[Fillable([
     'token', 'number', 'product_id', 'user_id', 'status', 'assigned_admin_id', 'summary', 'items', 'total', 'currency',

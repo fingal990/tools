@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Mail;
  * 指派给别人时发邮件提醒负责人（询盘 InquiryAssigned，报价单 QuoteAssigned；指派给自己不发）。
  * 没有操作人（$by = null）是系统操作：新线索轮流分配（LeadAssigner）记成 auto_assign，
  * 照样发邮件提醒负责人，但不算跟进，不更新「最后跟进」时间。
+ * 回复了客户（reply()）记一条 reply，第一次回复记首次回复时间，新线索的状态往前走一步。
  */
 final class FollowUp
 {
@@ -51,13 +52,8 @@ final class FollowUp
 
         DB::transaction(function () use ($lead, $by, $status, $assigneeId, $note, &$changes, &$notify): void {
             if ($status !== null && $status !== $lead->status) {
-                $lead->notes()->create([
-                    'admin_id' => $by?->id,
-                    'type' => FollowUpNote::TYPE_STATUS,
-                    'meta' => ['from' => $lead->status->value, 'to' => $status->value],
-                ]);
+                $this->changeStatus($lead, $by, $status);
                 $changes[] = "状态改为「{$status->label()}」";
-                $lead->status = $status;
             }
 
             if ($assigneeId !== false && $assigneeId !== $lead->assigned_admin_id) {
@@ -98,7 +94,44 @@ final class FollowUp
     }
 
     /**
-     * 跟进记录的一行说明。
+     * 记下一次回复客户：调用前邮件已经发出（$channel = email），或管理员说已用自己的邮箱发出（external）。
+     * 写 reply 记录；第一次回复时记首次回复时间；更新最后跟进时间；还是新线索时状态改成询盘「跟进中」/ 报价单「已联系」（记一条状态记录）。
+     */
+    public function reply(ContactMessage|Quote $lead, Admin $by, string $subject, string $body, string $channel): void
+    {
+        DB::transaction(function () use ($lead, $by, $subject, $body, $channel): void {
+            $next = match (true) {
+                $lead instanceof Quote => $lead->status === QuoteStatus::Submitted ? QuoteStatus::Contacted : null,
+                default => $lead->status === InquiryStatus::New ? InquiryStatus::Following : null,
+            };
+            if ($next !== null) {
+                $this->changeStatus($lead, $by, $next);
+            }
+            // 状态记录在前，回复排在时间线最上面
+            $lead->notes()->create([
+                'admin_id' => $by->id,
+                'type' => FollowUpNote::TYPE_REPLY,
+                'body' => $body,
+                'meta' => ['subject' => $subject, 'recipient' => (string) $lead->email, 'channel' => $channel],
+            ]);
+            $lead->first_responded_at ??= now();
+            $lead->last_activity_at = now();
+            $lead->save();
+        });
+    }
+
+    private function changeStatus(ContactMessage|Quote $lead, ?Admin $by, InquiryStatus|QuoteStatus $status): void
+    {
+        $lead->notes()->create([
+            'admin_id' => $by?->id,
+            'type' => FollowUpNote::TYPE_STATUS,
+            'meta' => ['from' => $lead->status->value, 'to' => $status->value],
+        ]);
+        $lead->status = $status;
+    }
+
+    /**
+     * 跟进记录的一行说明。回复写成「Ada 回复了客户：主题」，正文在时间线里展开看。
      */
     public static function describe(FollowUpNote $note): string
     {
@@ -111,6 +144,9 @@ final class FollowUp
             FollowUpNote::TYPE_STATUS => '状态：'.$statusLabel('from').' → '.$statusLabel('to'),
             FollowUpNote::TYPE_ASSIGN => filled($meta['to'] ?? null) ? '指派给 '.$assigneeName : '取消了负责人',
             FollowUpNote::TYPE_AUTO_ASSIGN => '系统自动分配给 '.$assigneeName,
+            FollowUpNote::TYPE_REPLY => self::actor($note)
+                .(($meta['channel'] ?? null) === FollowUpNote::CHANNEL_EXTERNAL ? ' 用其他邮箱回复了客户：' : ' 回复了客户：')
+                .($meta['subject'] ?? ''),
             default => (string) $note->body,
         };
     }

@@ -20,7 +20,7 @@ class AdminPagesSmokeTest extends TestCase
 
     private const CREATE_PAGES = [
         'customers', 'products', 'categories', 'spec-templates', 'brands', 'coupons', 'banners', 'project-cases',
-        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admin-accounts', 'roles',
+        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admin-accounts', 'roles', 'reply-templates',
     ];
 
     /**
@@ -42,7 +42,7 @@ class AdminPagesSmokeTest extends TestCase
         $owner = Admin::factory()->create();
         $this->actingAs($owner, 'admin');
         $pages = $this->pages($owner);
-        $this->assertCount(25 + count(self::CREATE_PAGES) + 1, $pages);
+        $this->assertCount(26 + count(self::CREATE_PAGES) + 1, $pages);
 
         foreach ($pages as $url) {
             $html = $this->get($url)->assertOk()->getContent();

@@ -179,7 +179,7 @@ class AdminContactMessagesTest extends TestCase
         $sales = collect(AdminPermission::groups())->firstWhere('title', '待处理');
 
         $this->assertSame('询盘管理', collect($sales['modules'])->firstWhere('key', 'contact_messages')['label']);
-        $this->assertSame('编辑（状态、跟进、指派）', AdminPermission::ContactMessagesUpdate->label());
+        $this->assertSame('编辑（状态、跟进、指派、回复客户）', AdminPermission::ContactMessagesUpdate->label());
         $this->assertTrue(RolePreset::Manager->role()->allows(AdminPermission::ContactMessagesDelete));
         $this->assertFalse(RolePreset::Fulfillment->role()->allows(AdminPermission::ContactMessagesView));
     }

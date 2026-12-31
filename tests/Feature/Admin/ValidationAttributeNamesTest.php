@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\CustomerRequest;
 use App\Http\Requests\Admin\PageRequest;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Http\Requests\Admin\ProjectCaseRequest;
+use App\Http\Requests\Admin\ReplyTemplateRequest;
 use App\Http\Requests\Admin\RoleRequest;
 use App\Http\Requests\Admin\ShippingZoneRequest;
 use App\Http\Requests\Admin\SpecTemplateRequest;
@@ -53,6 +54,7 @@ class ValidationAttributeNamesTest extends TestCase
         yield 'shipping zones' => ['/admin/shipping-zones/create', ShippingZoneRequest::class];
         yield 'tax rates' => ['/admin/tax-rates/create', TaxRateRequest::class];
         yield 'roles' => ['/admin/roles/create', RoleRequest::class];
+        yield 'reply templates' => ['/admin/reply-templates/create', ReplyTemplateRequest::class];
         yield 'store settings' => ['/admin/store-settings', StoreSettingsRequest::class];
         yield 'product editor' => ['product', ProductRequest::class];
     }

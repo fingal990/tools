@@ -1,4 +1,5 @@
-/* 复制到剪贴板：@click="$copy('ISR-P4.81', '已复制 SKU')"。Clipboard API 不可用或被拒绝时（非 HTTPS、浏览器权限）用隐藏输入框兜底。 */
+/* 复制到剪贴板：@click="$copy('ISR-P4.81', '已复制 SKU')"。Clipboard API 不可用或被拒绝时（非 HTTPS、浏览器权限）用隐藏输入框兜底。
+ * 别的组件可以 import { copyText } from './copy'（返回是否复制成功，不弹提示）。 */
 function legacyCopy(text) {
     const input = document.createElement('textarea');
     input.value = text;
@@ -17,7 +18,7 @@ function legacyCopy(text) {
     return ok;
 }
 
-async function copyText(text) {
+export async function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) {
         try {
             await navigator.clipboard.writeText(text);

@@ -8,7 +8,9 @@ use App\Models\Quote;
 use App\Models\QuoteNote;
 use App\Services\Quote\QuotePdf;
 use App\Services\Sales\FollowUp;
+use App\Services\Sales\ReplyComposer;
 use App\Support\Admin\ListQuery;
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -47,14 +49,21 @@ class QuoteController extends AdminController
         ]);
     }
 
-    public function show(Quote $quote): View
+    public function show(Quote $quote, ReplyComposer $composer, MailDiagnostics $diagnostics): View
     {
         $this->authorize('view', $quote);
+        $admin = $this->admin();
 
         return view('admin.quotes.show', [
             'quote' => $quote->load(['product', 'user', 'assignee', 'notes.admin']),
             'screen' => $quote->screen(),
             'assignees' => FollowUp::assignees(Quote::class),
+            // 「回复客户」卡片：顾客提交过询盘（有邮箱）、能编辑这张报价单的人才有
+            'reply' => filled($quote->email) && $admin->can('update', $quote) ? [
+                'templates' => $composer->templates($quote, $admin),
+                'subject' => $composer->defaultSubject($quote),
+                'delivers' => $diagnostics->mailer()['delivers'],
+            ] : null,
         ]);
     }
 

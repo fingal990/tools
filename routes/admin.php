@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerReplyController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Admin\ProductSetupController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectCaseController;
 use App\Http\Controllers\Admin\QuoteController;
+use App\Http\Controllers\Admin\ReplyTemplateController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SearchController;
@@ -87,12 +89,15 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/quotes/bulk-destroy', [QuoteController::class, 'bulkDestroy'])->name('quotes.bulk-destroy');
         Route::post('/quotes/bulk-assign', [QuoteController::class, 'bulkAssign'])->name('quotes.bulk-assign');
         Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->whereNumber('quote')->middleware('throttle:30,1')->name('quotes.pdf');
+        // 回复客户：当场发邮件，命名限流器（普通 throttle:x,y 和导出、搜索共用一个计数）
+        Route::post('/quotes/{quote}/reply', [CustomerReplyController::class, 'quote'])->whereNumber('quote')->middleware('throttle:customer-reply')->name('quotes.reply');
         Route::resource('quotes', QuoteController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('quote');
 
         Route::get('/contact-messages/export', [ContactMessageController::class, 'export'])->middleware('throttle:10,1')->name('contact-messages.export');
         Route::post('/contact-messages/bulk-destroy', [ContactMessageController::class, 'bulkDestroy'])->name('contact-messages.bulk-destroy');
         Route::post('/contact-messages/bulk-status', [ContactMessageController::class, 'bulkStatus'])->name('contact-messages.bulk-status');
         Route::post('/contact-messages/bulk-assign', [ContactMessageController::class, 'bulkAssign'])->name('contact-messages.bulk-assign');
+        Route::post('/contact-messages/{contact_message}/reply', [CustomerReplyController::class, 'inquiry'])->whereNumber('contact_message')->middleware('throttle:customer-reply')->name('contact-messages.reply');
         Route::get('/contact-messages/{contact_message}/attachments/{attachment}', [ContactMessageController::class, 'attachment'])->whereNumber(['contact_message', 'attachment'])->name('contact-messages.attachment');
         Route::resource('contact-messages', ContactMessageController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('contact_message');
 
@@ -180,6 +185,8 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
         Route::post('/store-settings/test-mail', [StoreSettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
+        // 系统设置：回复模板（权限跟店铺设置共用）
+        Route::resource('reply-templates', ReplyTemplateController::class)->except('show')->whereNumber('reply_template');
         // 系统设置：支付方式
         Route::get('/payments', [PaymentMethodController::class, 'index'])->name('payments.index');
         Route::put('/payments/{code}', [PaymentMethodController::class, 'update'])->whereIn('code', PaymentSettings::CODES)->name('payments.update');

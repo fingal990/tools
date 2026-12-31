@@ -7,12 +7,16 @@
 <x-layouts.admin title="询盘管理">
     <div class="w-full space-y-6">
         <x-admin.page-header :title="'询盘：'.$contactMessage->name" :back="route('admin.contact-messages.index')"
-                             :description="$canUpdate ? '先用邮件回复顾客，再在「跟进」里改状态；跟进情况记在「跟进记录」里。' : null">
+                             :description="$canUpdate ? '在「回复客户」里给顾客发邮件，发出后新询盘自动改成「跟进中」；回复和其他跟进都记在「跟进记录」里。' : null">
             <x-slot:actions>
                 @can('delete', $contactMessage)
                     <x-admin.delete-button :action="route('admin.contact-messages.destroy', $contactMessage)" title="删除询盘" message="删除后无法恢复，附件和跟进记录会一起删除。" label="删除" />
                 @endcan
-                <a href="{{ $mailto }}" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 用邮件回复</a>
+                @if ($reply)
+                    <a href="#customer-reply" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 回复客户</a>
+                @else
+                    <a href="{{ $mailto }}" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 用邮件回复</a>
+                @endif
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -54,7 +58,11 @@
                     @endif
                 </x-admin.card>
 
-                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。改状态和指派负责人会自动记下来。">
+                @if ($reply)
+                    <x-admin.customer-reply :action="route('admin.contact-messages.reply', $contactMessage)" :email="$contactMessage->email" :name="$contactMessage->name"
+                                            :templates="$reply['templates']" :subject="$reply['subject']" :delivers="$reply['delivers']" />
+                @endif
+                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。回复客户、改状态和指派负责人会自动记下来。">
                     @if ($canUpdate)
                         <form method="POST" action="{{ route('admin.contact-messages.update', $contactMessage) }}" class="mb-6">
                             @csrf

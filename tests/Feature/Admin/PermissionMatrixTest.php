@@ -11,6 +11,7 @@ use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\ReplyTemplate;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
 use App\Models\User;
@@ -106,6 +107,7 @@ class PermissionMatrixTest extends TestCase
         yield 'shipping zones' => ['shipping-zones', ShippingZone::class, 'shipping_zones'];
         yield 'tax rates' => ['tax-rates', TaxRate::class, 'tax_rates'];
         yield 'pages' => ['pages', Page::class, 'pages'];
+        yield 'reply templates' => ['reply-templates', ReplyTemplate::class, 'settings'];
     }
 
     /**

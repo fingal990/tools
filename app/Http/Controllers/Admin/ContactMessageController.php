@@ -10,7 +10,9 @@ use App\Models\InquiryNote;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Sales\FollowUp;
+use App\Services\Sales\ReplyComposer;
 use App\Support\Admin\ListQuery;
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -96,17 +98,24 @@ class ContactMessageController extends AdminController
         }, 'inquiries-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function show(ContactMessage $contactMessage): View
+    public function show(ContactMessage $contactMessage, ReplyComposer $composer, MailDiagnostics $diagnostics): View
     {
         $this->authorize('view', $contactMessage);
         $contactMessage->load(['product', 'assignee', 'attachments', 'notes.admin']);
 
         $order = $this->matchingOrder($contactMessage);
+        $admin = $this->admin();
 
         return view('admin.contact-messages.show', [
             'contactMessage' => $contactMessage,
-            'order' => $order && $this->admin()->can('view', $order) ? $order : null,
+            'order' => $order && $admin->can('view', $order) ? $order : null,
             'assignees' => FollowUp::assignees(ContactMessage::class),
+            // 「回复客户」卡片：只给能编辑这条询盘的人
+            'reply' => $admin->can('update', $contactMessage) ? [
+                'templates' => $composer->templates($contactMessage, $admin),
+                'subject' => $composer->defaultSubject($contactMessage),
+                'delivers' => $diagnostics->mailer()['delivers'],
+            ] : null,
         ]);
     }
 

@@ -11,7 +11,7 @@
     <div class="w-full space-y-6">
         <x-admin.page-header :title="'报价单 '.$quote->number" :back="route('admin.quotes.index')"
                              :description="$quote->isSubmitted()
-                                 ? '顾客已提交询盘。先用邮件回复顾客'.($canUpdate ? '，跟进后在「状态和负责人」里改状态，跟进情况记在「跟进记录」里。' : '。')
+                                 ? '顾客已提交询盘。'.($reply ? '在「回复客户」里给顾客发邮件，发出后新询盘自动改成「已联系」；回复和其他跟进都记在「跟进记录」里。' : '先用邮件回复顾客。')
                                  : '顾客只生成了报价单，还没有提交询盘，所以没有联系方式。'">
             <x-slot:actions>
                 @can('delete', $quote)
@@ -19,7 +19,9 @@
                 @endcan
                 <a href="{{ route('admin.quotes.pdf', $quote) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="doc" class="h-4 w-4" /> PDF</a>
                 <a href="{{ route('quotes.show', $quote) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="external" class="h-4 w-4" /> 顾客页面</a>
-                @if ($mailto)
+                @if ($reply)
+                    <a href="#customer-reply" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 回复客户</a>
+                @elseif ($mailto)
                     <a href="{{ $mailto }}" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 用邮件回复</a>
                 @endif
             </x-slot:actions>
@@ -99,7 +101,11 @@
                     @endif
                 </x-admin.card>
 
-                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。改状态和指派负责人会自动记下来。">
+                @if ($reply)
+                    <x-admin.customer-reply :action="route('admin.quotes.reply', $quote)" :email="$quote->email" :name="$quote->name"
+                                            :templates="$reply['templates']" :subject="$reply['subject']" :delivers="$reply['delivers']" />
+                @endif
+                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。回复客户、改状态和指派负责人会自动记下来。">
                     @if ($canUpdate)
                         <form method="POST" action="{{ route('admin.quotes.update', $quote) }}" class="mb-6">
                             @csrf
