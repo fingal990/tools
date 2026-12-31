@@ -110,6 +110,41 @@ class ShippingZoneAdminTest extends TestCase
         $this->get('/admin/shipping-zones/create')->assertSee('5-10 days');
     }
 
+    public function test_the_edit_page_deletes_through_the_delete_form(): void
+    {
+        $zone = ShippingZone::factory()->create(['name' => 'Rest of world', 'is_rest_of_world' => true, 'countries' => []]);
+        $method = ShippingMethod::factory()->for($zone, 'zone')->create(['is_active' => true]);
+        ShippingMethod::factory()->for($zone, 'zone')->create(['is_active' => false]);
+
+        $html = $this->get("/admin/shipping-zones/{$zone->id}/edit")->assertOk()
+            ->assertSeeText('已启用 1 种，共 2 种')
+            ->getContent();
+
+        // 「覆盖其他所有国家/地区」打开时，国家列表由表单上的 Alpine 状态隐藏
+        $this->assertMatchesRegularExpression('/<form method="POST" action="'.preg_quote(route('admin.shipping-zones.update', $zone), '/').'"[^>]*x-data="\{ restOfWorld: true \}"/', $html);
+        $this->assertSame(2, preg_match_all('/<button type="submit" form="delete-zone"[^>]*>/', $html));
+        $this->assertMatchesRegularExpression(
+            '/<form id="delete-zone" method="POST" action="'.preg_quote(route('admin.shipping-zones.destroy', $zone), '/').'"[^>]*x-confirm=/',
+            $html,
+        );
+
+        $this->delete(route('admin.shipping-zones.destroy', $zone))->assertRedirect('/admin/shipping-zones')->assertSessionHas('success', '运费区域已删除。');
+        $this->assertModelMissing($zone);
+        $this->assertModelMissing($method);
+    }
+
+    public function test_view_only_admins_get_no_save_or_delete(): void
+    {
+        $zone = ShippingZone::factory()->create();
+        $this->actingAs(Admin::factory()->withPermissions(['shipping_zones.view'])->create(), 'admin');
+
+        $this->get("/admin/shipping-zones/{$zone->id}/edit")->assertOk()
+            ->assertSee('>返回</a>', false)
+            ->assertDontSee('保存修改')
+            ->assertDontSee('form="delete-zone"', false)
+            ->assertDontSee('id="delete-zone"', false);
+    }
+
     public function test_zones_can_be_deleted(): void
     {
         $zone = ShippingZone::factory()->create();

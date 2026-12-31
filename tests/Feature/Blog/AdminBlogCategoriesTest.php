@@ -86,6 +86,28 @@ class AdminBlogCategoriesTest extends TestCase
         $this->assertNull($post->fresh()->blog_category_id);
     }
 
+    public function test_the_edit_page_counts_posts_and_links_to_the_storefront_only_when_active(): void
+    {
+        $category = BlogCategory::factory()->create(['name' => 'Guides', 'is_active' => true]);
+        BlogPost::factory()->count(2)->create(['blog_category_id' => $category->id]);
+        BlogPost::factory()->create();
+        $storefrontUrl = route('blog.category', $category);
+
+        $this->get(route('admin.blog-categories.edit', $category))->assertOk()
+            ->assertSee('关联文章')
+            ->assertSee('>2 篇</span>', false)
+            ->assertSee('href="'.$storefrontUrl.'"', false)
+            ->assertSee('这个分类下的 2 篇文章会变成未分类，文章本身不受影响。');
+        $this->get($storefrontUrl)->assertOk();
+
+        $category->update(['is_active' => false]);
+
+        $this->get(route('admin.blog-categories.edit', $category))->assertOk()
+            ->assertSee('>2 篇</span>', false)
+            ->assertDontSee($storefrontUrl, false);
+        $this->get($storefrontUrl)->assertNotFound();
+    }
+
     public function test_view_only_access(): void
     {
         $this->actingAs(Admin::factory()->withPermissions(['blog_categories.view'])->create(), 'admin');

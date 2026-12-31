@@ -1,9 +1,9 @@
 {{--
     表单里的图片选择字段，从文件管理器里选文件。提交的是文件路径（multiple 时是 name[] 数组，按显示顺序）。
     <x-admin.media-picker name="images" label="商品图片" :value="$product->images" multiple :max="10" />
-    后端用 App\Rules\MediaPath 校验路径。en：标签后面浅色的英文名（见 x-admin.field）。
+    后端用 App\Rules\MediaPath 校验路径。en：标签后面浅色的英文名（见 x-admin.field）。required：标签后面加红色 *（只是标记，必填由后端校验）。
 --}}
-@props(['name', 'label' => null, 'en' => null, 'value' => null, 'multiple' => false, 'max' => null, 'imagesOnly' => true, 'hint' => null, 'altName' => null, 'alts' => []])
+@props(['name', 'label' => null, 'en' => null, 'value' => null, 'multiple' => false, 'max' => null, 'imagesOnly' => true, 'hint' => null, 'required' => false, 'altName' => null, 'alts' => []])
 {{-- altName（仅 multiple）：每张图下面加一个 Alt 输入框，按图片顺序提交 altName[]，例如 image_alts[]。 --}}
 @php
     $errorKey = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
@@ -24,7 +24,7 @@
     $canBrowse = auth('admin')->user()?->hasPermission(\App\Enums\AdminPermission::MediaView);
     $invalid = $errors->has($errorKey) || $errors->has($errorKey.'.*');
 @endphp
-<x-admin.field :name="$name" :label="$label" :en="$en" :hint="$hint" :class="$attributes->get('class')">
+<x-admin.field :name="$name" :label="$label" :en="$en" :hint="$hint" :required="$required" :class="$attributes->get('class')">
     <div x-data="adminMediaPicker({ id: @js($pickerId), items: @js($items), multiple: @js((bool) $multiple), max: @js($max) })"
          @media-picked.window="receive($event)" {{ $attributes->except('class') }}>
         @if ($multiple)

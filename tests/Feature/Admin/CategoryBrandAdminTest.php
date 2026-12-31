@@ -115,6 +115,30 @@ class CategoryBrandAdminTest extends TestCase
         $this->assertNull($child->fresh()->parent_id);
     }
 
+    public function test_the_brand_edit_page_counts_its_products_and_links_to_them(): void
+    {
+        $brand = Brand::factory()->create(['name' => 'Northwind']);
+        Product::factory()->for($brand)->create(['name' => 'Northwind Panel']);
+        Product::factory()->for($brand)->create(['name' => 'Northwind Cabinet']);
+        Product::factory()->for(Brand::factory())->create(['name' => 'Other Panel']);
+        $productsUrl = route('admin.products.index', ['brand' => $brand->id]);
+
+        $this->get(route('admin.brands.edit', $brand))->assertOk()
+            ->assertSee('关联商品')
+            ->assertSee('2 个商品')
+            ->assertSee('href="'.$productsUrl.'"', false)
+            ->assertDontSee('form="delete-', false);
+
+        // 链接打开的商品列表只有这个品牌的商品
+        $this->get($productsUrl)->assertOk()->assertSee('Northwind Panel')->assertSee('Northwind Cabinet')->assertDontSee('Other Panel');
+
+        // 看不了商品列表的管理员只看到数量，没有链接
+        $this->actingAs(Admin::factory()->withPermissions(['brands.view', 'brands.update'])->create(), 'admin');
+        $this->get(route('admin.brands.edit', $brand))->assertOk()
+            ->assertSee('2 个商品')
+            ->assertDontSee($productsUrl, false);
+    }
+
     public function test_fulfillment_staff_cannot_manage_the_catalog(): void
     {
         $brand = Brand::factory()->create();

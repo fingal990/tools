@@ -37,8 +37,8 @@ class AdminUiConventionsTest extends TestCase
 
     /** 还没改成 x-admin.edit-page 的页面。只能删不能加：页面改好后从这里删掉（已经符合规则还留在这里，测试会失败）。 */
     private const EDIT_PAGES_NOT_MIGRATED = [
-        'spec-templates', 'brands', 'customers', 'coupons', 'banners', 'project-cases', 'roles',
-        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admins', 'roles',
+        'spec-templates', 'customers', 'coupons', 'project-cases', 'roles',
+        'pages', 'blog-posts', 'admins', 'roles',
     ];
 
     /** 规则 D：带 label 时必须同时写 en 的输入组件。 */
