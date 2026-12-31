@@ -21,7 +21,7 @@
                     <span class="font-bold text-slate-600">{{ FollowUp::actor($note) }}</span>
                     · <span title="{{ $note->created_at?->format('Y-m-d H:i:s') }}">{{ $note->created_at?->format('Y-m-d H:i') }}</span>
                 </p>
-                <p @class(['mt-1 text-[13px] whitespace-pre-line', 'text-slate-800' => $note->type === FollowUpNote::TYPE_NOTE, 'font-semibold text-slate-600' => $note->type !== FollowUpNote::TYPE_NOTE])>{{ FollowUp::describe($note) }}</p>
+                <p @class(['mt-1 text-[13px] break-words whitespace-pre-line', 'text-slate-800' => $note->type === FollowUpNote::TYPE_NOTE, 'font-semibold text-slate-600' => $note->type !== FollowUpNote::TYPE_NOTE])>{{ FollowUp::describe($note) }}</p>
             </li>
         @endforeach
     </ol>

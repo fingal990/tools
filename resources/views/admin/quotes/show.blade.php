@@ -41,7 +41,7 @@
                 @endif
             </div>
 
-            <div class="space-y-6">
+            <div class="min-w-0 space-y-6">
                 <x-admin.card title="顾客信息">
                     @if ($quote->isSubmitted())
                         <dl class="space-y-3.5 text-[13px]">

@@ -237,6 +237,20 @@ class QuoteFollowUpTest extends TestCase
         $this->assertSame(QuoteStatus::Contacted, $quote->fresh()->status);
     }
 
+    public function test_long_notes_and_numbers_stay_inside_their_columns(): void
+    {
+        $quote = $this->submittedQuote();
+        $quote->notes()->create(['type' => QuoteNote::TYPE_NOTE, 'body' => 'See https://example.com/'.str_repeat('a', 120)]);
+        $this->actingAs(Admin::factory()->role(RolePreset::Manager)->create(), 'admin');
+
+        // 长网址在时间线里换行，右栏不会被撑宽（手机上整页横向滚动）
+        $html = $this->get("/admin/quotes/{$quote->id}")->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, '<div class="min-w-0 space-y-6">'));
+        $this->assertMatchesRegularExpression('/<p class="[^"]*break-words[^"]*">See https:/', $html);
+        // 列表里报价单号不在连字符处折行
+        $this->get('/admin/quotes?assignee=all')->assertSee('<td class="whitespace-nowrap"><a href="'.route('admin.quotes.show', $quote).'"', false);
+    }
+
     public function test_a_quote_not_yet_sent_keeps_its_status_when_it_is_assigned(): void
     {
         $manager = Admin::factory()->role(RolePreset::Manager)->create(['name' => 'Mia']);

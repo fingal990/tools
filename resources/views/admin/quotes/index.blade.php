@@ -75,7 +75,7 @@
                         @if ($canBulk)
                             <td><input type="checkbox" x-model.number="selected" value="{{ $quote->id }}" aria-label="选择报价单 {{ $quote->number }}"></td>
                         @endif
-                        <td><a href="{{ route('admin.quotes.show', $quote) }}" class="font-mono font-bold text-slate-800 hover:text-sky-700">{{ $quote->number }}</a></td>
+                        <td class="whitespace-nowrap"><a href="{{ route('admin.quotes.show', $quote) }}" class="font-mono font-bold text-slate-800 hover:text-sky-700">{{ $quote->number }}</a></td>
                         <td>
                             @if ($quote->isSubmitted())
                                 <span class="block font-semibold text-slate-800">{{ $quote->name }}</span>
