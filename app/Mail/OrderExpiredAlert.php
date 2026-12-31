@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * To the shop (新订单通知邮箱): an unpaid order was canceled automatically after its deadline.
+ * To the shop (订单通知邮箱): an unpaid order was canceled automatically after its deadline.
  */
 class OrderExpiredAlert extends Mailable implements ShouldQueue
 {

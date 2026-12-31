@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\ContactMessage;
+use App\Support\Notifications;
 use App\Support\StoreSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,7 +27,7 @@ class InquiryConfirmation extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        $replyTo = app(StoreSettings::class)->get('contact_email') ?: config('shop.order_notification_email');
+        $replyTo = Notifications::customerReplyTo();
 
         return new Envelope(
             replyTo: filled($replyTo) ? [new Address($replyTo, config('app.name'))] : [],

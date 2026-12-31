@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * To the shop (新订单通知邮箱): the customer of a bank transfer order got the payment reminder.
+ * To the shop (订单通知邮箱): the customer of a bank transfer order got the payment reminder.
  */
 class BankTransferReminderAlert extends Mailable implements ShouldQueue
 {

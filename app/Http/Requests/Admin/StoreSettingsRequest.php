@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\AdminPermission;
 use App\Models\Admin;
+use App\Rules\EmailList;
 use App\Rules\MediaPath;
 use App\Support\Currencies;
 use App\Support\CustomerService;
@@ -43,7 +44,7 @@ class StoreSettingsRequest extends FormRequest
         'navigation' => ['header_show_search', 'header_show_currency'],
         'footer' => ['footer_about', 'footer_title_service', 'footer_title_company', 'footer_title_legal', 'footer_show_contact', 'social_facebook', 'social_linkedin', 'social_youtube', 'social_instagram', 'social_tiktok', 'social_x', 'footer_copyright'],
         'seo' => ['home_meta_title', 'home_meta_keywords', 'home_meta_description', 'ga4_measurement_id', 'seo_title_separator', 'seo_default_image', 'google_site_verification', 'bing_site_verification', 'seo_noindex'],
-        'mail' => ['order_notification_email'],
+        'mail' => ['lead_notification_emails', 'order_notification_email'],
         'service' => ['whatsapp_number', 'whatsapp_greeting', 'wechat_id', 'wechat_qr', 'chat_provider', 'chat_property_id', 'chat_widget_id'],
         'quote' => ['quote_rounding', 'quote_validity_days', 'quote_logo', 'quote_slogan', 'quote_price_term', 'quote_payment_term', 'quote_lead_time', 'quote_warranty', 'quote_bank_info'],
     ];
@@ -110,7 +111,8 @@ class StoreSettingsRequest extends FormRequest
             'phone' => $text(32),
             'address' => $text(500),
             'ga4_measurement_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
-            'order_notification_email' => ['nullable', 'email', 'max:255'],
+            'lead_notification_emails' => ['nullable', new EmailList],
+            'order_notification_email' => ['nullable', new EmailList],
             'display_currencies' => ['nullable', 'array'],
             'display_currencies.*' => ['nullable', Rule::in(array_keys(Currencies::SUPPORTED))],
             'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:100000'],
@@ -220,7 +222,8 @@ class StoreSettingsRequest extends FormRequest
             'phone' => '联系电话',
             'address' => '地址',
             'ga4_measurement_id' => 'GA4 衡量 ID',
-            'order_notification_email' => '新订单通知邮箱',
+            'lead_notification_emails' => '线索通知邮箱',
+            'order_notification_email' => '订单通知邮箱',
             'low_stock_threshold' => '低库存预警阈值',
             'site_logo' => '网站 Logo',
             'site_favicon' => '网站图标（Favicon）',
@@ -304,6 +307,13 @@ class StoreSettingsRequest extends FormRequest
         foreach (['display_currencies', 'home_sections'] as $list) {
             if (array_key_exists($list, $data)) {
                 $data[$list] = implode(',', array_values(array_unique(array_filter((array) $data[$list]))));
+            }
+        }
+
+        // 通知邮箱：逗号、分号或换行隔开的都存成每行一个
+        foreach (['lead_notification_emails', 'order_notification_email'] as $emails) {
+            if (array_key_exists($emails, $data)) {
+                $data[$emails] = implode("\n", EmailList::split($data[$emails]));
             }
         }
 

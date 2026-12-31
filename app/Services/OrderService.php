@@ -17,6 +17,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Payments\BankTransferGateway;
+use App\Support\Notifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -91,8 +92,8 @@ class OrderService
 
             Mail::to($order->email)->queue(new OrderConfirmation($order));
 
-            if ($alertEmail = self::staffEmail()) {
-                Mail::to($alertEmail)->queue(new NewOrderAlert($order));
+            foreach (Notifications::orderRecipients() as $to) {
+                Mail::to($to)->queue(new NewOrderAlert($order));
             }
         }
 
@@ -188,8 +189,8 @@ class OrderService
             $sent++;
             Mail::to($order->email)->queue(new BankTransferReminder($order));
 
-            if ($alertEmail = self::staffEmail()) {
-                Mail::to($alertEmail)->queue(new BankTransferReminderAlert($order));
+            foreach (Notifications::orderRecipients() as $to) {
+                Mail::to($to)->queue(new BankTransferReminderAlert($order));
             }
         }
 
@@ -231,20 +232,12 @@ class OrderService
             $canceled++;
             Mail::to($order->email)->queue(new OrderPaymentExpired($order));
 
-            if ($alertEmail = self::staffEmail()) {
-                Mail::to($alertEmail)->queue(new OrderExpiredAlert($order));
+            foreach (Notifications::orderRecipients() as $to) {
+                Mail::to($to)->queue(new OrderExpiredAlert($order));
             }
         }
 
         return $canceled;
-    }
-
-    /**
-     * Where order e-mails for the shop go (店铺设置 → 邮件与安全 → 新订单通知邮箱); null = none.
-     */
-    private static function staffEmail(): ?string
-    {
-        return filled($email = config('shop.order_notification_email')) ? (string) $email : null;
     }
 
     public static function gatewayName(?string $gateway): string

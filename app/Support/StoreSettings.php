@@ -25,7 +25,9 @@ class StoreSettings
         'contact_email' => null,
         'phone' => null,
         'address' => null,
+        // Staff notification addresses, one per line (App\Support\Notifications).
         'order_notification_email' => null,
+        'lead_notification_emails' => null,
         'low_stock_threshold' => '5',
         // Comma-separated codes from Currencies::SUPPORTED.
         'display_currencies' => 'EUR,GBP,JPY,KRW,SGD',

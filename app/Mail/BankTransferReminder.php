@@ -4,7 +4,7 @@ namespace App\Mail;
 
 use App\Models\Order;
 use App\Payments\BankTransferGateway;
-use App\Support\StoreSettings;
+use App\Support\Notifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -28,7 +28,7 @@ class BankTransferReminder extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        $replyTo = app(StoreSettings::class)->get('contact_email') ?: config('shop.order_notification_email');
+        $replyTo = Notifications::customerReplyTo();
 
         return new Envelope(
             replyTo: filled($replyTo) ? [new Address($replyTo, config('app.name'))] : [],

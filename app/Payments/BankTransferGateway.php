@@ -5,6 +5,7 @@ namespace App\Payments;
 use App\Mail\BankTransferInstructions;
 use App\Mail\BankTransferOrderAlert;
 use App\Models\Order;
+use App\Support\Notifications;
 use App\Support\StoreSettings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -81,8 +82,8 @@ class BankTransferGateway implements PaymentGateway
         if (Cache::add("bank-transfer-mailed.{$order->id}", true, now()->addHour())) {
             Mail::to($order->email)->queue(new BankTransferInstructions($order));
 
-            if ($alertEmail = config('shop.order_notification_email')) {
-                Mail::to($alertEmail)->queue(new BankTransferOrderAlert($order));
+            foreach (Notifications::orderRecipients() as $to) {
+                Mail::to($to)->queue(new BankTransferOrderAlert($order));
             }
         }
 
