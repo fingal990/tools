@@ -62,7 +62,7 @@ class ProductController extends Controller
             'sku' => $product->sku,
             'description' => $product->short_description,
             'image' => $product->imageUrls(),
-            'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
+            'brand' => $product->shownBrand() ? ['@type' => 'Brand', 'name' => $product->shownBrand()->name] : null,
             'additionalProperty' => collect($product->specRows())->map(fn (array $row) => [
                 '@type' => 'PropertyValue',
                 'name' => $row['label'],

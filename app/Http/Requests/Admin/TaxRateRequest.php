@@ -66,6 +66,7 @@ class TaxRateRequest extends FormRequest
             'country_code' => '国家/地区',
             'state' => '州/省',
             'rate' => '税率',
+            'applies_to_shipping' => '运费同步计税',
         ];
     }
 

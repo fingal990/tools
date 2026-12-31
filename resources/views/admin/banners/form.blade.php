@@ -5,7 +5,6 @@
     $datetime = fn ($value) => $value?->format('Y-m-d\TH:i');
     // 和轮播图列表的状态列一致
     [$statusLabel, $statusColor] = $editing ? $banner->scheduleStatus() : [null, null];
-    $statusColor = ['success' => 'emerald', 'info' => 'sky', 'gray' => 'slate'][$statusColor] ?? null;
 @endphp
 <x-layouts.admin :title="$editing ? '编辑轮播图' : '新增轮播图'">
     <x-admin.edit-page :title="$editing ? '编辑轮播图：'.$banner->title : '新增轮播图'"

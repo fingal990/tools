@@ -39,7 +39,9 @@ class BrandRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['name' => '英文名称', 'name_zh' => '中文名称', 'slug' => '网址名称', 'logo' => '品牌 Logo'];
+        return ['name' => '英文名称', 'name_zh' => '中文名称', 'slug' => '网址名称', 'logo' => '品牌 Logo',
+            'is_active' => '在前台显示',
+        ];
     }
 
     /**

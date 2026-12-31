@@ -70,6 +70,9 @@ class CouponRequest extends FormRequest
             'starts_at' => '开始时间',
             'ends_at' => '结束时间',
             'usage_limit' => '使用次数上限',
+            'is_automatic' => '自动生效',
+            'once_per_customer' => '每位顾客限用一次',
+            'is_active' => '启用活动',
         ];
     }
 

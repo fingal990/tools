@@ -37,13 +37,35 @@ class Coupon extends Model
     /**
      * Why this coupon cannot be used for the cart, or null when it can.
      */
+    public function isUsedUp(): bool
+    {
+        return $this->usage_limit !== null && $this->times_used >= $this->usage_limit;
+    }
+
+    /**
+     * 后台列表和编辑页显示的状态：[文字, 颜色]，颜色是 x-admin.badge 的写法。
+     * 次数用完的优惠在结账时也用不了（rejectionReason），所以单独显示「已用完」。
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function adminStatus(): array
+    {
+        return match (true) {
+            $this->isRunning() && $this->isUsedUp() => ['已用完', 'danger'],
+            $this->isRunning() => ['进行中', 'success'],
+            ! $this->is_active => ['已停用', 'gray'],
+            $this->starts_at?->isFuture() === true => ['未开始', 'warning'],
+            default => ['已结束', 'gray'],
+        };
+    }
+
     public function rejectionReason(int $subtotal, ?string $email): ?string
     {
         if (! $this->isRunning()) {
             return 'This code is not valid.';
         }
 
-        if ($this->usage_limit !== null && $this->times_used >= $this->usage_limit) {
+        if ($this->isUsedUp()) {
             return 'This code has been used up.';
         }
 

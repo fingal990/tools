@@ -50,6 +50,7 @@ class BlogCategoryRequest extends FormRequest
             'description' => '英文说明',
             'description_zh' => '中文说明',
             'sort_order' => '排序',
+            'is_active' => '在前台显示',
         ];
     }
 
