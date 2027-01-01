@@ -193,23 +193,26 @@
                         @endif
                     </dl>
                     <div class="overflow-x-auto border-t border-slate-100">
-                        <table class="adm-table">
+                        {{-- 付款方式放在类型下面，少一列，电脑上一屏放得下备注 --}}
+                        <table class="adm-table is-compact">
                             <thead>
-                                <tr><th>到账日期</th><th>类型</th><th class="text-right">金额</th><th>付款方式</th><th>银行水单号</th><th>经办人</th><th>备注</th></tr>
+                                <tr><th>到账日期</th><th>类型 / 付款方式</th><th class="text-right">金额</th><th>银行水单号</th><th>经办人</th><th>备注</th></tr>
                             </thead>
                             <tbody>
                                 @forelse ($payments as $payment)
                                     <tr>
                                         <td class="whitespace-nowrap font-mono text-xs">{{ ($payment->received_at ?? $payment->updated_at)->format('Y-m-d') }}</td>
-                                        <td><x-admin.badge :color="$payment->kind === App\Models\Payment::KIND_UNAPPLIED ? 'danger' : 'gray'">{{ $payment->kindLabel() }}</x-admin.badge></td>
-                                        <td class="text-right font-mono font-bold">{{ Money::format($payment->amount) }}</td>
-                                        <td class="whitespace-nowrap">{{ OrderService::gatewayName($payment->gateway) }}</td>
-                                        <td class="font-mono text-xs break-all">{{ $payment->reference ?: '—' }}</td>
+                                        <td>
+                                            <x-admin.badge :color="$payment->kind === App\Models\Payment::KIND_UNAPPLIED ? 'danger' : 'gray'">{{ $payment->kindLabel() }}</x-admin.badge>
+                                            <div class="mt-1 whitespace-nowrap text-[11px] text-slate-500">{{ OrderService::gatewayName($payment->gateway) }}</div>
+                                        </td>
+                                        <td class="whitespace-nowrap text-right font-mono font-bold">{{ Money::format($payment->amount) }}</td>
+                                        <td class="min-w-[7rem] font-mono text-xs break-words">{{ $payment->reference ?: '—' }}</td>
                                         <td class="whitespace-nowrap">{{ $payment->admin?->name ?? '系统' }}</td>
-                                        <td class="min-w-[160px] text-slate-600">{{ $payment->note ?: '—' }}</td>
+                                        <td class="min-w-[10rem] text-slate-600">{{ $payment->note ?: '—' }}</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">还没有收到付款。</td></tr>
+                                    <tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">还没有收到付款。</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -224,12 +227,13 @@
                 <x-admin.card title="状态记录" :padding="false">
                     <ol class="divide-y divide-slate-100">
                         @forelse ($order->history->sortByDesc('id') as $entry)
-                            <li class="flex flex-wrap items-start justify-between gap-3 px-6 py-3 text-[13px]">
-                                <div class="flex min-w-0 items-start gap-3">
+                            {{-- 收款的备注很长（金额、水单号、还差多少、经办人写的备注）：电脑上时间和经办人固定在右边，手机上放在下面一行 --}}
+                            <li class="flex flex-col gap-1.5 px-6 py-3 text-[13px] sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                                <div class="flex min-w-0 flex-1 items-start gap-3">
                                     <x-admin.badge :color="$entry->to_status->getColor()">{{ $entry->to_status->getLabel() }}</x-admin.badge>
                                     <span class="min-w-0 text-slate-600">{{ $entry->note ?: '—' }}</span>
                                 </div>
-                                <div class="text-right text-[11px] text-slate-400">
+                                <div class="flex gap-2 text-[11px] text-slate-400 sm:block sm:shrink-0 sm:text-right">
                                     <div>{{ $entry->created_at->format('Y-m-d H:i') }}</div>
                                     <div>{{ $entry->admin?->name ?? '系统' }}</div>
                                 </div>
