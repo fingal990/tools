@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\InquiryStatus;
+use App\Http\Controllers\Admin\Concerns\ListsLeadsByAssignee;
 use App\Models\ContactMessage;
 use App\Models\InquiryAttachment;
 use App\Models\InquiryNote;
 use App\Models\Order;
 use App\Models\Product;
-use App\Services\Inquiries\InquiryFollowUp;
+use App\Services\Sales\FollowUp;
+use App\Services\Sales\ReplyComposer;
 use App\Support\Admin\ListQuery;
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
+use App\Support\Sales\CustomerTimeline;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,21 +25,31 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * 询盘管理（联系我们页留言、商品页询盘、悬浮客服邮件）：按状态跟进、指派负责人、写跟进记录、下载附件、导出。
+ * 负责人范围（我的 / 全部 / 未分配）和批量指派见 ListsLeadsByAssignee。
  */
 class ContactMessageController extends AdminController
 {
+    use ListsLeadsByAssignee;
+
     public function index(Request $request): View
     {
         $this->authorize('viewAny', ContactMessage::class);
 
+        $scope = $this->scope($request);
         $list = $this->filtered($request);
-        $counts = ContactMessage::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        // 状态标签的数量只算当前负责人范围，负责人标签的数量只算当前状态
+        $counts = $this->scoped(ContactMessage::query(), $scope)->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $status = InquiryStatus::tryFrom((string) $request->query('status'));
+        $scopeCounts = $this->scopeCounts(ContactMessage::query()->when($status, fn (Builder $q) => $q->where('status', $status)));
 
         return view('admin.contact-messages.index', [
             'messages' => $list->paginate(),
             'sort' => [$list->sortKey(), $list->sortDirection()],
+            'scope' => $scope,
+            'defaultScope' => $this->defaultScope(),
             'counts' => ['all' => (int) $counts->sum(), ...collect(InquiryStatus::cases())->mapWithKeys(fn (InquiryStatus $s) => [$s->value => (int) $counts->get($s->value, 0)])->all()],
-            'assignees' => InquiryFollowUp::assignees(),
+            'scopeCounts' => $scopeCounts,
+            'assignees' => FollowUp::assignees(ContactMessage::class),
             'filterProduct' => $request->filled('product') ? Product::query()->find((int) $request->query('product')) : null,
         ]);
     }
@@ -85,30 +99,38 @@ class ContactMessageController extends AdminController
         }, 'inquiries-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function show(ContactMessage $contactMessage): View
+    public function show(ContactMessage $contactMessage, ReplyComposer $composer, MailDiagnostics $diagnostics): View
     {
         $this->authorize('view', $contactMessage);
         $contactMessage->load(['product', 'assignee', 'attachments', 'notes.admin']);
 
         $order = $this->matchingOrder($contactMessage);
+        $admin = $this->admin();
 
         return view('admin.contact-messages.show', [
             'contactMessage' => $contactMessage,
-            'order' => $order && $this->admin()->can('view', $order) ? $order : null,
-            'assignees' => InquiryFollowUp::assignees(),
+            'order' => $order && $admin->can('view', $order) ? $order : null,
+            'assignees' => FollowUp::assignees(ContactMessage::class),
+            'records' => CustomerTimeline::linkFor(null, $contactMessage->email),
+            // 「回复客户」卡片：只给能编辑这条询盘的人
+            'reply' => $admin->can('update', $contactMessage) ? [
+                'templates' => $composer->templates($contactMessage, $admin),
+                'subject' => $composer->defaultSubject($contactMessage),
+                'delivers' => $diagnostics->mailer()['delivers'],
+            ] : null,
         ]);
     }
 
     /**
      * 跟进：改状态、负责人，写备注（都可以单独提交）。
      */
-    public function update(Request $request, ContactMessage $contactMessage, InquiryFollowUp $followUp): RedirectResponse
+    public function update(Request $request, ContactMessage $contactMessage, FollowUp $followUp): RedirectResponse
     {
         $this->authorize('update', $contactMessage);
 
         $data = $request->validate([
             'status' => ['sometimes', 'required', Rule::enum(InquiryStatus::class)],
-            'assigned_admin_id' => ['sometimes', 'nullable', 'integer', Rule::in(InquiryFollowUp::assignees()->modelKeys())],
+            'assigned_admin_id' => ['sometimes', 'nullable', 'integer', Rule::in(FollowUp::assignees(ContactMessage::class)->modelKeys())],
             'note' => ['nullable', 'string', 'max:5000'],
         ], ['assigned_admin_id.in' => '只能指派给能查看询盘的启用管理员。'], ['status' => '状态', 'assigned_admin_id' => '负责人', 'note' => '跟进备注']);
 
@@ -126,7 +148,7 @@ class ContactMessageController extends AdminController
     /**
      * 列表里批量改状态。
      */
-    public function bulkStatus(Request $request, InquiryFollowUp $followUp): RedirectResponse
+    public function bulkStatus(Request $request, FollowUp $followUp): RedirectResponse
     {
         $this->authorize('update', ContactMessage::class);
 
@@ -144,6 +166,14 @@ class ContactMessageController extends AdminController
         }
 
         return back()->with('success', "已把 {$changed} 条询盘改为「{$status->label()}」。");
+    }
+
+    /**
+     * 列表里批量指派负责人（assignee = 管理员 id，none = 取消负责人）。每条都记指派记录，指派给别人时发邮件提醒。
+     */
+    public function bulkAssign(Request $request, FollowUp $followUp): RedirectResponse
+    {
+        return $this->assignInBulk($request, $followUp, ContactMessage::class, '询盘', '条');
     }
 
     /**
@@ -181,20 +211,23 @@ class ContactMessageController extends AdminController
         return redirect()->route('admin.contact-messages.index')->with('success', "已删除 {$messages->count()} 条询盘。");
     }
 
+    /**
+     * 每条询盘都是线索，没有负责人的都进「未分配」。
+     *
+     * @param  Builder<ContactMessage>  $query
+     * @return Builder<ContactMessage>
+     */
+    private function leadsOnly(Builder $query): Builder
+    {
+        return $query;
+    }
+
     private function filtered(Request $request): ListQuery
     {
-        $adminId = $this->admin()->id;
-
-        return ListQuery::for(ContactMessage::query()->with(['product', 'assignee']), $request)
+        return ListQuery::for($this->scoped(ContactMessage::query()->with(['product', 'assignee']), $this->scope($request)), $request)
             ->search(['name', 'email', 'company', 'phone', 'message', 'order_number'])
             ->filter('status', fn (Builder $q, mixed $v) => InquiryStatus::tryFrom((string) $v) ? $q->where('status', $v) : null)
             ->filter('source', fn (Builder $q, mixed $v) => array_key_exists((string) $v, ContactMessage::SOURCES) ? $q->where('source', $v) : null)
-            ->filter('assignee', fn (Builder $q, mixed $v) => match (true) {
-                $v === 'mine' => $q->where('assigned_admin_id', $adminId),
-                $v === 'none' => $q->whereNull('assigned_admin_id'),
-                is_numeric($v) => $q->where('assigned_admin_id', (int) $v),
-                default => null,
-            })
             ->filter('product', fn (Builder $q, mixed $v) => is_numeric($v) ? $q->where('product_id', (int) $v) : null)
             ->sorts(['created' => 'created_at', 'name' => 'name', 'activity' => 'last_activity_at'], default: 'created', defaultDirection: 'desc');
     }

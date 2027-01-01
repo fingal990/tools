@@ -32,6 +32,15 @@ class MailDiagnostics
     public const STUCK_MINUTES = 10;
 
     /**
+     * 操作成功提示里说客户邮件的那句话，例如 customerMailNote('发货邮件')：能真正发信时「顾客会收到发货邮件。」，
+     * 发信服务器没配好（delivers 为 false）时照实说「发信服务器还没配好，发货邮件没有发出。」。
+     */
+    public function customerMailNote(string $mail): string
+    {
+        return $this->mailer()['delivers'] ? "顾客会收到{$mail}。" : "发信服务器还没配好，{$mail}没有发出。";
+    }
+
+    /**
      * @return array{mailer: string, transport: string, host: string|null, port: string|null, scheme: string|null, username: string|null, password_set: bool, from_address: string|null, from_name: string|null, queued: bool, delivers: bool}
      */
     public function mailer(): array

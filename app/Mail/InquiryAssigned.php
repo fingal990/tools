@@ -13,7 +13,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * 提醒管理员：有询盘指派给了他。直接回复这封邮件就是回复顾客。
+ * 提醒管理员：有询盘指派给了他（assignedBy 为 null 时是新询盘轮流分配给他）。直接回复这封邮件就是回复顾客。
  */
 class InquiryAssigned extends Mailable implements ShouldQueue
 {
@@ -28,7 +28,7 @@ class InquiryAssigned extends Mailable implements ShouldQueue
     {
         return new Envelope(
             replyTo: [new Address($this->contactMessage->email, $this->contactMessage->name)],
-            subject: "询盘已指派给你：{$this->contactMessage->name}".($this->contactMessage->product ? "（{$this->contactMessage->product->name}）" : ''),
+            subject: ($this->assignedBy ? '询盘已指派给你：' : '新询盘自动分配给你：').$this->contactMessage->name.($this->contactMessage->product ? "（{$this->contactMessage->product->name}）" : ''),
         );
     }
 

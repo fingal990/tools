@@ -1,6 +1,7 @@
 {{--
     弹窗。打开：$dispatch('open-modal', 'ship')；关闭：$dispatch('close-modal', 'ship') 或 Esc。
     :show="true" 时页面加载后直接打开（例如表单校验失败返回时）。
+    弹窗里的表单可以用 x-confirm：点确认框里的按钮不会把弹窗关掉。
 --}}
 @props(['name', 'title', 'description' => null, 'show' => false, 'width' => 'max-w-lg'])
 <div x-data="{ open: @js((bool) $show) }"
@@ -10,7 +11,7 @@
      x-show="open" x-cloak
      class="adm-overlay fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-slate-950/50 px-4 pt-[10vh] pb-10 backdrop-blur-sm"
      role="dialog" aria-modal="true" aria-labelledby="modal-{{ $name }}-title">
-    <div x-ref="panel" x-show="open" x-transition @click.outside="open = false" {{ $attributes->class(['w-full rounded-2xl border border-slate-200 bg-white shadow-2xl', $width]) }}>
+    <div x-ref="panel" x-show="open" x-transition @click.outside="if (! $event.target.closest('[data-confirm-dialog]')) open = false" {{ $attributes->class(['w-full rounded-2xl border border-slate-200 bg-white shadow-2xl', $width]) }}>
         <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
             <div>
                 <h3 id="modal-{{ $name }}-title" class="text-[15px] font-extrabold text-slate-900">{{ $title }}</h3>

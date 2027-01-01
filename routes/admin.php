@@ -12,18 +12,22 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerReplyController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\OrderFormController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProductSetupController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\ProformaController;
 use App\Http\Controllers\Admin\ProjectCaseController;
 use App\Http\Controllers\Admin\QuoteController;
+use App\Http\Controllers\Admin\ReplyTemplateController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SearchController;
@@ -69,32 +73,48 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+        Route::put('/profile/leads', [ProfileController::class, 'updateLeads'])->name('profile.leads');
         Route::post('/two-factor/recovery-codes', [TwoFactorSetupController::class, 'regenerate'])->name('two-factor.recovery-codes.regenerate');
         Route::delete('/two-factor', [TwoFactorSetupController::class, 'destroy'])->name('two-factor.destroy');
 
         // 销售管理
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/export', [OrderController::class, 'export'])->middleware('throttle:10,1')->name('orders.export');
+        Route::get('/orders/create', [OrderFormController::class, 'create'])->name('orders.create');
+        Route::post('/orders', [OrderFormController::class, 'store'])->name('orders.store');
+        Route::get('/orders/lookup/products', [OrderFormController::class, 'products'])->name('orders.lookup.products');
+        Route::get('/orders/lookup/customers', [OrderFormController::class, 'customers'])->name('orders.lookup.customers');
+        Route::get('/orders/{order}/edit', [OrderFormController::class, 'edit'])->whereNumber('order')->name('orders.edit');
+        Route::put('/orders/{order}', [OrderFormController::class, 'update'])->whereNumber('order')->name('orders.update');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
         Route::post('/orders/{order}/ship', [OrderController::class, 'ship'])->whereNumber('order')->name('orders.ship');
         Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->whereNumber('order')->name('orders.complete');
         Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->whereNumber('order')->name('orders.refund');
         Route::post('/orders/{order}/confirm-payment', [OrderController::class, 'confirmPayment'])->whereNumber('order')->name('orders.confirm-payment');
+        Route::post('/orders/{order}/payments', [OrderController::class, 'recordPayment'])->whereNumber('order')->name('orders.record-payment');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
+        Route::get('/orders/{order}/proforma', [ProformaController::class, 'download'])->whereNumber('order')->middleware('throttle:proforma-pdf')->name('orders.proforma');
+        Route::post('/orders/{order}/proforma/send', [ProformaController::class, 'send'])->whereNumber('order')->middleware('throttle:customer-reply')->name('orders.proforma.send');
 
         Route::get('/quotes/export', [QuoteController::class, 'export'])->middleware('throttle:10,1')->name('quotes.export');
         Route::post('/quotes/bulk-destroy', [QuoteController::class, 'bulkDestroy'])->name('quotes.bulk-destroy');
+        Route::post('/quotes/bulk-assign', [QuoteController::class, 'bulkAssign'])->name('quotes.bulk-assign');
         Route::get('/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->whereNumber('quote')->middleware('throttle:30,1')->name('quotes.pdf');
+        // 回复客户：当场发邮件，命名限流器（普通 throttle:x,y 和导出、搜索共用一个计数）
+        Route::post('/quotes/{quote}/reply', [CustomerReplyController::class, 'quote'])->whereNumber('quote')->middleware('throttle:customer-reply')->name('quotes.reply');
         Route::resource('quotes', QuoteController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('quote');
 
         Route::get('/contact-messages/export', [ContactMessageController::class, 'export'])->middleware('throttle:10,1')->name('contact-messages.export');
         Route::post('/contact-messages/bulk-destroy', [ContactMessageController::class, 'bulkDestroy'])->name('contact-messages.bulk-destroy');
         Route::post('/contact-messages/bulk-status', [ContactMessageController::class, 'bulkStatus'])->name('contact-messages.bulk-status');
+        Route::post('/contact-messages/bulk-assign', [ContactMessageController::class, 'bulkAssign'])->name('contact-messages.bulk-assign');
+        Route::post('/contact-messages/{contact_message}/reply', [CustomerReplyController::class, 'inquiry'])->whereNumber('contact_message')->middleware('throttle:customer-reply')->name('contact-messages.reply');
         Route::get('/contact-messages/{contact_message}/attachments/{attachment}', [ContactMessageController::class, 'attachment'])->whereNumber(['contact_message', 'attachment'])->name('contact-messages.attachment');
         Route::resource('contact-messages', ContactMessageController::class)->only(['index', 'show', 'update', 'destroy'])->whereNumber('contact_message');
 
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
         Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
         Route::get('/customers/{user}/edit', [CustomerController::class, 'edit'])->whereNumber('user')->name('customers.edit');
@@ -177,6 +197,8 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::get('/store-settings', [StoreSettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/store-settings', [StoreSettingsController::class, 'update'])->name('settings.update');
         Route::post('/store-settings/test-mail', [StoreSettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
+        // 系统设置：回复模板（权限跟店铺设置共用）
+        Route::resource('reply-templates', ReplyTemplateController::class)->except('show')->whereNumber('reply_template');
         // 系统设置：支付方式
         Route::get('/payments', [PaymentMethodController::class, 'index'])->name('payments.index');
         Route::put('/payments/{code}', [PaymentMethodController::class, 'update'])->whereIn('code', PaymentSettings::CODES)->name('payments.update');

@@ -32,7 +32,7 @@ class AdminUiConventionsTest extends TestCase
     /** 规则 D 检查的新建/编辑页：resources/views/admin/{模块}/form.blade.php。 */
     private const EDIT_PAGES = [
         'categories', 'spec-templates', 'brands', 'customers', 'coupons', 'banners', 'project-cases', 'roles',
-        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admins',
+        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admins', 'reply-templates', 'orders',
     ];
 
     /** 规则 D：带 label 时必须同时写 en 的输入组件。 */

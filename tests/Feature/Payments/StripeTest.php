@@ -3,7 +3,9 @@
 namespace Tests\Feature\Payments;
 
 use App\Enums\OrderStatus;
+use App\Mail\LatePaymentAlert;
 use App\Mail\OrderConfirmation;
+use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\OrderService;
@@ -201,5 +203,27 @@ class StripeTest extends TestCase
         $this->assertNotNull($order->paid_at);
         $this->assertStringContainsString('Refund it in Stripe', $order->history->last()->note);
         Mail::assertNothingQueued();
+    }
+
+    public function test_a_payment_for_an_order_paid_by_bank_transfer_is_kept_for_a_refund(): void
+    {
+        config(['shop.order_notification_email' => 'sales@shop.example']);
+        $order = $this->placeTestOrder(gateway: 'stripe');
+        $this->pendingStripePayment($order);
+        $order->update(['deposit_amount' => 1350]);
+        app(OrderService::class)->recordManualPayment($order, 1350, now(), 'HSBC-1', null, Admin::factory()->create());
+
+        $event = ['type' => 'checkout.session.completed', 'data' => ['object' => $this->paidSession($order)]];
+        $this->sendWebhook($event)->assertOk();
+
+        $order->refresh();
+        $this->assertSame(OrderStatus::InProduction, $order->status);
+        $this->assertNull($order->paid_at);
+        $this->assertSame(1350, $order->amount_paid);
+        $session = $order->payments()->where('reference', 'cs_test_1')->sole();
+        $this->assertSame([Payment::STATUS_SUCCEEDED, Payment::KIND_UNAPPLIED], [$session->status, $session->kind]);
+        $this->assertStringContainsString('Refund it in Stripe', $order->history->last()->note);
+        Mail::assertQueued(LatePaymentAlert::class, fn (LatePaymentAlert $mail) => $mail->hasTo('sales@shop.example'));
+        Mail::assertNotQueued(OrderConfirmation::class);
     }
 }

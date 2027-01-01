@@ -8,6 +8,7 @@ use App\Enums\RolePreset;
 use App\Models\Admin;
 use App\Models\Product;
 use App\Models\Quote;
+use App\Models\QuoteNote;
 use App\Services\Quote\QuoteCalculator;
 use App\Support\Admin\Navigation;
 use Database\Seeders\DemoLedSeeder;
@@ -61,9 +62,13 @@ class AdminQuotesTest extends TestCase
             ->assertSee('https://wa.me/34600111222', false)
             ->assertSee('Festival');
 
-        $this->patch("/admin/quotes/{$quote->id}", ['status' => 'won', 'admin_note' => 'Deposit received'])->assertSessionHasNoErrors();
+        $this->patch("/admin/quotes/{$quote->id}", ['status' => 'won'])->assertSessionHasNoErrors();
         $this->assertSame(QuoteStatus::Won, $quote->fresh()->status);
-        $this->assertSame('Deposit received', $quote->fresh()->admin_note);
+        // 备注只能追加，记在跟进记录里，不再写旧的内部备注
+        $this->patch("/admin/quotes/{$quote->id}", ['note' => 'Deposit received'])->assertSessionHasNoErrors();
+        $this->assertSame('Deposit received', $quote->notes()->where('type', QuoteNote::TYPE_NOTE)->value('body'));
+        $this->assertNull($quote->fresh()->admin_note);
+        $this->get("/admin/quotes/{$quote->id}")->assertSee('添加备注')->assertSee('Deposit received')->assertDontSee('name="admin_note"', false);
 
         $this->patch("/admin/quotes/{$quote->id}", ['status' => 'lost'])->assertSessionHasErrors('status');
 

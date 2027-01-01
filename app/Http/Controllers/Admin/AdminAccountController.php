@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * 管理员账号。
+ * 管理员账号（含「接收新线索」「暂停接单」，见 LeadAssigner）。
  * - 不能修改自己的角色和启用状态，也不能删除自己，避免把自己锁在外面；
  * - 只能分配自己有权分配的角色（Admin::canAssignRole）；
  * - 至少保留一个启用的超级管理员。
@@ -182,14 +182,24 @@ class AdminAccountController extends AdminController
                 }
             }],
             'is_active' => ['boolean'],
+            'receives_leads' => ['sometimes', 'boolean'],
+            'leads_paused' => ['sometimes', 'boolean'],
         ], [], [
             'name' => '姓名',
             'email' => '登录邮箱',
             'password' => '密码',
             'role_id' => '角色',
+            'is_active' => '启用账号',
+            'receives_leads' => '接收新线索',
+            'leads_paused' => '暂停接单',
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
+        foreach (['receives_leads', 'leads_paused'] as $switch) {
+            if (array_key_exists($switch, $data)) {
+                $data[$switch] = (bool) $data[$switch];
+            }
+        }
 
         // 编辑时密码留空表示不修改
         if (blank($data['password'] ?? null)) {

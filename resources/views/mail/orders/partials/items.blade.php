@@ -2,7 +2,7 @@
 | Item | Qty | Total |
 |:-----|:---:|------:|
 @foreach ($order->items as $item)
-| {{ $item->name }}{{ $item->variant_name ? ' ('.$item->variant_name.')' : '' }} | {{ $item->quantity }} | {{ \App\Support\Money::format($item->line_total) }} |
+| {{ $item->name }}{{ $item->variant_name ? ' ('.$item->variant_name.')' : '' }}{{ $item->note ? ' – '.$item->note : '' }} | {{ $item->quantity }} | {{ \App\Support\Money::format($item->line_total) }} |
 @endforeach
 | Subtotal | | {{ \App\Support\Money::format($order->subtotal) }} |
 @if ($order->discount_total > 0)

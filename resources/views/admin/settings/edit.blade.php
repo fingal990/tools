@@ -430,7 +430,7 @@
         {{-- ───────────── 报价单 ───────────── --}}
         <div role="tabpanel" id="settings-panel-quote" aria-labelledby="settings-tab-quote" class="space-y-6"
              x-show="tab === 'quote'" @if ($tab !== 'quote') x-cloak @endif>
-            <x-admin.settings-panel title="在线报价单与 PDF 版式" description="前台在线报价器和 PDF 报价单使用。PDF 上的公司地址、邮箱和电话取自「基础资料」。">
+            <x-admin.settings-panel title="在线报价单与 PDF 版式" description="前台在线报价器、PDF 报价单和形式发票（PI）使用。PDF 上的公司地址、邮箱和电话取自「基础资料」。">
                 <x-admin.settings-group number="1" title="报价规则" description="前台在线报价器按这些规则计算箱体数量和报价有效期。">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.select name="quote_rounding" label="箱体数量取整" :value="$settings['quote_rounding'] ?? 'nearest'"
@@ -446,14 +446,21 @@
                     </div>
                 </x-admin.settings-group>
 
-                <x-admin.settings-group number="3" title="贸易条款与银行信息" description="按原样印在 PDF 报价单里（英文）。">
+                <x-admin.settings-group number="3" title="贸易条款与银行信息" description="按原样印在 PDF 报价单和形式发票里（英文）。形式发票的付款条款优先用订单上填的。">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.input name="quote_price_term" label="价格条款（Price term）" :value="$settings['quote_price_term']" maxlength="255" placeholder="FOB Shenzhen" />
                         <x-admin.input name="quote_warranty" label="质保（Warranty）" :value="$settings['quote_warranty']" maxlength="255" placeholder="2 years" />
-                        <x-admin.textarea name="quote_payment_term" label="付款条款（Payment term）" :value="$settings['quote_payment_term']" rows="2" maxlength="500" placeholder="50% T/T for deposit, full payment before shipment." />
+                        <x-admin.textarea name="quote_payment_term" label="付款条款（Payment term）" :value="$settings['quote_payment_term']" rows="2" maxlength="500" placeholder="30% T/T for deposit, full payment before shipment."
+                                          hint="后台开单的订金比例默认 30%，这里写的比例请和它一致；比例不同的订单，在开单页的「付款条款」里单独改。" />
                         <x-admin.textarea name="quote_lead_time" label="交期（Lead time）" :value="$settings['quote_lead_time']" rows="2" maxlength="500" placeholder="Small orders within 15 days after the deposit." />
                         <x-admin.textarea name="quote_bank_info" label="银行信息（Bank information）" :value="$settings['quote_bank_info']" rows="6" maxlength="2000" class="font-mono" wrapper-class="sm:col-span-2"
                                           :placeholder="implode(PHP_EOL, ['Account Number: 63007963759', 'Account Name: ...', 'SWIFT/BIC Code: CHASHKHH', 'Bank Name: ...'])" hint="每行一项，格式「名称: 内容」，按原样印在 PDF 里。" />
+                    </div>
+                </x-admin.settings-group>
+                <x-admin.settings-group number="4" title="公司信息（形式发票）" description="印在形式发票（PI）的卖方信息里。地址、邮箱和电话取自「基础资料」。">
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <x-admin.input name="company_legal_name" label="公司全称（英文）" :value="$settings['company_legal_name']" maxlength="255" placeholder="Shenzhen Bright LED Technology Co., Ltd." hint="营业执照上的英文名称。留空时用店铺名称。" />
+                        <x-admin.input name="company_tax_id" label="税号（VAT / Tax ID）" :value="$settings['company_tax_id']" maxlength="100" placeholder="91440300MA5F000001" hint="留空时形式发票上不印税号。" />
                     </div>
                 </x-admin.settings-group>
             </x-admin.settings-panel>

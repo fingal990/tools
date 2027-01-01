@@ -7,10 +7,16 @@
     $firstOpen = array_search(false, array_column($setup, 'done'), true);
 @endphp
 <x-layouts.admin title="仪表盘">
-    @if ($showSetup)
+    @if ($showSetup || $todo['switch'])
         <x-slot:head>
-            {{-- 「暂时隐藏」过的话在页面显示前就藏起来，免得清单闪一下（components/setup-checklist.js） --}}
-            <script>try { if (localStorage.getItem('adm_setup_hidden') === '1') document.documentElement.classList.add('adm-setup-hidden'); } catch (e) {}</script>
+            @if ($showSetup)
+                {{-- 「暂时隐藏」过的话在页面显示前就藏起来，免得清单闪一下（components/setup-checklist.js） --}}
+                <script>try { if (localStorage.getItem('adm_setup_hidden') === '1') document.documentElement.classList.add('adm-setup-hidden'); } catch (e) {}</script>
+            @endif
+            @if ($todo['switch'])
+                {{-- 「今日待办」选过的「我的 / 全部」在页面显示前就切好，免得先闪一下另一份列表（components/today-todo.js） --}}
+                <script>(function () { var scope = @js($todo['default']); try { var saved = localStorage.getItem(@js($todo['storageKey'])); if (saved === 'mine' || saved === 'all') scope = saved; } catch (e) {} if (scope === 'all') document.documentElement.classList.add('adm-todo-all'); })();</script>
+            @endif
         </x-slot:head>
     @endif
 
@@ -29,7 +35,7 @@
                         @elseif ($pendingReviews > 0)
                             有 {{ $pendingReviews }} 条商品评价等待审核。
                         @else
-                            目前没有待处理的订单。
+                            目前没有等待发货的订单。
                         @endif
                     </p>
                 </div>
@@ -55,6 +61,10 @@
                 </div>
             </div>
         </div>
+
+        @if ($todo['columns'] !== [])
+            @include('admin.partials.today-todo', ['todo' => $todo])
+        @endif
 
         @if ($showSetup)
             {{-- 开店清单：每一步按目标页面的权限显示（App\Support\Admin\SetupChecklist） --}}

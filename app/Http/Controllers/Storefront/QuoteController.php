@@ -12,6 +12,7 @@ use App\Models\Quote;
 use App\Services\CartService;
 use App\Services\Quote\QuoteCalculator;
 use App\Services\Quote\QuotePdf;
+use App\Services\Sales\LeadAssigner;
 use App\Support\Notifications;
 use App\Support\Stats\StatsRecorder;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -127,31 +129,39 @@ class QuoteController extends Controller
 
     /**
      * The customer sends the quotation with their contact details to the sales team.
+     * 第一次提交、还没有负责人时，在接收新线索的员工之间轮流分配（LeadAssigner）；再次提交不重新分配，也不占次序。
      */
-    public function inquiry(QuoteInquiryRequest $request, Quote $quote, StatsRecorder $stats): RedirectResponse
+    public function inquiry(QuoteInquiryRequest $request, Quote $quote, StatsRecorder $stats, LeadAssigner $assigner): RedirectResponse
     {
         $back = redirect()->to(route('quotes.show', $quote).'#quote-inquiry')
             ->with('inquiry_sent', __('Thank you! Our sales team has received your quotation and will contact you soon.'));
 
-        // 机器人看到的结果和真人一样，但不保存也不发信
+        // 机器人看到的结果和真人一样，但不保存、不分配也不发信
         if ($request->looksAutomated()) {
             return $back;
         }
 
         $data = $request->validated();
+        $first = ! $quote->isSubmitted();
 
-        $quote->update([
-            'name' => trim($data['name']),
-            'email' => trim($data['email']),
-            'company' => filled($data['company'] ?? null) ? trim($data['company']) : null,
-            'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
-            'country' => $data['country'] ?? null,
-            'message' => filled($data['message'] ?? null) ? trim($data['message']) : null,
-            'user_id' => $quote->user_id ?? $request->user('web')?->id,
-            'submitted_at' => $quote->submitted_at ?? now(),
-            // 已在跟进中的报价单再次提交时保持原状态
-            'status' => in_array($quote->status, [QuoteStatus::Generated, QuoteStatus::Closed], true) ? QuoteStatus::Submitted : $quote->status,
-        ]);
+        DB::transaction(function () use ($quote, $data, $request, $first, $assigner): void {
+            $quote->update([
+                'name' => trim($data['name']),
+                'email' => trim($data['email']),
+                'company' => filled($data['company'] ?? null) ? trim($data['company']) : null,
+                'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
+                'country' => $data['country'] ?? null,
+                'message' => filled($data['message'] ?? null) ? trim($data['message']) : null,
+                'user_id' => $quote->user_id ?? $request->user('web')?->id,
+                'submitted_at' => $quote->submitted_at ?? now(),
+                // 已在跟进中的报价单再次提交时保持原状态
+                'status' => in_array($quote->status, [QuoteStatus::Generated, QuoteStatus::Closed], true) ? QuoteStatus::Submitted : $quote->status,
+            ]);
+
+            if ($first && $quote->assigned_admin_id === null) {
+                $assigner->assign($quote);
+            }
+        });
 
         foreach (Notifications::leadRecipients() as $to) {
             Mail::to($to)->queue(new QuoteInquiryReceived($quote));

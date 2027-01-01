@@ -21,8 +21,11 @@ use Illuminate\Support\Str;
  * @property list<string>|null $two_factor_recovery_codes SHA-256 hashes of the unused recovery codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property Carbon|null $last_login_at
+ * @property bool $receives_leads 在「接收新线索」名单里：前台新询盘和第一次提交的报价单轮流分配给这些人（LeadAssigner）
+ * @property bool $leads_paused 暂停接单（请假）：暂时不分新线索
+ * @property Carbon|null $last_lead_assigned_at 上次自动分到线索的时间，轮流分配按它排队
  */
-#[Fillable(['name', 'email', 'password', 'is_active', 'role_id'])]
+#[Fillable(['name', 'email', 'password', 'is_active', 'role_id', 'receives_leads', 'leads_paused'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class Admin extends Authenticatable
 {
@@ -143,6 +146,9 @@ class Admin extends Authenticatable
     {
         return [
             'is_active' => 'boolean',
+            'receives_leads' => 'boolean',
+            'leads_paused' => 'boolean',
+            'last_lead_assigned_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',

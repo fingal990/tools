@@ -26,7 +26,7 @@
             </div>
             <div>
                 <dt class="text-gray-500">Status</dt>
-                <dd class="font-medium">{{ $order->status->getLabel() }}</dd>
+                <dd class="font-medium">{{ $order->statusLabel() }}</dd>
             </div>
             @if ($order->tracking_number)
                 <div class="sm:col-span-3">
@@ -42,8 +42,55 @@
             @endif
         </dl>
 
-        @if ($order->isAwaitingPayment() && $order->payment_method === 'bank_transfer')
-            @php($bankTransfer = app(\App\Payments\BankTransferGateway::class))
+        @if ($order->collectsByBankTransfer())
+            {{-- Staff-created order, or money already received: paid by bank transfer only, deposit first, then the balance. --}}
+            @php($dueLabel = $order->depositDue() > 0 ? 'Deposit due' : ($order->hasDeposit() ? 'Balance due' : 'Amount due'))
+            <section class="mt-6 rounded-lg border border-sky-200 bg-sky-50/60 p-5" aria-labelledby="bank-transfer-title">
+                <h2 id="bank-transfer-title" class="font-semibold text-sky-900">Please pay by bank transfer</h2>
+                <p class="mt-1 text-sm text-sky-900/80">
+                    @if ($order->depositDue() > 0)
+                        Please transfer the deposit below. We start production when the deposit arrives and email you; the balance is due before we ship.
+                    @elseif ($order->status === \App\Enums\OrderStatus::InProduction)
+                        We have received your deposit and your order is in production. Please transfer the balance below; we ship your order once it has arrived.
+                    @else
+                        Please transfer the amount below. We will email you once the full amount has arrived.
+                    @endif
+                </p>
+
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    <div class="rounded-md bg-white p-3 ring-1 ring-sky-100">
+                        <dt class="text-gray-500">{{ $dueLabel }}</dt>
+                        <dd class="mt-0.5 text-lg font-bold">{{ \App\Support\Money::format($order->amountDueNow()) }} <span class="text-sm font-medium text-gray-500">{{ $order->currency }}</span></dd>
+                    </div>
+                    <div class="rounded-md bg-white p-3 ring-1 ring-sky-100">
+                        <dt class="text-gray-500">Payment reference</dt>
+                        <dd class="mt-0.5 text-lg font-bold">Order #{{ $order->number }}</dd>
+                    </div>
+                </dl>
+
+                <dl class="mt-3 divide-y divide-sky-100 rounded-md bg-white px-4 text-sm ring-1 ring-sky-100">
+                    <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Order total</dt><dd class="font-medium">{{ \App\Support\Money::format($order->total) }}</dd></div>
+                    @if ($order->hasDeposit())
+                        <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Deposit</dt><dd class="font-medium">{{ \App\Support\Money::format($order->deposit_amount) }}{{ $order->deposit_paid_at ? ' (received)' : '' }}</dd></div>
+                    @endif
+                    @if ($order->amount_paid > 0)
+                        <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Received so far</dt><dd class="font-medium text-green-700">{{ \App\Support\Money::format($order->amount_paid) }}</dd></div>
+                    @endif
+                    @if ($order->depositDue() > 0)
+                        {{-- Before the deposit: the balance is what is left after it, not everything still unpaid. --}}
+                        <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Balance, due before shipping</dt><dd class="font-semibold">{{ \App\Support\Money::format($order->total - $order->deposit_amount) }}</dd></div>
+                    @else
+                        <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Balance due</dt><dd class="font-semibold">{{ \App\Support\Money::format($order->balanceDue()) }}</dd></div>
+                    @endif
+                </dl>
+
+                @if ($order->payment_terms)
+                    <p class="mt-4 text-sm text-gray-700"><span class="font-semibold text-gray-900">Payment terms:</span> <span class="whitespace-pre-line">{{ $order->payment_terms }}</span></p>
+                @endif
+
+                @include('orders.partials.bank-details')
+            </section>
+        @elseif ($order->isAwaitingPayment() && $order->payment_method === 'bank_transfer')
             {{-- Bank transfer (T/T): details to wire the money; an admin confirms it when it arrives. --}}
             <section class="mt-6 rounded-lg border border-sky-200 bg-sky-50/60 p-5" aria-labelledby="bank-transfer-title">
                 <h2 id="bank-transfer-title" class="font-semibold text-sky-900">Please pay by bank transfer</h2>
@@ -63,21 +110,7 @@
                     </div>
                 </dl>
 
-                @if (($bankDetails = $bankTransfer->bankDetails()) !== [])
-                    <h3 class="mt-5 text-sm font-semibold text-gray-900">Bank details</h3>
-                    <dl class="mt-2 divide-y divide-sky-100 rounded-md bg-white px-4 text-sm ring-1 ring-sky-100">
-                        @foreach ($bankDetails as $row)
-                            <div class="flex flex-wrap justify-between gap-x-6 gap-y-0.5 py-2">
-                                <dt class="text-gray-500">{{ $row['label'] }}</dt>
-                                <dd class="font-mono font-medium break-all">{{ $row['value'] }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                @endif
-
-                @if ($instructions = $bankTransfer->instructions())
-                    <p class="mt-4 text-sm whitespace-pre-line text-gray-700">{{ $instructions }}</p>
-                @endif
+                @include('orders.partials.bank-details')
 
                 @php($online = array_diff_key($gateways, ['bank_transfer' => true]))
                 @if ($online !== [])
@@ -128,6 +161,9 @@
                                 <span class="text-gray-500">({{ $item->variant_name }})</span>
                             @endif
                             <span class="text-gray-500">× {{ $item->quantity }}</span>
+                            @if ($item->note)
+                                <span class="block text-xs text-gray-500">{{ $item->note }}</span>
+                            @endif
                         </span>
                         <span>{{ \App\Support\Money::format($item->line_total) }}</span>
                     </li>

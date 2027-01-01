@@ -27,7 +27,8 @@ class PayPalPaymentController extends Controller
             return redirect()->route('orders.show', $order);
         }
 
-        if (! $order->isAwaitingPayment()) {
+        // Nothing is captured for orders that can no longer be paid online (expired, canceled, paid by bank transfer).
+        if (! $order->acceptsOnlinePayment()) {
             return redirect()->route('orders.show', $order)->withErrors(['payment' => 'This order can no longer be paid.']);
         }
 

@@ -4,6 +4,7 @@ namespace Tests\Feature\Payments;
 
 use App\Enums\OrderStatus;
 use App\Mail\OrderConfirmation;
+use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\OrderService;
@@ -140,6 +141,21 @@ class PayPalTest extends TestCase
             ->assertSessionHasErrors('payment');
 
         Http::assertNothingSent();
+    }
+
+    public function test_orders_paid_by_bank_transfer_are_not_captured(): void
+    {
+        Http::fake();
+        $order = $this->placeTestOrder(gateway: 'paypal');
+        $this->pendingPayPalPayment($order);
+        $order->update(['deposit_amount' => 1350]);
+        app(OrderService::class)->recordManualPayment($order, 1350, now(), 'HSBC-1', null, Admin::factory()->create());
+
+        $this->get(route('payments.paypal.return', $order).'?token=PAYPAL-ORDER-1')
+            ->assertSessionHasErrors('payment');
+
+        Http::assertNothingSent();
+        $this->assertSame(OrderStatus::InProduction, $order->fresh()->status);
     }
 
     public function test_unknown_paypal_tokens_are_ignored(): void

@@ -29,7 +29,8 @@ class NavigationTest extends TestCase
         $this->assertSame(self::GROUPS, array_column($groups, 'title'));
         $this->assertSame(['订单管理', '报价单', '询盘管理', '商品评价'], array_column($groups[1]['items'], 'label'));
         $this->assertSame(['运费区域', '税率', '管理员账号', '角色与权限'], array_column($groups[6]['items'], 'label'));
-        $this->assertSame(25, count(array_merge(...array_column($groups, 'items'))));
+        $this->assertSame(['店铺设置', '支付方式', '回复模板'], array_column($groups[5]['items'], 'label'));
+        $this->assertSame(26, count(array_merge(...array_column($groups, 'items'))));
     }
 
     public function test_the_permission_table_uses_the_same_groups(): void

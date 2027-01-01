@@ -4,9 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Services\Orders\ProformaPdf;
 use App\Services\OrderService;
 use App\Support\Admin\ListQuery;
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
+use App\Support\Money;
+use App\Support\Sales\CustomerTimeline;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +21,7 @@ use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * 订单只由结算流程创建，后台只能查看、变更状态（发货、完成、退款、取消）和导出。
+ * 订单由网站结算流程创建，或者在后台开单（OrderFormController）；这里查看、登记收款、变更状态（发货、完成、退款、取消）和导出。
  */
 class OrderController extends AdminController
 {
@@ -27,6 +32,7 @@ class OrderController extends AdminController
         'all' => ['全部订单', null, null],
         'pending' => ['待付款', OrderStatus::Pending, null],
         'transfer' => ['待付款（转账）', OrderStatus::Pending, 'bank_transfer'],
+        'production' => ['生产中', OrderStatus::InProduction, null],
         'paid' => ['待发货', OrderStatus::Paid, null],
         'shipped' => ['已发货', OrderStatus::Shipped, null],
         'completed' => ['已完成', OrderStatus::Completed, null],
@@ -87,7 +93,7 @@ class OrderController extends AdminController
                         'number' => $order->number,
                         'created' => $order->created_at?->format('Y-m-d H:i'),
                         'paid' => $order->paid_at?->format('Y-m-d H:i'),
-                        'status' => $order->status->getLabel(),
+                        'status' => $order->statusLabel(),
                         'email' => $order->email,
                         'name' => trim(($address['first_name'] ?? '').' '.($address['last_name'] ?? '')),
                         'country' => $country ? ($countries[$country] ?? $country) : '',
@@ -115,16 +121,26 @@ class OrderController extends AdminController
         }, 'orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function show(Order $order): View
+    public function show(Order $order, ProformaPdf $proforma, MailDiagnostics $diagnostics): View
     {
         $this->authorize('view', $order);
 
-        $order->load(['items', 'history.admin', 'user']);
+        $order->load(['items', 'history.admin', 'user', 'payments.admin', 'quote', 'createdByAdmin']);
 
-        return view('admin.orders.show', ['order' => $order]);
+        return view('admin.orders.show', [
+            'order' => $order,
+            'records' => CustomerTimeline::linkFor($order->user, $order->email),
+            // 「形式发票（PI）」卡片：下载给能看订单的人；发给客户给业务员（sendProforma），发信服务器没配好时只能下载
+            'proforma' => [
+                'number' => $proforma->number($order),
+                'canSend' => $this->admin()->can('sendProforma', $order),
+                'delivers' => $diagnostics->mailer()['delivers'],
+                'mail' => $proforma->coverMail($order),
+            ],
+        ]);
     }
 
-    public function ship(Request $request, Order $order, OrderService $orders): RedirectResponse
+    public function ship(Request $request, Order $order, OrderService $orders, MailDiagnostics $diagnostics): RedirectResponse
     {
         $this->authorize('ship', $order);
 
@@ -138,7 +154,7 @@ class OrderController extends AdminController
             $data['tracking_number'] ?? null,
             $data['tracking_url'] ?? null,
             $this->admin(),
-        ), '订单已标记为已发货，已给顾客发送发货邮件。');
+        ), '订单已标记为已发货。'.$diagnostics->customerMailNote('发货邮件'));
     }
 
     public function complete(Order $order, OrderService $orders): RedirectResponse
@@ -160,7 +176,7 @@ class OrderController extends AdminController
     /**
      * 银行转账到账：把订单改成已付款，顾客收到订单确认邮件。
      */
-    public function confirmPayment(Request $request, Order $order, OrderService $orders): RedirectResponse
+    public function confirmPayment(Request $request, Order $order, OrderService $orders, MailDiagnostics $diagnostics): RedirectResponse
     {
         $this->authorize('confirmPayment', $order);
 
@@ -177,7 +193,62 @@ class OrderController extends AdminController
             return $back->with('error', '只能确认还在待付款的银行转账订单。订单可能已经付款、过期取消，或者顾客改用了其他支付方式，请刷新页面查看。');
         }
 
-        return $back->with('success', '已确认收款，订单已变为已付款，顾客会收到付款确认邮件。');
+        return $back->with('success', '已确认收款，订单已变为已付款。'.$diagnostics->customerMailNote('付款确认邮件'));
+    }
+
+    /**
+     * 登记一笔到账的银行转账（订金、尾款或其中一部分）。订金到账变「生产中」，全部付清变「已付款」。
+     */
+    public function recordPayment(Request $request, Order $order, OrderService $orders, MailDiagnostics $diagnostics): RedirectResponse
+    {
+        $this->authorize('recordPayment', $order);
+
+        $back = redirect()->route('admin.orders.show', $order);
+
+        if (! $order->takesManualPayments()) {
+            return $back->with('error', '这笔订单现在不能登记收款：已经付清、已取消或已发货。请刷新页面查看。');
+        }
+
+        $due = $order->balanceDue();
+        $data = $request->validateWithBag('recordPayment', [
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:'.number_format($due / 100, 2, '.', '')],
+            'received_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.self::latestReceivedDate()],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'amount.decimal' => '收款金额最多两位小数。',
+            'amount.min' => '收款金额要大于 0。',
+            'amount.max' => '收款金额不能超过待收的 '.Money::format($due).'。',
+            'received_at.before_or_equal' => '到账日期不能晚于今天。',
+        ], ['amount' => '收款金额', 'received_at' => '到账日期', 'reference' => '银行水单号', 'note' => '备注']);
+
+        $amount = (int) Money::toCents($data['amount']);
+        $was = $order->status;
+
+        try {
+            $orders->recordManualPayment($order, $amount, Carbon::createFromFormat('!Y-m-d', $data['received_at']), $data['reference'] ?? null, $data['note'] ?? null, $this->admin());
+        } catch (InvalidArgumentException) {
+            return $back->with('error', '订单的收款情况刚刚有变化，请刷新页面后再登记。');
+        }
+
+        $order->refresh();
+        $received = '已登记收款 '.Money::format($amount).'。';
+
+        return $back->with('success', $received.match (true) {
+            $order->status === OrderStatus::Paid => '订单已全部付清，变为「已付款」，可以发货了；'.$diagnostics->customerMailNote('付款确认邮件'),
+            $was === OrderStatus::Pending && $order->status === OrderStatus::InProduction => '订金已付清，订单变为「生产中」，'.$diagnostics->customerMailNote('订金到账邮件'),
+            $order->depositDue() > 0 => '订金还差 '.Money::format($order->depositDue()).'，订单仍是「待付款」。',
+            $order->status === OrderStatus::InProduction => '尾款还差 '.Money::format($order->balanceDue()).'，付清后才能发货。',
+            default => '还差 '.Money::format($order->balanceDue()).'，订单仍是「待付款」；收到过钱的订单不会自动取消。',
+        });
+    }
+
+    /**
+     * 登记收款时可选的最晚到账日期。日期按服务器时间（UTC）算，多留一天，北京时间早上登记当天的款也不会报错。
+     */
+    public static function latestReceivedDate(): string
+    {
+        return now()->addDay()->toDateString();
     }
 
     public function cancel(Request $request, Order $order, OrderService $orders): RedirectResponse

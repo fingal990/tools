@@ -30,7 +30,7 @@
                     @foreach ($recentOrders as $order)
                         <li class="flex justify-between py-2">
                             <a href="{{ route('orders.show', $order) }}" class="text-indigo-600 hover:underline">#{{ $order->number }}</a>
-                            <span class="text-gray-600">{{ $order->status->getLabel() }}</span>
+                            <span class="text-gray-600">{{ $order->statusLabel() }}</span>
                             <span>{{ \App\Support\Money::format($order->total) }}</span>
                         </li>
                     @endforeach

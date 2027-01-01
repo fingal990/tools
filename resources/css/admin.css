@@ -18,6 +18,9 @@
 /* 仪表盘开店清单点了「暂时隐藏」（components/setup-checklist.js） */
 @custom-variant setup-hidden (&:where(html.adm-setup-hidden *));
 
+/* 仪表盘「今日待办」切到「全部」（components/today-todo.js） */
+@custom-variant todo-all (&:where(html.adm-todo-all *));
+
 @layer base {
     html {
         -webkit-font-smoothing: antialiased;

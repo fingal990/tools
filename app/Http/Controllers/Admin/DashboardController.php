@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Support\Admin\SetupChecklist;
+use App\Support\Admin\TodayTodo;
 use App\Support\Money;
 use App\Support\SalesReport;
 use App\Support\Stats\Stats;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
 
 /**
  * 仪表盘：每个区块按权限显示（销售数据 reports.view，访问统计 statistics.view，待发货 orders.view + orders.ship，商品 products.view）。
- * 开店清单（SetupChecklist）每一步按目标页面的权限显示。
+ * 开店清单（SetupChecklist）每一步按目标页面的权限显示；「今日待办」（TodayTodo）每一栏按能不能查看询盘、报价单、订单显示。
  */
 class DashboardController extends AdminController
 {
@@ -44,6 +45,7 @@ class DashboardController extends AdminController
             'admin' => $admin,
             'can' => $can,
             'setup' => $setup->steps($admin),
+            'todo' => TodayTodo::for($admin),
             'toShipCount' => $can['fulfill'] || $admin->hasPermission(AdminPermission::OrdersView) ? Order::query()->where('status', OrderStatus::Paid)->count() : 0,
             'pendingReviews' => $can['reviews'] ? ProductReview::query()->where('status', ReviewStatus::Pending)->count() : 0,
             'kpis' => $can['reports'] ? $this->kpis($report) : [],

@@ -6,7 +6,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['order_id', 'product_id', 'product_variant_id', 'name', 'variant_name', 'sku', 'unit_price', 'quantity', 'line_total', 'stock_reserved'])]
+/**
+ * A line of an order, a snapshot of what was bought. note: a short customer-facing remark on staff-created
+ * orders (e.g. "Included in display price" for quote lines priced into the cabinets), shown to the customer.
+ */
+#[Fillable(['order_id', 'product_id', 'product_variant_id', 'name', 'variant_name', 'sku', 'note', 'unit_price', 'quantity', 'line_total', 'stock_reserved'])]
 class OrderItem extends Model
 {
     /**

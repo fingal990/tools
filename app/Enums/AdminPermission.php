@@ -10,12 +10,14 @@ enum AdminPermission: string
 {
     // 订单、顾客、询盘、报价单
     case OrdersView = 'orders.view';
+    case OrdersCreate = 'orders.create';
     case OrdersShip = 'orders.ship';
     case OrdersComplete = 'orders.complete';
     case OrdersCancel = 'orders.cancel';
     case OrdersRefund = 'orders.refund';
     case OrdersExport = 'orders.export';
     case OrdersConfirmPayment = 'orders.confirm_payment';
+    case OrdersRecordPayment = 'orders.record_payment';
     case CustomersView = 'customers.view';
     case CustomersCreate = 'customers.create';
     case CustomersUpdate = 'customers.update';
@@ -152,11 +154,14 @@ enum AdminPermission: string
     {
         return match ($this->action()) {
             'view' => '查看',
-            'create' => '新增',
+            'create' => match ($this) {
+                self::OrdersCreate => '新增（后台开单、改单）',
+                default => '新增',
+            },
             'update' => match ($this) {
                 self::MediaUpdate => '编辑（重命名、移动、文件夹）',
-                self::ContactMessagesUpdate => '编辑（状态、跟进、指派）',
-                self::QuotesUpdate => '编辑（状态、备注）',
+                self::ContactMessagesUpdate => '编辑（状态、跟进、指派、回复客户）',
+                self::QuotesUpdate => '编辑（状态、跟进、指派、回复客户）',
                 self::CustomersUpdate => '编辑（资料、停用）',
                 self::PaymentsUpdate => '编辑（开关、密钥、测试）',
                 default => '编辑',
@@ -167,6 +172,7 @@ enum AdminPermission: string
             'cancel' => '取消',
             'refund' => '退款',
             'confirm_payment' => '确认收款（银行转账）',
+            'record_payment' => '登记收款（订金、尾款）',
             'export' => '导出 CSV',
             'import' => '导入 CSV',
             'password_reset' => '发送重置密码邮件',

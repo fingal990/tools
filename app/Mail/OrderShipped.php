@@ -16,6 +16,8 @@ class OrderShipped extends Mailable implements ShouldQueue
 
     public function __construct(public Order $order)
     {
+        // Staff ship in the admin, whose locale is Chinese.
+        $this->locale('en');
         $this->afterCommit();
     }
 

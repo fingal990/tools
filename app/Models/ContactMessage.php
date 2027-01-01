@@ -15,10 +15,12 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * 询盘（后台「询盘管理」）：「联系我们」页面留言、商品页询盘表单、悬浮客服的邮件询盘。
- * status 是跟进状态（InquiryStatus），assigned_admin_id 是负责人，notes 是跟进记录，attachments 是顾客上传的附件。
+ * status 是跟进状态（InquiryStatus），assigned_admin_id 是负责人，notes 是跟进记录，attachments 是顾客上传的附件，
+ * first_responded_at 是第一次在后台回复客户的时间（「回复客户」发出或点了「我已回复」）。
  *
  * @property InquiryStatus $status
  * @property Carbon|null $last_activity_at
+ * @property Carbon|null $first_responded_at
  */
 #[Fillable([
     'source', 'status', 'assigned_admin_id', 'product_id', 'name', 'email', 'company', 'phone', 'country',
@@ -158,6 +160,7 @@ class ContactMessage extends Model
         return [
             'status' => InquiryStatus::class,
             'last_activity_at' => 'datetime',
+            'first_responded_at' => 'datetime',
         ];
     }
 }

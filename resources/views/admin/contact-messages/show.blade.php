@@ -1,21 +1,22 @@
 @use('App\Enums\InquiryStatus')
-@use('App\Models\InquiryNote')
-@use('App\Services\Inquiries\InquiryFollowUp')
 @php
     $canUpdate = auth('admin')->user()->can('update', $contactMessage);
     $subject = 'Re: '.config('app.name').($contactMessage->product ? ' - '.$contactMessage->product->name : '').($contactMessage->order_number ? ' #'.$contactMessage->order_number : '');
     $mailto = 'mailto:'.$contactMessage->email.'?subject='.rawurlencode($subject);
-    $noteIcons = [InquiryNote::TYPE_NOTE => 'chat', InquiryNote::TYPE_STATUS => 'refresh', InquiryNote::TYPE_ASSIGN => 'user'];
 @endphp
 <x-layouts.admin title="询盘管理">
     <div class="w-full space-y-6">
         <x-admin.page-header :title="'询盘：'.$contactMessage->name" :back="route('admin.contact-messages.index')"
-                             :description="$canUpdate ? '先用邮件回复顾客，再在「跟进」里改状态；跟进情况记在「跟进记录」里。' : null">
+                             :description="$canUpdate ? '在「回复客户」里给顾客发邮件，发出后新询盘自动改成「跟进中」；回复和其他跟进都记在「跟进记录」里。' : null">
             <x-slot:actions>
                 @can('delete', $contactMessage)
                     <x-admin.delete-button :action="route('admin.contact-messages.destroy', $contactMessage)" title="删除询盘" message="删除后无法恢复，附件和跟进记录会一起删除。" label="删除" />
                 @endcan
-                <a href="{{ $mailto }}" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 用邮件回复</a>
+                @if ($reply)
+                    <a href="#customer-reply" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 回复客户</a>
+                @else
+                    <a href="{{ $mailto }}" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 用邮件回复</a>
+                @endif
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -57,7 +58,11 @@
                     @endif
                 </x-admin.card>
 
-                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。改状态和指派负责人会自动记下来。">
+                @if ($reply)
+                    <x-admin.customer-reply :action="route('admin.contact-messages.reply', $contactMessage)" :email="$contactMessage->email" :name="$contactMessage->name"
+                                            :templates="$reply['templates']" :subject="$reply['subject']" :delivers="$reply['delivers']" />
+                @endif
+                <x-admin.card title="跟进记录" description="只在后台显示，顾客看不到。回复客户、改状态和指派负责人会自动记下来。">
                     @if ($canUpdate)
                         <form method="POST" action="{{ route('admin.contact-messages.update', $contactMessage) }}" class="mb-6">
                             @csrf
@@ -69,24 +74,7 @@
                         </form>
                     @endif
 
-                    @if ($contactMessage->notes->isEmpty())
-                        <p class="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-[13px] text-slate-400">还没有跟进记录。</p>
-                    @else
-                        <ol class="relative space-y-4 border-l border-slate-200 pl-6">
-                            @foreach ($contactMessage->notes as $note)
-                                <li class="relative">
-                                    <span class="absolute top-0.5 -left-[2.05rem] flex h-6 w-6 items-center justify-center rounded-full bg-white ring-1 ring-slate-200">
-                                        <x-admin.icon :name="$noteIcons[$note->type] ?? 'chat'" class="h-3.5 w-3.5 text-slate-500" />
-                                    </span>
-                                    <p class="text-[11px] text-slate-400">
-                                        <span class="font-bold text-slate-600">{{ $note->admin?->name ?? '已删除的管理员' }}</span>
-                                        · <span title="{{ $note->created_at?->format('Y-m-d H:i:s') }}">{{ $note->created_at?->format('Y-m-d H:i') }}</span>
-                                    </p>
-                                    <p @class(['mt-1 text-[13px] whitespace-pre-line', 'text-slate-800' => $note->type === InquiryNote::TYPE_NOTE, 'font-semibold text-slate-600' => $note->type !== InquiryNote::TYPE_NOTE])>{{ InquiryFollowUp::describe($note) }}</p>
-                                </li>
-                            @endforeach
-                        </ol>
-                    @endif
+                    <x-admin.follow-up-timeline :notes="$contactMessage->notes" />
                 </x-admin.card>
             </div>
 
@@ -98,7 +86,7 @@
                             @method('PATCH')
                             <x-admin.select name="status" label="状态" :options="InquiryStatus::options()" :value="$contactMessage->status->value" />
                             <x-admin.select name="assigned_admin_id" label="负责人" :options="$assignees->pluck('name', 'id')->all()" :value="$contactMessage->assigned_admin_id" placeholder="未分配"
-                                            hint="指派给别人时，会发邮件提醒负责人。" />
+                                            hint="指派给别人时，会发邮件提醒负责人。新询盘会自动轮流分配给打开了「接收新线索」的同事。" />
                             <button type="submit" class="adm-btn adm-btn-secondary w-full">保存</button>
                         </form>
                     @else
@@ -122,6 +110,10 @@
                             <dt class="text-[11px] font-bold text-slate-400">邮箱</dt>
                             <dd class="mt-0.5 break-all"><a href="{{ $mailto }}" class="font-semibold text-sky-700 hover:underline">{{ $contactMessage->email }}</a></dd>
                         </div>
+                    </dl>
+                    {{-- 紧跟在邮箱下面：这张卡片很长，放在最后不容易看到 --}}
+                    <x-admin.customer-records-link :link="$records" class="mt-3.5" />
+                    <dl class="mt-3.5 space-y-3.5 text-[13px]">
                         <div>
                             <dt class="text-[11px] font-bold text-slate-400">来源</dt>
                             <dd class="mt-0.5 font-semibold text-slate-800">{{ $contactMessage->sourceLabel() }}</dd>
@@ -157,7 +149,7 @@
                             <dd class="mt-0.5 font-mono text-slate-700">
                                 @if ($order)
                                     <a href="{{ route('admin.orders.show', $order) }}" class="font-bold text-sky-700 hover:underline">#{{ $order->number }}</a>
-                                    <span class="ml-1 font-sans text-[11px] text-slate-400">{{ $order->status->getLabel() }}</span>
+                                    <span class="ml-1 font-sans text-[11px] text-slate-400">{{ $order->statusLabel() }}</span>
                                 @else
                                     {{ $contactMessage->order_number ?: '—' }}
                                 @endif

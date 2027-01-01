@@ -88,6 +88,10 @@ class AppServiceProvider extends ServiceProvider
         // (or per admin), so a page left open would otherwise use up the quote inquiry limit.
         RateLimiter::for('stats-ping', fn (Request $request) => Limit::perMinute(4)->by($request->ip()));
         RateLimiter::for('stats-geoip', fn (Request $request) => Limit::perMinute(10)->by((string) $request->user('admin')?->getAuthIdentifier()));
+        // 询盘、报价单详情页「回复客户」和订单「发给客户」（当场发邮件）：每个管理员每分钟 20 次
+        RateLimiter::for('customer-reply', fn (Request $request) => Limit::perMinute(20)->by((string) $request->user('admin')?->getAuthIdentifier()));
+        // 订单详情页「下载 PI」（生成 PDF）：每个管理员每分钟 30 次
+        RateLimiter::for('proforma-pdf', fn (Request $request) => Limit::perMinute(30)->by((string) $request->user('admin')?->getAuthIdentifier()));
 
         Password::defaults(fn () => $this->app->isProduction()
             ? Password::min(8)->letters()->numbers()->uncompromised()

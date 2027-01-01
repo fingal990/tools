@@ -20,7 +20,7 @@ class AdminPagesSmokeTest extends TestCase
 
     private const CREATE_PAGES = [
         'customers', 'products', 'categories', 'spec-templates', 'brands', 'coupons', 'banners', 'project-cases',
-        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admin-accounts', 'roles',
+        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admin-accounts', 'roles', 'reply-templates', 'orders',
     ];
 
     /**
@@ -34,6 +34,8 @@ class AdminPagesSmokeTest extends TestCase
             ...$menu->all(),
             ...array_map(fn (string $module) => url("/admin/{$module}/create"), self::CREATE_PAGES),
             route('admin.profile.edit'),
+            // 菜单外的页面：游客的往来记录（从询盘、报价单、订单详情页的「全部记录」进来）
+            route('admin.customers.lookup', ['email' => 'guest@example.com']),
         ];
     }
 
@@ -42,7 +44,7 @@ class AdminPagesSmokeTest extends TestCase
         $owner = Admin::factory()->create();
         $this->actingAs($owner, 'admin');
         $pages = $this->pages($owner);
-        $this->assertCount(25 + count(self::CREATE_PAGES) + 1, $pages);
+        $this->assertCount(26 + count(self::CREATE_PAGES) + 2, $pages);
 
         foreach ($pages as $url) {
             $html = $this->get($url)->assertOk()->getContent();

@@ -53,7 +53,13 @@
         </div>
 
         <div class="grid gap-6 xl:grid-cols-3">
-            <div class="xl:col-span-2">
+            <div class="min-w-0 space-y-6 xl:col-span-2">
+                @if ($timeline->types() !== [])
+                    @include('admin.customers.partials.timeline', [
+                        'description' => '这个账号的记录，加上用同一个邮箱（不分大小写）提交的'.$timeline->nouns().'，最新的在前。',
+                    ])
+                @endif
+
                 <x-admin.table :paginator="$orders" empty="这位顾客还没有下过单">
                     <x-slot:toolbar>
                         <div class="border-b border-slate-100 px-6 py-4 text-sm font-extrabold text-slate-900">订单记录</div>
@@ -71,7 +77,7 @@
                                 @endcan
                             </td>
                             <td class="text-slate-500">{{ $order->created_at->format('Y-m-d H:i') }}</td>
-                            <td><x-admin.badge :color="$order->status->getColor()">{{ $order->status->getLabel() }}</x-admin.badge></td>
+                            <td><x-admin.badge :color="$order->status->getColor()">{{ $order->statusLabel() }}</x-admin.badge></td>
                             <td class="text-right font-mono font-bold">{{ Money::format($order->total) }}</td>
                         </tr>
                     @endforeach

@@ -22,6 +22,7 @@ use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\ProjectCase;
 use App\Models\Quote;
+use App\Models\ReplyTemplate;
 use App\Models\Role;
 use App\Models\ShippingZone;
 use App\Models\SpecTemplate;
@@ -163,6 +164,7 @@ class Navigation
             ['key' => 'settings', 'title' => '设置', 'items' => [
                 ['label' => '店铺设置', 'icon' => 'cog', 'route' => 'admin.settings.edit', 'active' => 'admin.settings.*', 'can' => $has(AdminPermission::SettingsView)],
                 ['label' => '支付方式', 'icon' => 'money', 'route' => 'admin.payments.index', 'active' => 'admin.payments.*', 'can' => $can('viewAny', PaymentMethod::class)],
+                ['label' => '回复模板', 'icon' => 'chat', 'route' => 'admin.reply-templates.index', 'active' => 'admin.reply-templates.*', 'can' => $can('viewAny', ReplyTemplate::class)],
             ]],
             ['key' => 'advanced', 'title' => '高级设置', 'collapsible' => true, 'items' => [
                 ['label' => '运费区域', 'icon' => 'truck', 'route' => 'admin.shipping-zones.index', 'active' => 'admin.shipping-zones.*', 'can' => $can('viewAny', ShippingZone::class)],
