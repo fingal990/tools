@@ -113,6 +113,22 @@ class RecordPaymentTest extends TestCase
         $this->assertSame(1, substr_count($html, $opensRecordPayment));
     }
 
+    /**
+     * A bank transfer has no provider dashboard to refund in: 记录退款 asks staff to transfer the money back.
+     */
+    public function test_refunding_a_bank_transfer_order_asks_to_transfer_the_money_back(): void
+    {
+        $order = $this->depositOrder();
+        $this->recordDeposit($order);
+        app(OrderService::class)->recordManualPayment($order->fresh(), 3150, now(), 'HSBC-2', null, $this->admin);
+
+        $this->get("/admin/orders/{$order->id}")
+            ->assertOk()
+            ->assertSee('记录退款')
+            ->assertSee('请先把已收的 US$45.00 通过银行转账退给顾客，再在这里记录。')
+            ->assertDontSee('Bank transfer (T/T) 后台');
+    }
+
     public function test_a_payment_below_the_deposit_keeps_the_order_waiting(): void
     {
         $order = $this->depositOrder();

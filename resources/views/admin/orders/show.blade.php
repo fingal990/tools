@@ -341,7 +341,11 @@
         @endif
 
         @if ($canRefund)
-            <x-admin.modal name="refund" title="记录退款" :description="'请先在 '.$gateway.' 后台给顾客退款，再在这里记录。库存不会自动退回。'" :show="$errors->refund->any()">
+            <x-admin.modal name="refund" title="记录退款"
+                           :description="($order->payment_method === 'bank_transfer'
+                               ? '请先把已收的 '.Money::format($order->amount_paid).' 通过银行转账退给顾客，再在这里记录。'
+                               : '请先在 '.$gateway.' 后台给顾客退款，再在这里记录。').'库存不会自动退回。'"
+                           :show="$errors->refund->any()">
                 <form method="POST" action="{{ route('admin.orders.refund', $order) }}" class="space-y-4">
                     @csrf
                     <x-admin.field name="note" label="备注" bag="refund">

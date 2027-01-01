@@ -234,7 +234,7 @@
                 <div class="flex justify-between"><dt class="text-slate-500">税费</dt><dd class="font-mono" x-text="format(tax)"></dd></div>
                 <div class="flex justify-between border-t border-slate-100 pt-2 text-[15px] font-extrabold text-slate-900"><dt>总额</dt><dd class="font-mono" x-text="format(total)"></dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">订金<span x-show="hasDeposit" x-text="'（' + percentLabel + '）'"></span></dt><dd class="font-mono font-semibold text-amber-700" x-text="hasDeposit ? format(deposit) : '不收订金'"></dd></div>
-                <div class="flex justify-between"><dt class="text-slate-500">尾款</dt><dd class="font-mono font-semibold" x-text="format(hasDeposit ? total - deposit : total)"></dd></div>
+                <div class="flex justify-between" x-show="hasDeposit"><dt class="text-slate-500">尾款</dt><dd class="font-mono font-semibold" x-text="format(total - deposit)"></dd></div>
             </dl>
             <p class="text-[12px] text-slate-500">
                 保存后状态是「<span class="font-bold text-slate-700" x-text="hasDeposit ? '待付订金' : '待付款'">待付订金</span>」，只能银行转账。
