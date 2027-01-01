@@ -35,7 +35,7 @@
                         @elseif ($pendingReviews > 0)
                             有 {{ $pendingReviews }} 条商品评价等待审核。
                         @else
-                            目前没有待处理的订单。
+                            目前没有等待发货的订单。
                         @endif
                     </p>
                 </div>
