@@ -1,6 +1,6 @@
 <x-layouts.admin title="订单管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="订单管理" description="顾客在网站结账后生成订单，先是「待付款」，过了付款截止还没付款会自动取消。点订单号打开订单，确认收款、发货、取消或记录退款。">
+        <x-admin.page-header title="订单管理" description="顾客在网站结账后生成订单，先是「待付款」，过了付款截止还没付款会自动取消（收到过钱的不会）。设了订金的订单收到订金后是「生产中」，全部付清变成「已付款」后才能发货。点订单号打开订单，登记收款、发货、取消或记录退款。">
             <x-slot:actions>
                 @can('export', App\Models\Order::class)
                     <a href="{{ route('admin.orders.export', request()->except('page')) }}" class="adm-btn adm-btn-secondary" title="按当前筛选导出">
@@ -72,7 +72,12 @@
                             @endif
                         </td>
                     @endif
-                    <td class="text-right font-mono font-bold text-slate-900">{{ App\Support\Money::format($order->total) }}</td>
+                    <td class="text-right font-mono font-bold text-slate-900">
+                        {{ App\Support\Money::format($order->total) }}
+                        @if ($order->amount_paid > 0 && $order->amount_paid < $order->total)
+                            <div class="text-[11px] font-semibold text-slate-400">已收 {{ App\Support\Money::format($order->amount_paid) }}</div>
+                        @endif
+                    </td>
                     <td class="text-right">
                         <a href="{{ route('admin.orders.show', $order) }}" class="adm-icon-btn" title="查看订单" aria-label="查看订单"><x-admin.icon name="eye" class="h-4 w-4" /></a>
                     </td>

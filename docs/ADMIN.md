@@ -45,6 +45,7 @@
 - **设置类页面**（店铺设置、支付方式、访问统计设置）：一个 `x-admin.settings-panel`（白色大卡片）里放带编号的 `x-admin.settings-group`（灰色内嵌卡片，标题显示成「1. 标题」），字段排成两三列。有条件显示的分组先在 `@php` 里算好序号（见 `payments/partials/method.blade.php` 的 `$groups` + `$no()`），不要在组件属性里写 `++`，Blade 可能会算两次。
 - **离开页面提醒**：`x-admin.edit-page` 和店铺设置的表单带 `x-unsaved-guard`（`resources/js/admin/components/unsaved-guard.js`，只读时不加）。改过这个表单的字段（含下拉框、图片选择器）、还没保存就关闭或离开页面时，浏览器弹出自带的确认框。提交这个表单、点表单里用 `form=` 关联到其他表单的按钮（删除、发送测试邮件）不提醒；保存失败回到页面时一打开就算改过。商品编辑页、分类树、导航菜单有自己的提醒，不要再加。
 - **回复客户**：询盘和报价单详情页跟进记录上面的 `<x-admin.customer-reply>`（参数写在组件文件顶部，Alpine 在 `resources/js/admin/components/customer-reply.js`），只给有这条线索编辑权限的人输出。模板下拉框的内容由服务器替换好占位符后放进页面，选一个就填好主题和正文（正文是自己写的时先确认）。「发送」当场发出，按钮在发送时变成「正在发送…」；所选模板里方括号的待填内容（例如 `[number]`）还原样留在主题或正文里时先确认；失败时卡片里显示红色的原因，主题和正文用 `old()` 留在框里。发信方式发不出邮件（`MailDiagnostics::mailer()['delivers']` 为 false）时，上方是黄色提示，不显示「发送」，换成「复制内容」（复制正文，浏览器不让复制时选中正文，提示按 ⌘C）、「用我的邮箱打开」（mailto 链接，整个链接超过 1800 个字符时截短正文并提示先复制完整正文）和「我已回复」（先确认，再提交同一个表单，`channel=external`）。以后其他「发给客户」的地方（形式发票）照这个做法。
+- **收款弹窗**：订单详情「收款记录」卡片的「登记收款」打开 `x-admin.modal`（`record-payment`），表单带 `x-confirm`，确认框写出填的金额、币种和到账日期，并提醒登记后不能修改或删除。金额默认填订金还差的部分（订金还没付清时）或全部待收，可以改；到账日期默认今天；流水号和备注可选。校验错误放在错误包 `recordPayment`，回到页面时弹窗自动打开并留着填过的内容。同一页还有「确认收款」弹窗，输入框的 `id` 要各自不同（`record-amount`、`record-reference` 等）。见下面「订单：分次收款和生产中」。
 - **底部保存栏**：`<x-admin.form-actions submit="…" :cancel="…" :readonly="$readonly" />` 只留给店铺设置页和新建商品向导，放在 `<form>` 的最后，固定在窗口底部；默认插槽放额外的提交按钮，`submitName` / `submitValue` 给主按钮带参数。新增 / 编辑页不用它。一页有几个独立表单时（个人资料），每个面板右下角放自己的按钮。
 - **删除**：编辑页在 `edit-page` 后面（表单外面，表单不能嵌套）放 `<x-admin.delete-form id="…" :action="…" title="…" message="…" />`，只给能删除的管理员输出，把 id 传给 `edit-page` 的 `delete-form`，页头和侧栏都会出现删除按钮；列表行用 `x-admin.delete-button`。不要在页面里手写 `@method('DELETE')`（规则 B）。
 - **按钮**：一页只有一个主操作用 `adm-btn-primary`；取消订单、退款、删除这类不能撤销的操作用红色并先确认；其他用 `adm-btn-secondary`。深色横幅上用 `adm-btn-on-dark`。
@@ -55,7 +56,7 @@
 ## 权限
 
 - 权限值是「模块.动作」，全部列在 `AdminPermission` 里。增删改查是 `view` / `create` / `update` / `delete`，其余是特殊操作：
-  - 订单 `orders`：`ship` 发货、`complete` 完成、`cancel` 取消、`refund` 退款、`export` 导出 CSV（订单没有新增、编辑、删除）
+  - 订单 `orders`：`ship` 发货、`complete` 完成、`cancel` 取消、`refund` 退款、`confirm_payment` 确认收款（银行转账一次收齐）、`record_payment` 登记收款（订金、尾款）、`export` 导出 CSV（订单没有新增、编辑、删除）
   - 顾客 `customers`：`password_reset` 发送重置密码邮件
   - 商品 `products`：`import` / `export` CSV
   - 商品评价 `reviews`：`moderate` 审核（通过、拒绝）
@@ -209,7 +210,16 @@
 - `App\Payments\PaymentTester`：测试连接（Stripe `GET /v1/account`；PayPal 不走缓存重新申请令牌，`PayPalGateway::requestAccessToken()` 会把错误包成 `PaymentException`）；测试付款（Stripe `createTestSession()`，`metadata.admin_test=1`；PayPal `createTestOrder()` + `captureOrder()`，`custom_id=admin-test`），只在 sk_test_/rk_test_ 或沙箱模式下可用。引用号存在会话里，返回时核对；不写 orders、payments。结果放在闪存 `payment_test.{code}`，错误信息用 `safeMessage()` 去掉密钥。
 - Stripe Webhook 签名有效时记录 `Cache::forever(PaymentSettings::STRIPE_WEBHOOK_KEY)`，后台显示「最近收到」；`metadata.admin_test` 的事件直接返回 OK。
 - 银行转账 `BankTransferGateway`：银行信息 = `StoreSettings::bankInfo()`（店铺设置 → 报价单）；`start()` 把 `expires_at` 设为 N 天后（`options.days`，1–60），发 `BankTransferInstructions`（顾客，英文）和 `BankTransferOrderAlert`（每个订单通知邮箱，中文），一小时内重复选择不重发，返回订单页。订单页 `orders/show` 显示银行信息块，仍可改用在线支付。`orders:expire-unpaid`（每 5 分钟）先发付款提醒：待付款的转账订单离 `expires_at` 不到「到期前多少小时提醒」（`options.remind_hours`，默认 24，必须小于付款期限）、`payment_reminder_sent_at` 为空时，给顾客发 `BankTransferReminder`（英文：金额、银行信息、截止时间、订单链接，回复地址是联系邮箱）、给每个订单通知邮箱发 `BankTransferReminderAlert`，并记下 `payment_reminder_sent_at`（每个截止时间只发一次；`StartsPayments` 和 `BankTransferGateway::start()` 重设截止时间时清空）。然后取消过期的待付款订单（所有支付方式）并释放库存，给顾客发 `OrderPaymentExpired`（英文）、给每个订单通知邮箱发 `OrderExpiredAlert`；加锁后再确认订单仍是过期的待付款，`expireUnpaid()` 返回实际取消的数量。后台订单列表有「待付款（转账）」标签，全部 / 待付款 / 待付款（转账）标签有「付款截止」列（24 小时内到期黄色，已过期红色）。
-- 确认收款：`Order::awaitsManualPayment()`（Pending + 未付款 + bank_transfer），`OrderService::confirmManualPayment()` 调 `markPaid()`（新增可选参数 `$admin`、`$note`，写进订单历史），权限 `orders.confirm_payment`（`OrderPolicy::confirmPayment`），路由 `admin.orders.confirm-payment`。
+- 确认收款：`Order::awaitsManualPayment()`（待付款或生产中 + 还有待收 + bank_transfer），`OrderService::confirmManualPayment()` 用全部待收金额调用 `recordManualPayment()`（见下一节），权限 `orders.confirm_payment`（`OrderPolicy::confirmPayment`），路由 `admin.orders.confirm-payment`。网站结账的转账订单一笔收齐，和以前一样变成已付款。
+
+## 订单：分次收款和生产中
+
+- 列（迁移 `2027_01_19_000000`）：`orders.source`（`checkout` 网站下单 / `admin` 后台开单，`Order::SOURCE_*`）、`quote_id`、`created_by_admin_id`、`deposit_amount`（订金，分；空表示不收订金）、`amount_paid`（已收，分）、`deposit_paid_at`（订金付清的时间）、`payment_terms`；`payments.kind`（`full` 全款 / `deposit` 订金 / `balance` 尾款 / `partial` 没设订金时的部分付款 / `unapplied` 未计入、需退款）、`admin_id`（登记的管理员）、`note`、`received_at`（到账时间）。`paid_at` 仍表示「已全部付清」：营业额、客户消费、已付款订单数、导出的付款时间、前台感谢页都只看它，生产中的订单不算营业额。迁移把已付清订单的 `amount_paid` 回填成总额，已有成功付款的 `received_at` 取 `updated_at`；回滚时生产中的订单和状态记录改回待付款。
+- 状态 `OrderStatus::InProduction`（生产中，颜色 info）：待付款 → 生产中 / 已付款 / 已取消；生产中 → 已付款 / 已取消；只有已付款能发货。订单列表有「生产中」标签，收了一部分的订单在金额下面显示「已收」。
+- `OrderService::recordManualPayment(订单, 金额（分）, 到账日期, 流水号, 备注, 管理员)`：在事务里锁住订单，只接受待付款和生产中、金额大于 0 且不超过待收；写一条 `bank_transfer` 付款记录，累加 `amount_paid`，支付方式改成银行转账，清空付款截止和提醒记录（收到过钱的订单不会被 `orders:expire-unpaid` 取消，也不再发到期提醒）。累计第一次达到订金、还没付清：记 `deposit_paid_at`，状态改生产中，给顾客发 `DepositReceived`（英文：已收、尾款、银行信息）。累计达到总额：记 `paid_at`，状态改已付款，发和网上付款一样的 `OrderConfirmation` 和每个订单通知邮箱的 `NewOrderAlert`（`sendPaidMails()`，`markPaid()` 也用它）。没达到订金、或者没设订金的部分付款只记录，状态不变。每笔都写一条英文状态记录（Deposit received / Balance received / Payment received / Paid in full，带金额、到账日期、流水号、还差多少和备注）。到账日期按服务器时间（UTC），最晚能选明天。
+- 「登记收款」：权限 `orders.record_payment`（`OrderPolicy::recordPayment`，迁移 `2027_01_19_000001` 补给运营经理），`POST orders/{id}/payments`（`admin.orders.record-payment`）。订单详情的「收款记录」卡片显示订金和比例、尾款（没设订金时是订单总额）、已收、待收，以及每一笔的到账日期、类型、金额、付款方式、流水号、经办人、备注；弹窗见上面「界面约定」。
+- 取消：待付款和生产中都能取消；收过钱的订单（网上付款的已付款订单除外，它们照旧提示去支付平台退款）在取消弹窗和状态记录里提醒退还已收的金额。
+- 网上付款保护：`Order::acceptsOnlinePayment()` = 网站下单、一分钱没收、还在付款期限内。后台开的订单和收过钱的订单（`collectsByBankTransfer()`）在顾客订单页只显示银行信息、这次要付的金额（先订金，后尾款）、订单总额、已收和待收；`orders.pay`、`StartsPayments`、测试支付和 PayPal 返回页都在服务器上拒绝（PayPal 不扣款）。Stripe 的钱在顾客付完时已经扣了：这种订单收到网上付款时（`markPaid()`），付款记成 `unapplied`，不算进已收，状态不变，不记 `paid_at`，写一条「Refund it in Stripe」的状态记录，并给每个订单通知邮箱发 `LatePaymentAlert`（中文）。已取消订单收到迟到付款照旧：记 `paid_at` 和已收，提醒退款，不发邮件。
 
 ## 客户账号（后台创建、编辑、停用）
 

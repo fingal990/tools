@@ -9,6 +9,14 @@
     $canCancel = $order->status->canChangeTo(OrderStatus::Canceled) && $admin->can('cancel', $order);
     $canConfirmPayment = $order->awaitsManualPayment() && $admin->can('confirmPayment', $order);
     $gateway = OrderService::gatewayName($order->payment_method);
+    $canRecordPayment = $order->takesManualPayments() && $admin->can('recordPayment', $order);
+    $payments = $order->payments->where('status', App\Models\Payment::STATUS_SUCCEEDED)->sortBy('id');
+    $unapplied = $payments->where('kind', App\Models\Payment::KIND_UNAPPLIED);
+    $waitingForMoney = in_array($order->status, [OrderStatus::Pending, OrderStatus::InProduction], true);
+    // 已收过钱的订单取消时提醒退款；网上付款的已付款订单在支付平台后台退款
+    $refundHint = $order->amount_paid > 0 && ($order->status !== OrderStatus::Paid || $order->payment_method === 'bank_transfer')
+        ? '记得退还已收的 '.Money::format($order->amount_paid).'。'
+        : ($order->status === OrderStatus::Paid ? '这笔订单已付款，请同时在 '.$gateway.' 后台给顾客退款。' : null);
     $customerUrl = $order->user && Route::has('admin.customers.show') && $admin->can('view', $order->user)
         ? route('admin.customers.show', $order->user)
         : null;
@@ -44,7 +52,7 @@
             <div class="min-w-0 space-y-6 xl:col-span-2">
                 <x-admin.card title="订单信息">
                     <dl class="grid gap-x-6 gap-y-4 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
-                        <div><dt class="text-[11px] font-bold text-slate-400">付款时间</dt><dd class="mt-0.5 font-semibold">{{ $order->paid_at?->format('Y-m-d H:i') ?? '未付款' }}</dd></div>
+                        <div><dt class="text-[11px] font-bold text-slate-400">付款时间</dt><dd class="mt-0.5 font-semibold">{{ $order->paid_at?->format('Y-m-d H:i') ?? ($order->amount_paid > 0 ? '未付清' : '未付款') }}</dd></div>
                         <div><dt class="text-[11px] font-bold text-slate-400">支付方式</dt><dd class="mt-0.5 font-semibold">{{ $order->payment_method ? $gateway : '—' }}</dd></div>
                         <div><dt class="text-[11px] font-bold text-slate-400">配送方式</dt><dd class="mt-0.5 font-semibold">{{ $order->shipping_method_name ?? '—' }}</dd></div>
                         <div>
@@ -101,6 +109,75 @@
                         <div class="flex justify-between"><dt class="text-slate-500">{{ $order->tax_name ?: '税费' }}</dt><dd class="font-mono">{{ Money::format($order->tax_total) }}</dd></div>
                         <div class="flex justify-between border-t border-slate-100 pt-2 text-[15px] font-extrabold text-slate-900"><dt>实付总额</dt><dd class="font-mono">{{ Money::format($order->total) }}</dd></div>
                     </dl>
+                </x-admin.card>
+
+                <x-admin.card title="收款记录" :padding="false" id="payments">
+                    @if ($canRecordPayment)
+                        <x-slot:actions>
+                            <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('open-modal', 'record-payment')"><x-admin.icon name="money" class="h-4 w-4" /> 登记收款</button>
+                        </x-slot:actions>
+                    @endif
+                    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 px-6 py-4 text-[13px] lg:grid-cols-4">
+                        @if ($order->hasDeposit())
+                            <div>
+                                <dt class="text-[11px] font-bold text-slate-400">订金（{{ round($order->deposit_amount / $order->total * 100) }}%）</dt>
+                                <dd class="mt-0.5 font-mono font-semibold">{{ Money::format($order->deposit_amount) }}</dd>
+                                <dd class="text-[11px] text-slate-400">
+                                    @if ($order->deposit_paid_at)
+                                        {{ $order->deposit_paid_at->format('Y-m-d') }} 付清
+                                    @elseif ($order->depositDue() > 0)
+                                        还差 {{ Money::format($order->depositDue()) }}
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-bold text-slate-400">尾款</dt>
+                                <dd class="mt-0.5 font-mono font-semibold">{{ Money::format($order->total - $order->deposit_amount) }}</dd>
+                            </div>
+                        @else
+                            <div>
+                                <dt class="text-[11px] font-bold text-slate-400">订单总额</dt>
+                                <dd class="mt-0.5 font-mono font-semibold">{{ Money::format($order->total) }}</dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt class="text-[11px] font-bold text-slate-400">已收</dt>
+                            <dd class="mt-0.5 font-mono font-semibold text-emerald-700">{{ Money::format($order->amount_paid) }}</dd>
+                        </div>
+                        @if ($waitingForMoney)
+                            <div>
+                                <dt class="text-[11px] font-bold text-slate-400">待收</dt>
+                                <dd class="mt-0.5 font-mono font-semibold text-amber-700">{{ Money::format($order->balanceDue()) }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                    <div class="overflow-x-auto border-t border-slate-100">
+                        <table class="adm-table">
+                            <thead>
+                                <tr><th>到账日期</th><th>类型</th><th class="text-right">金额</th><th>付款方式</th><th>银行水单号</th><th>经办人</th><th>备注</th></tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($payments as $payment)
+                                    <tr>
+                                        <td class="whitespace-nowrap font-mono text-xs">{{ ($payment->received_at ?? $payment->updated_at)->format('Y-m-d') }}</td>
+                                        <td><x-admin.badge :color="$payment->kind === App\Models\Payment::KIND_UNAPPLIED ? 'danger' : 'gray'">{{ $payment->kindLabel() }}</x-admin.badge></td>
+                                        <td class="text-right font-mono font-bold">{{ Money::format($payment->amount) }}</td>
+                                        <td class="whitespace-nowrap">{{ OrderService::gatewayName($payment->gateway) }}</td>
+                                        <td class="font-mono text-xs break-all">{{ $payment->reference ?: '—' }}</td>
+                                        <td class="whitespace-nowrap">{{ $payment->admin?->name ?? '系统' }}</td>
+                                        <td class="min-w-[160px] text-slate-600">{{ $payment->note ?: '—' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="py-6 text-center text-xs text-slate-400">还没有收到付款。</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    @if ($unapplied->isNotEmpty())
+                        <p class="border-t border-slate-100 px-6 py-3 text-xs font-semibold text-rose-600">
+                            标着「未计入，需退款」的网上付款是在这笔订单已经按银行转账收款后才到账的，没有算进已收。请在支付平台后台给顾客退款。
+                        </p>
+                    @endif
                 </x-admin.card>
 
                 <x-admin.card title="状态记录" :padding="false">
@@ -172,7 +249,7 @@
 
         @if ($canConfirmPayment)
             <x-admin.modal name="confirm-payment" title="确认收到银行转账"
-                           :description="'确认已收到 '.Money::format($order->total).'（'.$order->currency.'）后再操作。订单会变成已付款，顾客收到付款确认邮件，之后可以发货。'"
+                           :description="'确认已收到 '.Money::format($order->balanceDue()).'（'.$order->currency.'）后再操作。订单会变成已付款，顾客收到付款确认邮件，之后可以发货。'.($canRecordPayment ? '只收到订金或一部分时，请用「收款记录」里的「登记收款」。' : '')"
                            :show="$errors->confirmPayment->any()">
                 <form method="POST" action="{{ route('admin.orders.confirm-payment', $order) }}" class="space-y-4">
                     @csrf
@@ -183,6 +260,36 @@
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'confirm-payment')">返回</button>
                         <button type="submit" class="adm-btn adm-btn-primary">确认收款</button>
+                    </div>
+                </form>
+            </x-admin.modal>
+        @endif
+
+        @if ($canRecordPayment)
+            @php
+                $suggested = $order->amountDueNow();
+                $recordDescription = ($order->depositDue() > 0
+                    ? '订金到账后，订单变成「生产中」，顾客收到订金到账邮件；全部付清后变成「已付款」，可以发货。'
+                    : '全部付清后，订单变成「已付款」，顾客收到付款确认邮件，之后可以发货。').'登记后不能修改或删除，请先核对金额。';
+            @endphp
+            <x-admin.modal name="record-payment" title="登记收款" :description="$recordDescription" :show="$errors->recordPayment->any()">
+                <form method="POST" action="{{ route('admin.orders.record-payment', $order) }}" class="space-y-4" x-data
+                      x-confirm="{ title: '登记收款', message: '确认已收到 ' + Number($el.elements.amount.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + @js($order->currency) + '（到账日期 ' + $el.elements.received_at.value + '）？登记后不能修改或删除。', confirmText: '登记' }">
+                    @csrf
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <x-admin.input name="amount" id="record-amount" label="收款金额" type="number" min="0.01" step="0.01" inputmode="decimal" prefix="$" bag="recordPayment" required
+                                       :value="number_format($suggested / 100, 2, '.', '')"
+                                       :hint="$order->depositDue() > 0 ? '已填订金还差的金额。一共待收 '.Money::format($order->balanceDue()).'。' : '已填待收的全部金额，只收到一部分时改成实际到账的金额。'" />
+                        <x-admin.input name="received_at" id="record-received-at" label="到账日期" type="date" bag="recordPayment" required
+                                       :value="now()->toDateString()" :max="App\Http\Controllers\Admin\OrderController::latestReceivedDate()" />
+                    </div>
+                    <x-admin.input name="reference" id="record-reference" label="银行水单号 / 交易流水号" bag="recordPayment" maxlength="255" hint="可选，方便以后对账。" />
+                    <x-admin.field name="note" label="备注" bag="recordPayment" for="record-note">
+                        <textarea id="record-note" name="note" rows="2" maxlength="255" class="adm-input" placeholder="例如：客户付了 30% 订金，扣手续费 25 USD">{{ $errors->recordPayment->any() ? old('note') : '' }}</textarea>
+                    </x-admin.field>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'record-payment')">返回</button>
+                        <button type="submit" class="adm-btn adm-btn-primary">登记收款</button>
                     </div>
                 </form>
             </x-admin.modal>
@@ -205,7 +312,7 @@
 
         @if ($canCancel)
             <x-admin.modal name="cancel" title="取消订单"
-                           :description="$order->status === OrderStatus::Paid ? '商品会退回库存。这笔订单已付款，请同时在 '.$gateway.' 后台给顾客退款。' : '商品会退回库存。'"
+                           :description="'商品会退回库存。'.$refundHint"
                            :show="$errors->cancel->any()">
                 <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="space-y-4">
                     @csrf

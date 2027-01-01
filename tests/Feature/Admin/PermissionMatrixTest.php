@@ -149,6 +149,25 @@ class PermissionMatrixTest extends TestCase
         $this->assertSame(OrderStatus::Refunded, $order->fresh()->status);
     }
 
+    public function test_recording_payments_needs_its_own_permission(): void
+    {
+        Mail::fake();
+        $order = $this->placeTestOrder(gateway: 'bank_transfer');
+        $payment = ['amount' => '10.00', 'received_at' => now()->toDateString()];
+
+        $this->as(['orders.view', 'orders.confirm_payment']);
+        $this->get("/admin/orders/{$order->id}")->assertOk()->assertSee('收款记录')->assertDontSee("'record-payment'", false);
+        $this->post("/admin/orders/{$order->id}/payments", $payment)->assertForbidden();
+
+        $this->as(['orders.record_payment']);
+        $this->get("/admin/orders/{$order->id}")->assertOk()->assertSee("'record-payment'", false)->assertDontSee('确认收到银行转账');
+        $this->post("/admin/orders/{$order->id}/payments", $payment)->assertRedirect();
+        $this->assertSame(1000, $order->fresh()->amount_paid);
+
+        $this->as(['roles.create']);
+        $this->get('/admin/roles/create')->assertOk()->assertSee('登记收款（订金、尾款）');
+    }
+
     public function test_customer_password_reset_needs_its_own_permission(): void
     {
         $customer = User::factory()->create();

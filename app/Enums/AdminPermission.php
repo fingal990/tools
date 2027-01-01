@@ -16,6 +16,7 @@ enum AdminPermission: string
     case OrdersRefund = 'orders.refund';
     case OrdersExport = 'orders.export';
     case OrdersConfirmPayment = 'orders.confirm_payment';
+    case OrdersRecordPayment = 'orders.record_payment';
     case CustomersView = 'customers.view';
     case CustomersCreate = 'customers.create';
     case CustomersUpdate = 'customers.update';
@@ -167,6 +168,7 @@ enum AdminPermission: string
             'cancel' => '取消',
             'refund' => '退款',
             'confirm_payment' => '确认收款（银行转账）',
+            'record_payment' => '登记收款（订金、尾款）',
             'export' => '导出 CSV',
             'import' => '导入 CSV',
             'password_reset' => '发送重置密码邮件',

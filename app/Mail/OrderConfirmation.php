@@ -16,6 +16,8 @@ class OrderConfirmation extends Mailable implements ShouldQueue
 
     public function __construct(public Order $order)
     {
+        // Also sent when staff record the last bank transfer in the admin, whose locale is Chinese.
+        $this->locale('en');
         $this->afterCommit();
     }
 

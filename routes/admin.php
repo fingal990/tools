@@ -83,6 +83,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->whereNumber('order')->name('orders.complete');
         Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->whereNumber('order')->name('orders.refund');
         Route::post('/orders/{order}/confirm-payment', [OrderController::class, 'confirmPayment'])->whereNumber('order')->name('orders.confirm-payment');
+        Route::post('/orders/{order}/payments', [OrderController::class, 'recordPayment'])->whereNumber('order')->name('orders.record-payment');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
 
         Route::get('/quotes/export', [QuoteController::class, 'export'])->middleware('throttle:10,1')->name('quotes.export');

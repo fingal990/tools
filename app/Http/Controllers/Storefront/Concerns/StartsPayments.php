@@ -15,6 +15,11 @@ trait StartsPayments
      */
     protected function redirectToGateway(Order $order, PaymentGateway $gateway): RedirectResponse
     {
+        // Staff-created orders and orders that already took money are paid by bank transfer only.
+        if (! $order->acceptsOnlinePayment()) {
+            return redirect()->route('orders.show', $order)->withErrors(['payment' => 'This order can no longer be paid online.']);
+        }
+
         $order->update([
             'payment_method' => $gateway->id(),
             'expires_at' => now()->addMinutes(config('payments.pending_order_minutes')),

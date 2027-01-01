@@ -30,13 +30,17 @@ class OrderController extends Controller
 
         return view('orders.show', [
             'order' => $order,
-            'gateways' => $order->isAwaitingPayment() ? $gateways->available() : [],
+            'gateways' => $order->acceptsOnlinePayment() ? $gateways->available() : [],
         ]);
     }
 
     public function pay(Request $request, Order $order, PaymentGatewayManager $gateways): RedirectResponse
     {
-        if (! $order->isAwaitingPayment()) {
+        if ($order->collectsByBankTransfer()) {
+            return redirect()->route('orders.show', $order)->withErrors(['payment' => 'This order is paid by bank transfer. Please use the bank details below.']);
+        }
+
+        if (! $order->acceptsOnlinePayment()) {
             return redirect()->route('orders.show', $order)->withErrors(['payment' => 'This order can no longer be paid.']);
         }
 

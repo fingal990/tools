@@ -14,14 +14,14 @@ class FakePaymentController extends Controller
 {
     public function show(Order $order, FakeGateway $gateway): View
     {
-        abort_unless($gateway->isAvailable() && $order->isAwaitingPayment(), 404);
+        abort_unless($gateway->isAvailable() && $order->acceptsOnlinePayment(), 404);
 
         return view('payments.fake', ['order' => $order]);
     }
 
     public function complete(Order $order, FakeGateway $gateway, OrderService $orders): RedirectResponse
     {
-        abort_unless($gateway->isAvailable() && $order->isAwaitingPayment(), 404);
+        abort_unless($gateway->isAvailable() && $order->acceptsOnlinePayment(), 404);
 
         $orders->markPaid($order, 'fake', 'test-'.Str::random(12), $order->total, $order->currency);
 

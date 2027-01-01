@@ -1,5 +1,5 @@
 {{-- 全局确认弹窗，配合 resources/js/admin/confirm.js 的 $store.confirm 使用。布局里只放一个。 --}}
-<div x-data x-show="$store.confirm.open" x-cloak
+<div x-data x-show="$store.confirm.open" x-cloak data-confirm-dialog
      class="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm"
      @keydown.escape.window="$store.confirm.open && $store.confirm.close(false)"
      role="dialog" aria-modal="true">
