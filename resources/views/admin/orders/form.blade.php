@@ -35,7 +35,7 @@
                        :action="$editing ? route('admin.orders.update', $order) : route('admin.orders.store')"
                        :method="$editing ? 'PUT' : 'POST'" :editing="$editing"
                        :submit="$editing ? '保存修改' : '创建订单'"
-                       :status="$editing ? $order->statusLabel() : '待付订金'" status-color="amber"
+                       :status="$editing ? $order->statusLabel() : '待付订金'" status-color="amber" publish-title="状态和金额"
                        x-data="adminOrderForm('order-form-state')">
         <script type="application/json" id="order-form-state">@json($formState)</script>
         @if ($fromQuote)
@@ -143,16 +143,17 @@
                         <input type="hidden" :name="field(index, 'product_variant_id')" :value="row.product_variant_id ?? ''">
                         <button type="button" class="adm-icon-btn is-danger absolute top-3 right-3 h-8 w-8" @click="removeLine(index)" title="删除这一行" aria-label="删除这一行"><x-admin.icon name="trash" class="h-4 w-4" /></button>
                         <div class="grid grid-cols-2 gap-3 md:grid-cols-12">
+                            {{-- 第一排：名称、SKU、单价；第二排：数量、备注、小计。单价和 SKU 要放得下 9999999.99 和常见的型号 --}}
                             <div class="col-span-2 md:col-span-5">
                                 <label class="adm-label" :for="'line-name-' + row._key"><span class="mr-1 font-mono text-slate-400" x-text="(index + 1) + '.'"></span>商品名称 <span class="font-medium text-slate-400">(Item)</span> <span class="text-rose-500">*</span></label>
                                 <input type="text" class="adm-input" :id="'line-name-' + row._key" :name="field(index, 'name')" x-model="row.name" maxlength="255" required>
                                 <p class="adm-error" x-show="error(index, 'name')" x-text="error(index, 'name')"></p>
                             </div>
-                            <div class="col-span-2 md:col-span-3">
+                            <div class="col-span-2 md:col-span-4">
                                 <label class="adm-label" :for="'line-sku-' + row._key">SKU</label>
                                 <input type="text" class="adm-input font-mono" :id="'line-sku-' + row._key" :name="field(index, 'sku')" x-model="row.sku" maxlength="255">
                             </div>
-                            <div class="md:col-span-2">
+                            <div class="md:col-span-3">
                                 <label class="adm-label" :for="'line-price-' + row._key">单价 <span class="font-medium text-slate-400">(Unit Price)</span></label>
                                 <div class="relative">
                                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[13px] font-semibold text-slate-400">$</span>
@@ -165,22 +166,20 @@
                                 <input type="number" min="1" step="1" inputmode="numeric" class="adm-input" :id="'line-qty-' + row._key" :name="field(index, 'quantity')" x-model="row.quantity" required
                                        :class="overStock(row) && 'is-invalid'">
                             </div>
-                            <div class="col-span-2 md:col-span-6">
+                            <div class="col-span-2 md:col-span-7">
                                 <label class="adm-label" :for="'line-note-' + row._key">备注（顾客能看到）<span class="font-medium text-slate-400">(Note)</span></label>
                                 <input type="text" class="adm-input" :id="'line-note-' + row._key" :name="field(index, 'note')" x-model="row.note" maxlength="255" placeholder="英文，例如 Included in display price">
                                 <p class="adm-error" x-show="error(index, 'note')" x-text="error(index, 'note')"></p>
                             </div>
-                            <div class="flex items-end pb-2.5 text-[12px] md:col-span-3" data-stock>
-                                <p :class="overStock(row) ? 'font-bold text-rose-600' : 'text-slate-500'">
-                                    <span x-show="row.variant_name" x-text="'规格：' + row.variant_name + ' · '"></span>
-                                    <span x-text="stockText(row)"></span>
-                                </p>
-                            </div>
-                            <div class="text-right md:col-span-3">
+                            <div class="col-span-2 flex items-baseline justify-end gap-3 md:col-span-3 md:block md:text-right">
                                 <span class="adm-label">小计 <span class="font-medium text-slate-400">(Amount)</span></span>
-                                <div class="pt-2 font-mono text-[14px] font-bold text-slate-900" x-text="format(lineTotal(row))"></div>
+                                <div class="font-mono text-[14px] font-bold text-slate-900 md:pt-2" x-text="format(lineTotal(row))"></div>
                             </div>
                         </div>
+                        <p class="mt-2 text-[12px]" :class="overStock(row) ? 'font-bold text-rose-600' : 'text-slate-500'" data-stock>
+                            <span x-show="row.variant_name" x-text="'规格：' + row.variant_name + ' · '"></span>
+                            <span x-text="stockText(row)"></span>
+                        </p>
                         <p class="adm-error" x-show="error(index, 'quantity')" x-text="error(index, 'quantity')"></p>
                         <p class="adm-error" x-show="error(index, 'product_variant_id')" x-text="error(index, 'product_variant_id')"></p>
                     </div>

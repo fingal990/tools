@@ -95,6 +95,24 @@ class RecordPaymentTest extends TestCase
         $this->assertSame(OrderStatus::Shipped, $order->fresh()->status);
     }
 
+    /**
+     * While the deposit is due, the header's payment button records it (登记收款, prefilled with the deposit)
+     * instead of 确认收款, which would book the whole total at once. After the deposit 确认收款 takes the balance.
+     */
+    public function test_the_header_records_the_deposit_instead_of_confirming_the_whole_total(): void
+    {
+        $order = $this->depositOrder();
+        $opensRecordPayment = "\$dispatch('open-modal', 'record-payment')";
+
+        $html = $this->get("/admin/orders/{$order->id}")->assertOk()->assertDontSee('确认收到银行转账')->getContent();
+        $this->assertSame(2, substr_count($html, $opensRecordPayment), 'header button and the 收款记录 card button');
+
+        $this->recordDeposit($order);
+
+        $html = $this->get("/admin/orders/{$order->id}")->assertOk()->assertSee('确认收到银行转账')->getContent();
+        $this->assertSame(1, substr_count($html, $opensRecordPayment));
+    }
+
     public function test_a_payment_below_the_deposit_keeps_the_order_waiting(): void
     {
         $order = $this->depositOrder();

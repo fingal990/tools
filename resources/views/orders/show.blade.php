@@ -76,7 +76,12 @@
                     @if ($order->amount_paid > 0)
                         <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Received so far</dt><dd class="font-medium text-green-700">{{ \App\Support\Money::format($order->amount_paid) }}</dd></div>
                     @endif
-                    <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Balance due</dt><dd class="font-semibold">{{ \App\Support\Money::format($order->balanceDue()) }}</dd></div>
+                    @if ($order->depositDue() > 0)
+                        {{-- Before the deposit: the balance is what is left after it, not everything still unpaid. --}}
+                        <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Balance, due before shipping</dt><dd class="font-semibold">{{ \App\Support\Money::format($order->total - $order->deposit_amount) }}</dd></div>
+                    @else
+                        <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Balance due</dt><dd class="font-semibold">{{ \App\Support\Money::format($order->balanceDue()) }}</dd></div>
+                    @endif
                 </dl>
 
                 @if ($order->payment_terms)

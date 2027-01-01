@@ -72,6 +72,9 @@ class OnlinePaymentGuardTest extends TestCase
             ->assertSee('Please pay by bank transfer')
             ->assertSeeInOrder(['Deposit due', '$13.50'])
             ->assertSee('We start production when the deposit arrives')
+            // The balance is what is left after the deposit, not the whole total.
+            ->assertSeeInOrder(['Order total', '$45.00', 'Deposit', '$13.50', 'Balance, due before shipping', '$31.50'])
+            ->assertDontSee('Balance due')
             ->assertDontSee(route('orders.pay', $order), false);
 
         $this->post(route('orders.pay', $order), ['payment_method' => 'fake'])->assertSessionHasErrors('payment');

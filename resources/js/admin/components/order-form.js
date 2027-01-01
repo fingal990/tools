@@ -235,9 +235,11 @@ export default function (Alpine) {
                 this.errors = {};
                 this.$root.dispatchEvent(new CustomEvent('combobox-change', { bubbles: true }));
             },
+            // $root 先取出来：点的是搜索结果时，那一项在 $nextTick 之前已经从页面上移除，之后再取会是 undefined
             focusLast(key) {
+                const root = this.$root;
                 this.$nextTick(() => {
-                    const rows = this.$root.querySelectorAll('[data-order-line]');
+                    const rows = root.querySelectorAll('[data-order-line]');
                     const input = rows[rows.length - 1]?.querySelector(`[name$="[${key}]"]`);
                     input && input.focus();
                 });

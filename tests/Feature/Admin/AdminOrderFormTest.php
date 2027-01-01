@@ -147,6 +147,9 @@ class AdminOrderFormTest extends TestCase
             ->assertSee($quote->number)
             ->assertSee('待付订金')
             ->assertSee('x-unsaved-guard', false)
+            // 侧栏放的是状态和合计，没有要发布或排序的东西
+            ->assertSee('>状态和金额</h2>', false)
+            ->assertDontSee('发布与排序')
             ->getContent();
         $state = $this->formState($html);
 

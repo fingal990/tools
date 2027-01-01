@@ -7,9 +7,11 @@
     $canComplete = $order->status->canChangeTo(OrderStatus::Completed) && $admin->can('complete', $order);
     $canRefund = $order->status->canChangeTo(OrderStatus::Refunded) && $admin->can('refund', $order);
     $canCancel = $order->status->canChangeTo(OrderStatus::Canceled) && $admin->can('cancel', $order);
-    $canConfirmPayment = $order->awaitsManualPayment() && $admin->can('confirmPayment', $order);
     $gateway = OrderService::gatewayName($order->payment_method);
     $canRecordPayment = $order->takesManualPayments() && $admin->can('recordPayment', $order);
+    // 订金还没收齐时，页头的收款按钮是「登记收款」（金额填好订金）；「确认收款」会把全部金额一次记成已收
+    $depositFirst = $canRecordPayment && $order->depositDue() > 0;
+    $canConfirmPayment = $order->awaitsManualPayment() && $admin->can('confirmPayment', $order) && ! $depositFirst;
     $payments = $order->payments->where('status', App\Models\Payment::STATUS_SUCCEEDED)->sortBy('id');
     $unapplied = $payments->where('kind', App\Models\Payment::KIND_UNAPPLIED);
     $waitingForMoney = in_array($order->status, [OrderStatus::Pending, OrderStatus::InProduction], true);
@@ -32,7 +34,9 @@
                 @if ($canEdit)
                     <a href="{{ route('admin.orders.edit', $order) }}" class="adm-btn adm-btn-secondary" title="还没收到付款，可以修改明细和金额"><x-admin.icon name="pencil" class="h-4 w-4" /> 编辑订单</a>
                 @endif
-                @if ($canConfirmPayment)
+                @if ($depositFirst)
+                    <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'record-payment')" title="收到订金后登记，订单变成「生产中」"><x-admin.icon name="money" class="h-4 w-4" /> 登记收款</button>
+                @elseif ($canConfirmPayment)
                     <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'confirm-payment')"><x-admin.icon name="money" class="h-4 w-4" /> 确认收款</button>
                 @endif
                 @if ($canShip)
