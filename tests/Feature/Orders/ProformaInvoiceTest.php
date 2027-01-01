@@ -117,7 +117,8 @@ class ProformaInvoiceTest extends TestCase
         ] as $text) {
             $this->assertStringContainsString($text, $html, "PI is missing: {$text}");
         }
-        $this->assertDoesNotMatchRegularExpression('/\p{Han}/u', strip_tags($html), 'The PI is English only.');
+        // 汉字、中文标点和全角符号。不用 \p{Han}：较新的 PCRE2 按 Script_Extensions 匹配，连「·」也算进去
+        $this->assertDoesNotMatchRegularExpression('/[\x{4e00}-\x{9fff}\x{3000}-\x{303f}\x{ff00}-\x{ffef}]/u', strip_tags($html), 'The PI is English only.');
         $this->assertSame("PI-{$order->number}.pdf", app(ProformaPdf::class)->filename($order));
     }
 
