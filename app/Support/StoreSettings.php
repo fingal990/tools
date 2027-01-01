@@ -50,6 +50,9 @@ class StoreSettings
         'quote_warranty' => null,
         // One "Label: value" per line, e.g. "SWIFT/BIC Code: CHASHKHH".
         'quote_bank_info' => null,
+        // Proforma invoice seller block: registered company name (English) and VAT / tax ID. Empty name = store name.
+        'company_legal_name' => null,
+        'company_tax_id' => null,
 
         // Floating customer service buttons. chat_provider: none, tawk or crisp.
         'whatsapp_number' => null,

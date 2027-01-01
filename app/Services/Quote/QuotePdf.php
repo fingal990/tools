@@ -3,10 +3,9 @@
 namespace App\Services\Quote;
 
 use App\Models\Quote;
+use App\Services\Pdf\PdfDecorations;
 use App\Support\StoreSettings;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Dompdf\Canvas;
-use Dompdf\FontMetrics;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -14,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class QuotePdf
 {
-    public function __construct(private StoreSettings $store) {}
+    public function __construct(private StoreSettings $store, private PdfDecorations $decorations) {}
 
     public function html(Quote $quote): string
     {
@@ -29,26 +28,10 @@ class QuotePdf
     {
         $pdf = Pdf::loadHTML($this->html($quote))
             ->setPaper('a4')
-            ->setOption(['enable_remote' => false, 'default_font' => 'DejaVu Serif Condensed']);
+            ->setOption(['enable_remote' => false, 'default_font' => PdfDecorations::FONT]);
 
         $pdf->render();
-
-        // Drawn on every page after layout: the "1/4" counter in the header and a
-        // diagonal watermark. Opacity is set for each, so one does not fade the other.
-        $dompdf = $pdf->getDomPDF();
-        $watermark = $this->store->get('store_name') ?: (string) config('app.name');
-        $dompdf->getCanvas()->page_script(function (int $page, int $pages, Canvas $canvas, FontMetrics $metrics) use ($watermark): void {
-            $bold = $metrics->getFont('DejaVu Serif Condensed', 'bold');
-
-            $canvas->set_opacity(1);
-            $canvas->text($canvas->get_width() - 50, 24, "{$page}/{$pages}", $bold, 9, [0, 0, 0.533]);
-
-            $size = 26;
-            $half = $metrics->getTextWidth($watermark, $bold, $size) / 2 * M_SQRT1_2;
-            $canvas->set_opacity(0.12);
-            $canvas->text($canvas->get_width() / 2 - $half, $canvas->get_height() / 2 + $half, $watermark, $bold, $size, [0, 0, 0], 0, 0, -45);
-            $canvas->set_opacity(1);
-        });
+        $this->decorations->apply($pdf);
 
         return $pdf->output();
     }

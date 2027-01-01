@@ -46,7 +46,7 @@ class StoreSettingsRequest extends FormRequest
         'seo' => ['home_meta_title', 'home_meta_keywords', 'home_meta_description', 'ga4_measurement_id', 'seo_title_separator', 'seo_default_image', 'google_site_verification', 'bing_site_verification', 'seo_noindex'],
         'mail' => ['lead_notification_emails', 'order_notification_email'],
         'service' => ['whatsapp_number', 'whatsapp_greeting', 'wechat_id', 'wechat_qr', 'chat_provider', 'chat_property_id', 'chat_widget_id'],
-        'quote' => ['quote_rounding', 'quote_validity_days', 'quote_logo', 'quote_slogan', 'quote_price_term', 'quote_payment_term', 'quote_lead_time', 'quote_warranty', 'quote_bank_info'],
+        'quote' => ['quote_rounding', 'quote_validity_days', 'quote_logo', 'quote_slogan', 'quote_price_term', 'quote_payment_term', 'quote_lead_time', 'quote_warranty', 'quote_bank_info', 'company_legal_name', 'company_tax_id'],
     ];
 
     /**
@@ -171,6 +171,8 @@ class StoreSettingsRequest extends FormRequest
             'quote_lead_time' => $text(500),
             'quote_warranty' => $text(255),
             'quote_bank_info' => $text(2000),
+            'company_legal_name' => $text(255),
+            'company_tax_id' => $text(100),
 
             // 只接受号码和账号 ID，不接受任意嵌入代码（防 XSS）
             'whatsapp_number' => ['nullable', 'regex:/^\+?[0-9][0-9 ()\-]{5,24}$/'],
@@ -280,6 +282,8 @@ class StoreSettingsRequest extends FormRequest
             'quote_warranty' => '质保',
             'quote_payment_term' => '付款条款',
             'quote_lead_time' => '交期',
+            'company_legal_name' => '公司全称（英文）',
+            'company_tax_id' => '税号',
         ];
     }
 

@@ -273,6 +273,28 @@
                     </dl>
                     <x-admin.customer-records-link :link="$records" class="mt-4" />
                 </x-admin.card>
+
+                <x-admin.card id="proforma" title="形式发票（PI）" class="scroll-mt-6"
+                              :description="'按订单现在的明细、金额和收款生成英文 PDF，编号 '.$proforma['number'].'，版式和报价单一样。'">
+                    <div class="space-y-4">
+                        @if (session('proforma_error'))
+                            <p role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] break-words text-rose-700">{{ session('proforma_error') }}</p>
+                        @endif
+                        @if ($proforma['canSend'] && ! $proforma['delivers'])
+                            <div role="alert" class="flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-800" data-mail-not-delivered>
+                                <x-admin.icon name="warn" class="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                                <p>发信服务器还没配好，邮件发不出去。请联系技术人员；现在可以下载 PI，用自己的邮箱发给客户。</p>
+                            </div>
+                        @endif
+                        <div class="flex flex-wrap gap-2">
+                            <a href="{{ route('admin.orders.proforma', $order) }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="download" class="h-4 w-4" /> 下载 PI</a>
+                            @if ($proforma['canSend'] && $proforma['delivers'])
+                                <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'send-proforma')"><x-admin.icon name="mail" class="h-4 w-4" /> 发给客户</button>
+                            @endif
+                        </div>
+                        <p class="text-[12px] leading-relaxed text-slate-500">卖方的公司全称和税号在 店铺设置 → 报价单 里填写；条款和银行信息和报价单 PDF 用的一样，付款条款优先用这张订单上填的。</p>
+                    </div>
+                </x-admin.card>
             </div>
         </div>
     </div>
@@ -371,6 +393,25 @@
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'cancel')">返回</button>
                         <button type="submit" class="adm-btn adm-btn-danger">确认取消订单</button>
+                    </div>
+                </form>
+            </x-admin.modal>
+        @endif
+        @if ($proforma['canSend'] && $proforma['delivers'])
+            <x-admin.modal name="send-proforma" title="把形式发票发给客户" width="max-w-2xl" :show="session()->has('proforma_error')"
+                           :description="'邮件里附上 '.$proforma['number'].'.pdf，当场发出。客户看到的发件人是「'.config('app.name').'」，点回复时回到你的邮箱 '.auth('admin')->user()->email.'。'">
+                <form method="POST" action="{{ route('admin.orders.proforma.send', $order) }}" class="space-y-4" data-proforma-send
+                      x-data="{ sending: false }" @submit="sending = true" @pageshow.window="sending = false">
+                    @csrf
+                    <p class="text-[13px] text-slate-500">收件人：<span class="font-semibold break-words text-slate-800">{{ $order->email }}</span></p>
+                    <x-admin.input name="subject" id="proforma-subject" label="邮件主题" :value="$proforma['mail']['subject']" required maxlength="255" />
+                    <x-admin.textarea name="body" id="proforma-body" label="正文" :value="$proforma['mail']['body']" required rows="10" maxlength="10000"
+                                      hint="写英文纯文本，空一行分段。邮件最后会自动加上你的名字、店铺名称和联系方式。" />
+                    <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                        <button type="button" class="adm-btn adm-btn-secondary" @click="$dispatch('close-modal', 'send-proforma')">取消</button>
+                        <button type="submit" class="adm-btn adm-btn-primary" :disabled="sending">
+                            <x-admin.icon name="mail" class="h-4 w-4" /> <span x-text="sending ? '正在发送…' : '发送'">发送</span>
+                        </button>
                     </div>
                 </form>
             </x-admin.modal>

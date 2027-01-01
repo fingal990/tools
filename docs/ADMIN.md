@@ -174,7 +174,7 @@
 - 配套清单 `quote_components`（`QuoteComponent`）挂在箱体商品上。数量规则 `QuantityRule`：`per_cabinets`（ceil(箱体数 / N)）、`per_screen`（固定 N）、`per_pixels`（ceil(总像素 / N)，用于网线）、`optional`（不计数量）。计价 `PriceMode`：`included`（含在箱体价格里，报价单显示 0.00）、`charged`（按关联配件商品的价格和阶梯价收费，可整单加入购物车）、`optional`。关联配件在表单里填 SKU。
 - 计算：`App\Services\Quote\QuoteCalculator` 返回 `ScreenQuote`（summary + items + total，单位毫米和分）。列数 = round(屏宽 / 箱宽)，店铺设置 `quote_rounding = up` 时向上取整，最少 1、最多 `MAX_SIDE_CABINETS`。分辨率 = 列数 × round(箱宽 / 点间距)。关联配件下架时该行改为「Price on request」。
 - 前台：`/quote` 计算器（Alpine `quoteCalculator` 调 `POST /quote/calculate`，返回服务端渲染的结果表 `storefront/quote/partials/result.blade.php`），「Generate quotation」`POST /quote` 保存 `quotes`（summary/items 是快照，含参数表和图片路径），跳转到 `/quotes/{token}`。报价单页可下载 PDF、整单加入购物车（按当天价格）、提交询盘（`QuoteInquiryRequest`，防垃圾规则同联系表单，邮件 `QuoteInquiryReceived` 发到每个线索通知邮箱）。会员中心 Quotations 列出自己的报价单。
-- PDF：`App\Services\Quote\QuotePdf`（barryvdh/laravel-dompdf，DejaVu Serif Condensed，不加载远程资源），视图 `pdf/quote.blade.php`。页码和 45° 水印在 `page_script` 里画。Logo、标语、价格条款、付款条款、交期、质保、银行信息（每行「名称: 内容」）来自店铺设置「在线报价单」。
+- PDF：`App\Services\Quote\QuotePdf`（barryvdh/laravel-dompdf，DejaVu Serif Condensed，不加载远程资源），视图 `pdf/quote.blade.php`。页码和 45° 水印由 `App\Services\Pdf\PdfDecorations` 在 `page_script` 里画（形式发票也用它）。Logo、标语、价格条款、付款条款、交期、质保、银行信息（每行「名称: 内容」）来自店铺设置「在线报价单」。
 - 后台：`Admin\QuoteController`（列表、搜索、详情、跟进、PDF、CSV 导出、删除），菜单角标是「新询盘」数量。详情页有「生成订单」（要 `orders.create`，打开 `orders/create?quote=ID`，见下面「后台开单」）；已经生成过、没有取消的订单时，按钮换成「订单 #N」，右侧「订单」卡片列出这张报价单生成的所有订单。
 - 跟进：`quotes.assigned_admin_id` 负责人、`last_activity_at` 最后跟进时间、`first_responded_at` 首次回复时间（第一次「回复客户」发出或点「我已回复」时写入；询盘的同名列由迁移 `2027_01_18_000001` 加上），跟进记录在 `quote_notes`（删除报价单时一起删除，批量删除靠外键级联）。详情页右侧「状态和负责人」（状态只能选 `QuoteStatus::adminChoices()`，没有「已生成」；还没提交询盘的报价单状态留空表示不改）和「跟进记录」（只能追加备注，样式同询盘）都走 `FollowUp`；两者之间是「回复客户」卡片（见上面询盘的「回复客户」）。`quotes.admin_note`（旧的内部备注）由迁移 `2027_01_17_000000` 复制成一条跟进记录（`meta.legacy`，时间线操作人显示「旧内部备注」，时间是报价单当时的更新时间），列保留但不再写入；有旧备注或状态是已联系 / 已成交 / 已关闭的报价单，迁移时最后跟进时间取当时的更新时间。
 - 自动分配：`Storefront\QuoteController::inquiry` 在顾客第一次提交（`submitted_at` 为空）、报价单还没有负责人时，在同一个事务里改状态并调用 `LeadAssigner::assign($quote)`（候选人要有 `quotes.update`）；再次提交不重新分配，也不占次序；机器人提交不保存也不分配。
@@ -231,6 +231,11 @@
 - 从报价单生成（`OrderDraft::fromQuote()`）：客户取报价单关联的账号，没有时取报价单的联系人；收费的行带商品和单价，含在箱体价格里的行单价为 0、备注「Included in display price」（和报价单 PDF 的写法一样）；可选项目列在下面，默认不带，点「加入订单」才加。
 - 修改：`OrderPolicy::update` = 有 `orders.create` + `Order::isEditableByStaff()`（后台开的、一分钱没收、还是待付款）。`updateFromAdmin()` 锁订单后再检查一次，先把旧明细占用的库存退回，再按新明细检查、扣减，写一条「Order updated by staff.」；库存不够时什么都不改。收到第一笔钱以后只能查看（编辑页转回订单详情并提示，接口 403），网站结账的订单不能修改。
 - 显示：订单列表「来源」一列（`Order::sourceLabel()`：网站下单 / 后台开单）；状态统一用 `Order::statusLabel()`，后台开的、设了订金还没付清订金的待付款订单显示「待付订金」（前台 "Awaiting deposit"），订单列表、详情、客户详情、往来记录、搜索和顾客的订单页都用它。订单详情写着来源、开单人、来自哪张报价单（链接）、付款条款；还没收钱时页头有「编辑订单」。取消照常退回库存。
+
+## 形式发票（PI）
+
+- `App\Services\Orders\ProformaPdf` + 视图 `pdf/proforma.blade.php`：英文 A4，版式照报价单 PDF（同样的页眉、页脚标语、页码和水印）。编号 `PI-订单号`，文件名 `PI-订单号.pdf`；日期是生成那天，有效期按「报价有效期」天数（0 不印）。内容：卖方（店铺设置 → 报价单 →「公司信息（形式发票）」的公司全称和税号，没填全称时用店铺名称，没填税号不印；地址、电话、邮箱取自「基础资料」）、买方和收货地址、明细（No / Item / SKU / Unit Price / Qty / Amount，行备注印在名称下面）、小计 / 折扣 / 运费（带运输方式名称）/ 税 / 总额，设了订金时印 Deposit (N%) 和 Balance，最后是 Amount received 和 Balance due；条款（价格条款、付款条款（优先用订单上的 `payment_terms`）、交期、质保）和银行信息。后台请求是中文，PDF 固定用英文渲染。
+- 订单详情右侧「形式发票（PI）」卡片：「下载 PI」（`orders/{id}/proforma`，能查看订单就行，网站结账的订单也能下载；命名限流器 `proforma-pdf`，每个管理员每分钟 30 次）。「发给客户」要 `orders.create`（`OrderPolicy::sendProforma`，和后台开单是同一批业务员）：弹窗里是填好的英文主题和正文（`ProformaPdf::coverMail()`：现在要付订金还是尾款、银行信息在发票上），可以改；`POST orders/{id}/proforma/send`（`Admin\ProformaController`，限流器 `customer-reply`）用 `CustomerReply` 当场发出、附上 PDF，客户点回复时回到当前管理员的邮箱；发送成功后在订单状态记录里记一条 "Proforma invoice PI-N sent to …"（状态不变）。发送失败或发信服务器没配好（`MailDiagnostics::mailer()['delivers']` 为 false）时什么都不记，卡片上显示原因；发信服务器没配好时卡片上是黄色提示，只能下载。
 
 ## 客户账号（后台创建、编辑、停用）
 

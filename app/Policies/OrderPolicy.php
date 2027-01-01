@@ -65,4 +65,12 @@ class OrderPolicy extends PermissionPolicy
     {
         return $this->allowed($admin, 'export');
     }
+
+    /**
+     * 把形式发票（PI）发给客户：和后台开单是同一批人（业务员）。下载 PI 只要能查看订单。
+     */
+    public function sendProforma(Admin $admin): bool
+    {
+        return $this->allowed($admin, 'create');
+    }
 }

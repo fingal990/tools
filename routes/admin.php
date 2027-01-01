@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\ProductSetupController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\ProformaController;
 use App\Http\Controllers\Admin\ProjectCaseController;
 use App\Http\Controllers\Admin\QuoteController;
 use App\Http\Controllers\Admin\ReplyTemplateController;
@@ -92,6 +93,8 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         Route::post('/orders/{order}/confirm-payment', [OrderController::class, 'confirmPayment'])->whereNumber('order')->name('orders.confirm-payment');
         Route::post('/orders/{order}/payments', [OrderController::class, 'recordPayment'])->whereNumber('order')->name('orders.record-payment');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
+        Route::get('/orders/{order}/proforma', [ProformaController::class, 'download'])->whereNumber('order')->middleware('throttle:proforma-pdf')->name('orders.proforma');
+        Route::post('/orders/{order}/proforma/send', [ProformaController::class, 'send'])->whereNumber('order')->middleware('throttle:customer-reply')->name('orders.proforma.send');
 
         Route::get('/quotes/export', [QuoteController::class, 'export'])->middleware('throttle:10,1')->name('quotes.export');
         Route::post('/quotes/bulk-destroy', [QuoteController::class, 'bulkDestroy'])->name('quotes.bulk-destroy');

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Services\Orders\ProformaPdf;
 use App\Services\OrderService;
 use App\Support\Admin\ListQuery;
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
 use App\Support\Money;
 use App\Support\Sales\CustomerTimeline;
@@ -119,7 +121,7 @@ class OrderController extends AdminController
         }, 'orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function show(Order $order): View
+    public function show(Order $order, ProformaPdf $proforma, MailDiagnostics $diagnostics): View
     {
         $this->authorize('view', $order);
 
@@ -128,6 +130,13 @@ class OrderController extends AdminController
         return view('admin.orders.show', [
             'order' => $order,
             'records' => CustomerTimeline::linkFor($order->user, $order->email),
+            // 「形式发票（PI）」卡片：下载给能看订单的人；发给客户给业务员（sendProforma），发信服务器没配好时只能下载
+            'proforma' => [
+                'number' => $proforma->number($order),
+                'canSend' => $this->admin()->can('sendProforma', $order),
+                'delivers' => $diagnostics->mailer()['delivers'],
+                'mail' => $proforma->coverMail($order),
+            ],
         ]);
     }
 
