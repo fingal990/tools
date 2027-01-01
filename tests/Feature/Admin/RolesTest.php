@@ -31,6 +31,8 @@ class RolesTest extends TestCase
             '/admin/orders' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Fulfillment],
             '/admin/customers' => [RolePreset::Owner, RolePreset::Manager],
             '/admin/customers/create' => [RolePreset::Owner, RolePreset::Manager],
+            // 游客的往来记录：能看询盘、报价单或订单中的一种就能打开
+            '/admin/customers/lookup?email=guest@example.com' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Fulfillment],
             '/admin/products' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/products/create' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],
             '/admin/categories' => [RolePreset::Owner, RolePreset::Manager, RolePreset::Catalog],

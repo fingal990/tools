@@ -14,6 +14,7 @@ use App\Services\Sales\ReplyComposer;
 use App\Support\Admin\ListQuery;
 use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
+use App\Support\Sales\CustomerTimeline;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -110,6 +111,7 @@ class ContactMessageController extends AdminController
             'contactMessage' => $contactMessage,
             'order' => $order && $admin->can('view', $order) ? $order : null,
             'assignees' => FollowUp::assignees(ContactMessage::class),
+            'records' => CustomerTimeline::linkFor(null, $contactMessage->email),
             // 「回复客户」卡片：只给能编辑这条询盘的人
             'reply' => $admin->can('update', $contactMessage) ? [
                 'templates' => $composer->templates($contactMessage, $admin),

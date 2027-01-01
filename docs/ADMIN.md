@@ -30,6 +30,7 @@
 - 删除、批量删除先弹确认框（`x-confirm` 或 `$store.confirm.ask()`）。
 - 富文本在前台显示前用 `Str::sanitizeHtml()` 过滤（`AppServiceProvider` 里注册）。
 - 创建第一个超级管理员：`php artisan admin:create`。
+- ⌘K 搜索：`Admin\SearchController`（`GET search?q=`，至少 2 个字，普通 `throttle:120,1`，和导出共用每个管理员的计数），返回 `{results: [{group, label, sub, url}]}`。分组：订单（单号开头、邮箱）、报价单（单号、姓名、邮箱、公司）、询盘（姓名、邮箱、公司、电话）、商品（名称、中文名、SKU）、顾客（姓名、邮箱），每组最多 5 条，各自按 `viewAny` 显示。面板（`components/admin/command-palette.blade.php` + `palette.js`）把 `group` 显示成标签，加分组不用改前端。
 
 ## 界面约定
 
@@ -218,6 +219,9 @@
 - 初始密码：`email_verified_at = now()`，可选 `CustomerAccountCreated` 通知（不含密码）。编辑时改邮箱会清空确认时间并发确认邮件（邀请待接受的重新发邀请）。
 - 停用：`LoginRequest::authenticate()` 用 `attemptWhen` 检查 `isActive()`（密码正确才提示「已停用」）；中间件 `EnsureCustomerIsActive`（web 组，后台路由跳过）退出已登录的停用账号；停用时轮换 `remember_token`。
 - 迁移 `2027_01_11_000002` 给已有站点的运营经理补上 `orders.confirm_payment`、`customers.create`、`customers.update`。
+- 往来记录：`App\Support\Sales\CustomerTimeline::for(?User, $email)` 把询盘、报价单和订单按「`user_id` 是这位客户，或者邮箱小写后相同」合并（询盘没有 `user_id`，只按邮箱），最新的在前；每条有类型、时间、单号（询盘是来源和商品）、状态、负责人、金额和后台链接。只包含当前管理员能查看（`viewAny`）的类型，每类最多取最近 `LIMIT`（50）条，超过时卡片顶上提示，并链接到那个列表按邮箱搜索。客户详情页订单表格上方是「往来记录」卡片（`admin/customers/partials/timeline.blade.php`），标签「全部 / 询盘 / 报价 / 订单」带数量，是 `?records=quote#records` 链接，有 Alpine 时直接在页面里切换；三类都看不了时不显示卡片。
+- 游客的往来记录页 `GET customers/lookup?email=`（`admin.customers.lookup`，不在菜单里）：能看询盘、报价单、订单中任意一种就能打开，邮箱格式不对时回到上一页并提示。这个邮箱已经注册、并且能查看客户时转到客户详情页；否则显示同样的卡片和「联系信息」（取自最近的询盘和报价单，其次是订单的收货地址）。还没注册、并且有 `customers.create` 时有「为他创建客户账号」，带 `?email=&name=&company=&phone=&country_code=` 打开添加客户页预填（`CustomerController::prefilled()`，只预填，保存时照常校验）。
+- 询盘、报价单、订单详情页的顾客信息卡片里有「这位客户的全部记录（N 条）」（`x-admin.customer-records-link`，`CustomerTimeline::linkFor()`）：有客户账号（记录上的，或用同一个邮箱注册的）并且能查看客户时链接到客户详情页，否则到往来记录页（网址里是小写邮箱）；N 是当前管理员在那一页能看到的条数。没有邮箱（只生成、没提交询盘的报价单）时不显示。
 
 ## 访问统计（工作台 → 访问统计）
 

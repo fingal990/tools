@@ -12,6 +12,7 @@ use App\Services\Sales\ReplyComposer;
 use App\Support\Admin\ListQuery;
 use App\Support\Admin\MailDiagnostics;
 use App\Support\Csv;
+use App\Support\Sales\CustomerTimeline;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ class QuoteController extends AdminController
             'quote' => $quote->load(['product', 'user', 'assignee', 'notes.admin']),
             'screen' => $quote->screen(),
             'assignees' => FollowUp::assignees(Quote::class),
+            'records' => CustomerTimeline::linkFor($quote->user, $quote->email),
             // 「回复客户」卡片：顾客提交过询盘（有邮箱）、能编辑这张报价单的人才有
             'reply' => filled($quote->email) && $admin->can('update', $quote) ? [
                 'templates' => $composer->templates($quote, $admin),

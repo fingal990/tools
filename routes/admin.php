@@ -103,6 +103,7 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
 
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
         Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
         Route::get('/customers/{user}/edit', [CustomerController::class, 'edit'])->whereNumber('user')->name('customers.edit');

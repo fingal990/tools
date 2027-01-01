@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Quote;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * ⌘K 命令面板的搜索：按权限返回订单、商品、顾客，每类最多 5 条。
+ * ⌘K 命令面板的搜索：按权限（各自的 viewAny）返回订单、报价单、询盘、商品、顾客，每类最多 5 条。
+ * 报价单搜单号、姓名、邮箱、公司；询盘搜姓名、邮箱、公司、电话。
  */
 class SearchController extends AdminController
 {
@@ -41,6 +44,36 @@ class SearchController extends AdminController
                     'label' => '#'.$order->number,
                     'sub' => $order->email.' · '.$order->status->getLabel().' · '.Money::format($order->total),
                     'url' => route('admin.orders.show', $order),
+                ];
+            }
+        }
+
+        if ($admin->can('viewAny', Quote::class)) {
+            $quotes = Quote::query()
+                ->where(fn (Builder $q) => $q->where('number', 'like', $like)->orWhere('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('company', 'like', $like))
+                ->latest('id')->limit(self::LIMIT)->get();
+
+            foreach ($quotes as $quote) {
+                $results[] = [
+                    'group' => '报价单',
+                    'label' => (string) $quote->number,
+                    'sub' => implode(' · ', array_filter([$quote->name, $quote->company ?: $quote->email, $quote->status->shortLabel(), Money::format($quote->total)])),
+                    'url' => route('admin.quotes.show', $quote),
+                ];
+            }
+        }
+
+        if ($admin->can('viewAny', ContactMessage::class)) {
+            $inquiries = ContactMessage::query()
+                ->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('company', 'like', $like)->orWhere('phone', 'like', $like))
+                ->latest('id')->limit(self::LIMIT)->get();
+
+            foreach ($inquiries as $inquiry) {
+                $results[] = [
+                    'group' => '询盘',
+                    'label' => $inquiry->name,
+                    'sub' => implode(' · ', array_filter([$inquiry->company ?: $inquiry->email, $inquiry->status->label(), $inquiry->created_at?->format('Y-m-d')])),
+                    'url' => route('admin.contact-messages.show', $inquiry),
                 ];
             }
         }

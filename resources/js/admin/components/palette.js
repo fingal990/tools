@@ -1,4 +1,4 @@
-/* ⌘K / Ctrl+K 命令面板：跳转到有权限的页面，输入 2 个字以上时搜索订单、商品、顾客。 */
+/* ⌘K / Ctrl+K 命令面板：跳转到有权限的页面，输入 2 个字以上时搜索订单、报价单、询盘、商品、顾客。 */
 export default function (Alpine) {
     Alpine.data('adminPalette', ({ items = [], searchUrl }) => ({
         items,

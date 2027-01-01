@@ -8,11 +8,13 @@ use App\Notifications\CustomerAccountCreated;
 use App\Services\CustomerInvitations;
 use App\Support\Admin\ListQuery;
 use App\Support\Admin\MailDiagnostics;
+use App\Support\Sales\CustomerTimeline;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
@@ -67,14 +69,50 @@ class CustomerController extends AdminController
             'orders' => $user->orders()->latest('id')->paginate(10),
             'paidOrders' => $user->orders()->revenue()->count(),
             'totalSpent' => (int) $user->orders()->revenue()->sum('total'),
+            'timeline' => CustomerTimeline::for($user, $user->email),
         ]);
     }
 
-    public function create(): View
+    /**
+     * 还没注册的客户的往来记录（?email=）：用这个邮箱提交的询盘、报价单和订单。
+     * 能看其中一种就能打开；这个邮箱已经注册、并且能查看客户时转到客户详情页。
+     */
+    public function lookup(Request $request): View|RedirectResponse
+    {
+        $admin = $this->admin();
+        abort_if(CustomerTimeline::visibleTypes($admin) === [], 403);
+
+        if (Validator::make($request->query(), ['email' => ['required', 'string', 'email', 'max:255']])->fails()) {
+            return redirect()->back(fallback: route('admin.dashboard'))->with('error', '邮箱地址不正确，没法查找这位客户的往来记录。');
+        }
+
+        $email = mb_strtolower(trim((string) $request->query('email')));
+        $user = CustomerTimeline::userFor($email);
+
+        if ($user && $admin->can('view', $user)) {
+            return redirect()->route('admin.customers.show', $user);
+        }
+
+        $timeline = CustomerTimeline::for($user, $user->email ?? $email);
+        $contact = $timeline->contact();
+
+        return view('admin.customers.lookup', [
+            'email' => $email,
+            'user' => $user,
+            'timeline' => $timeline,
+            'contact' => $contact,
+            // 「为他创建客户账号」：预填添加客户页
+            'createUrl' => ! $user && $admin->can('create', User::class)
+                ? route('admin.customers.create', array_filter(['email' => $email, ...$contact]))
+                : null,
+        ]);
+    }
+
+    public function create(Request $request): View
     {
         $this->authorize('create', User::class);
 
-        return view('admin.customers.form', ['customer' => new User, 'countries' => config('countries')]);
+        return view('admin.customers.form', ['customer' => $this->prefilled($request), 'countries' => config('countries')]);
     }
 
     public function store(CustomerRequest $request, CustomerInvitations $invitations): RedirectResponse
@@ -174,6 +212,31 @@ class CustomerController extends AdminController
         }
 
         return redirect()->route('admin.customers.show', $user)->with('success', $message);
+    }
+
+    /**
+     * 往来记录页「为他创建客户账号」带过来的资料（?email=&name=&company=&phone=&country_code=），只用来预填表单，
+     * 保存时照常校验。
+     */
+    private function prefilled(Request $request): User
+    {
+        $customer = new User;
+
+        foreach (['name', 'email', 'phone', 'company'] as $field) {
+            $value = $request->query($field);
+
+            if (is_string($value) && trim($value) !== '') {
+                $customer->{$field} = mb_substr(trim($value), 0, 255);
+            }
+        }
+
+        $country = $request->query('country_code');
+
+        if (is_string($country) && array_key_exists($country, config('countries'))) {
+            $customer->country_code = $country;
+        }
+
+        return $customer;
     }
 
     /**

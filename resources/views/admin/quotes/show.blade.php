@@ -76,6 +76,7 @@
                     @else
                         <p class="text-[13px] text-slate-500">顾客还没有提交询盘，只生成了报价单。</p>
                     @endif
+                    <x-admin.customer-records-link :link="$records" class="mt-4" />
                     <p class="mt-4 border-t border-slate-100 pt-3 text-[11px] text-slate-400">生成于 {{ $quote->created_at?->format('Y-m-d H:i') }} · IP {{ $quote->ip ?: '—' }}</p>
                 </x-admin.card>
 

@@ -110,6 +110,10 @@
                             <dt class="text-[11px] font-bold text-slate-400">邮箱</dt>
                             <dd class="mt-0.5 break-all"><a href="{{ $mailto }}" class="font-semibold text-sky-700 hover:underline">{{ $contactMessage->email }}</a></dd>
                         </div>
+                    </dl>
+                    {{-- 紧跟在邮箱下面：这张卡片很长，放在最后不容易看到 --}}
+                    <x-admin.customer-records-link :link="$records" class="mt-3.5" />
+                    <dl class="mt-3.5 space-y-3.5 text-[13px]">
                         <div>
                             <dt class="text-[11px] font-bold text-slate-400">来源</dt>
                             <dd class="mt-0.5 font-semibold text-slate-800">{{ $contactMessage->sourceLabel() }}</dd>

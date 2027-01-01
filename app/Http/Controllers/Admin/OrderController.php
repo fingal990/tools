@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Services\OrderService;
 use App\Support\Admin\ListQuery;
 use App\Support\Csv;
+use App\Support\Sales\CustomerTimeline;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -121,7 +122,10 @@ class OrderController extends AdminController
 
         $order->load(['items', 'history.admin', 'user']);
 
-        return view('admin.orders.show', ['order' => $order]);
+        return view('admin.orders.show', [
+            'order' => $order,
+            'records' => CustomerTimeline::linkFor($order->user, $order->email),
+        ]);
     }
 
     public function ship(Request $request, Order $order, OrderService $orders): RedirectResponse

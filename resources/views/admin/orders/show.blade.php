@@ -149,6 +149,7 @@
                             </dd>
                         </div>
                     </dl>
+                    <x-admin.customer-records-link :link="$records" class="mt-4" />
                 </x-admin.card>
             </div>
         </div>

@@ -14,7 +14,7 @@
             <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" @click.outside="hide()">
                 <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
                     <x-admin.icon name="search" class="h-5 w-5 text-slate-400" />
-                    <input x-ref="input" x-model="q" type="text" placeholder="跳转到页面，或搜索订单号、商品、顾客…" class="flex-1 border-0 bg-transparent text-sm focus:outline-none"
+                    <input x-ref="input" x-model="q" type="text" placeholder="跳转到页面，或搜索订单号、报价单、询盘、商品、顾客…" class="flex-1 border-0 bg-transparent text-sm focus:outline-none"
                            @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go()" aria-label="搜索">
                     <span x-show="loading" class="text-[11px] text-sky-600">搜索中…</span>
                     <span class="adm-kbd text-slate-400">ESC</span>
@@ -37,7 +37,7 @@
                 <div class="flex items-center gap-4 border-t border-slate-100 px-4 py-2 text-[11px] text-slate-400">
                     <span><span class="adm-kbd">↑</span> <span class="adm-kbd">↓</span> 选择</span>
                     <span><span class="adm-kbd">Enter</span> 打开</span>
-                    <span>输入 2 个字以上会搜索订单、商品和顾客</span>
+                    <span>输入 2 个字以上会搜索订单、报价单、询盘、商品和顾客</span>
                 </div>
             </div>
         </div>
