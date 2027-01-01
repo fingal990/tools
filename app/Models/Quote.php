@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OrderStatus;
 use App\Enums\QuoteStatus;
 use App\Services\Quote\ScreenQuote;
 use App\Support\StoreSettings;
@@ -83,6 +84,25 @@ class Quote extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(QuoteNote::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Orders made from this quotation in the admin (后台开单 → 生成订单).
+     *
+     * @return HasMany<Order, $this>
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class)->latest('id');
+    }
+
+    /**
+     * The order made from this quotation that still counts: one quotation gives one order,
+     * a canceled order lets staff generate a new one.
+     */
+    public function activeOrder(): ?Order
+    {
+        return $this->orders()->where('status', '!=', OrderStatus::Canceled)->first();
     }
 
     public function screen(): ScreenQuote

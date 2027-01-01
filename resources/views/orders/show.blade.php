@@ -26,7 +26,7 @@
             </div>
             <div>
                 <dt class="text-gray-500">Status</dt>
-                <dd class="font-medium">{{ $order->status->getLabel() }}</dd>
+                <dd class="font-medium">{{ $order->statusLabel() }}</dd>
             </div>
             @if ($order->tracking_number)
                 <div class="sm:col-span-3">
@@ -78,6 +78,10 @@
                     @endif
                     <div class="flex justify-between gap-6 py-2"><dt class="text-gray-500">Balance due</dt><dd class="font-semibold">{{ \App\Support\Money::format($order->balanceDue()) }}</dd></div>
                 </dl>
+
+                @if ($order->payment_terms)
+                    <p class="mt-4 text-sm text-gray-700"><span class="font-semibold text-gray-900">Payment terms:</span> <span class="whitespace-pre-line">{{ $order->payment_terms }}</span></p>
+                @endif
 
                 @include('orders.partials.bank-details')
             </section>
@@ -152,6 +156,9 @@
                                 <span class="text-gray-500">({{ $item->variant_name }})</span>
                             @endif
                             <span class="text-gray-500">× {{ $item->quantity }}</span>
+                            @if ($item->note)
+                                <span class="block text-xs text-gray-500">{{ $item->note }}</span>
+                            @endif
                         </span>
                         <span>{{ \App\Support\Money::format($item->line_total) }}</span>
                     </li>

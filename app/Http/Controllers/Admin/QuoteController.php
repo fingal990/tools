@@ -56,7 +56,7 @@ class QuoteController extends AdminController
         $admin = $this->admin();
 
         return view('admin.quotes.show', [
-            'quote' => $quote->load(['product', 'user', 'assignee', 'notes.admin']),
+            'quote' => $quote->load(['product', 'user', 'assignee', 'notes.admin', 'orders']),
             'screen' => $quote->screen(),
             'assignees' => FollowUp::assignees(Quote::class),
             'records' => CustomerTimeline::linkFor($quote->user, $quote->email),

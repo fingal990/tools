@@ -42,7 +42,7 @@ class SearchController extends AdminController
                 $results[] = [
                     'group' => '订单',
                     'label' => '#'.$order->number,
-                    'sub' => $order->email.' · '.$order->status->getLabel().' · '.Money::format($order->total),
+                    'sub' => $order->email.' · '.$order->statusLabel().' · '.Money::format($order->total),
                     'url' => route('admin.orders.show', $order),
                 ];
             }

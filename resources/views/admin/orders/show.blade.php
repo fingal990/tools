@@ -20,13 +20,18 @@
     $customerUrl = $order->user && Route::has('admin.customers.show') && $admin->can('view', $order->user)
         ? route('admin.customers.show', $order->user)
         : null;
+    $canEdit = $admin->can('update', $order);
+    $quoteUrl = $order->quote && $admin->can('view', $order->quote) ? route('admin.quotes.show', $order->quote) : null;
 @endphp
 
 <x-layouts.admin :title="'订单 #'.$order->number">
     <div class="w-full space-y-6">
         <x-admin.page-header :title="'订单 #'.$order->number" :description="'下单时间 '.$order->created_at->format('Y-m-d H:i')" :back="route('admin.orders.index')">
             <x-slot:actions>
-                <x-admin.badge :color="$order->status->getColor()" class="px-3 py-1 text-xs">{{ $order->status->getLabel() }}</x-admin.badge>
+                <x-admin.badge :color="$order->status->getColor()" class="px-3 py-1 text-xs">{{ $order->statusLabel() }}</x-admin.badge>
+                @if ($canEdit)
+                    <a href="{{ route('admin.orders.edit', $order) }}" class="adm-btn adm-btn-secondary" title="还没收到付款，可以修改明细和金额"><x-admin.icon name="pencil" class="h-4 w-4" /> 编辑订单</a>
+                @endif
                 @if ($canConfirmPayment)
                     <button type="button" class="adm-btn adm-btn-primary" @click="$dispatch('open-modal', 'confirm-payment')"><x-admin.icon name="money" class="h-4 w-4" /> 确认收款</button>
                 @endif
@@ -52,6 +57,27 @@
             <div class="min-w-0 space-y-6 xl:col-span-2">
                 <x-admin.card title="订单信息">
                     <dl class="grid gap-x-6 gap-y-4 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <dt class="text-[11px] font-bold text-slate-400">来源</dt>
+                            <dd class="mt-0.5 font-semibold">
+                                {{ $order->sourceLabel() }}
+                                @if ($order->createdByAdmin)
+                                    <span class="font-normal text-slate-500">· {{ $order->createdByAdmin->name }}</span>
+                                @endif
+                            </dd>
+                        </div>
+                        @if ($order->quote)
+                            <div>
+                                <dt class="text-[11px] font-bold text-slate-400">来自报价单</dt>
+                                <dd class="mt-0.5 font-semibold">
+                                    @if ($quoteUrl)
+                                        <a href="{{ $quoteUrl }}" class="font-mono text-sky-700 hover:underline">{{ $order->quote->number }}</a>
+                                    @else
+                                        <span class="font-mono">{{ $order->quote->number }}</span>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endif
                         <div><dt class="text-[11px] font-bold text-slate-400">付款时间</dt><dd class="mt-0.5 font-semibold">{{ $order->paid_at?->format('Y-m-d H:i') ?? ($order->amount_paid > 0 ? '未付清' : '未付款') }}</dd></div>
                         <div><dt class="text-[11px] font-bold text-slate-400">支付方式</dt><dd class="mt-0.5 font-semibold">{{ $order->payment_method ? $gateway : '—' }}</dd></div>
                         <div><dt class="text-[11px] font-bold text-slate-400">配送方式</dt><dd class="mt-0.5 font-semibold">{{ $order->shipping_method_name ?? '—' }}</dd></div>
@@ -73,6 +99,12 @@
                         @if ($order->shipped_at)
                             <div><dt class="text-[11px] font-bold text-slate-400">发货时间</dt><dd class="mt-0.5 font-semibold">{{ $order->shipped_at->format('Y-m-d H:i') }}</dd></div>
                         @endif
+                        @if ($order->payment_terms)
+                            <div class="sm:col-span-2 lg:col-span-4">
+                                <dt class="text-[11px] font-bold text-slate-400">付款条款</dt>
+                                <dd class="mt-0.5 whitespace-pre-line">{{ $order->payment_terms }}</dd>
+                            </div>
+                        @endif
                         <div class="sm:col-span-2 lg:col-span-4">
                             <dt class="text-[11px] font-bold text-slate-400">顾客备注</dt>
                             <dd class="mt-0.5 whitespace-pre-line">{{ $order->customer_note ?: '—' }}</dd>
@@ -89,7 +121,12 @@
                             <tbody>
                                 @foreach ($order->items as $item)
                                     <tr>
-                                        <td class="font-semibold text-slate-800">{{ $item->name }}</td>
+                                        <td class="font-semibold text-slate-800">
+                                            {{ $item->name }}
+                                            @if ($item->note)
+                                                <div class="text-[11px] font-normal text-slate-500">{{ $item->note }}</div>
+                                            @endif
+                                        </td>
                                         <td>{{ $item->variant_name ?: '—' }}</td>
                                         <td class="font-mono text-xs">{{ $item->sku ?: '—' }}</td>
                                         <td class="text-right font-mono">{{ Money::format($item->unit_price) }}</td>

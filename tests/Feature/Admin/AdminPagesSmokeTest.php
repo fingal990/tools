@@ -20,7 +20,7 @@ class AdminPagesSmokeTest extends TestCase
 
     private const CREATE_PAGES = [
         'customers', 'products', 'categories', 'spec-templates', 'brands', 'coupons', 'banners', 'project-cases',
-        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admin-accounts', 'roles', 'reply-templates',
+        'pages', 'blog-posts', 'blog-categories', 'shipping-zones', 'tax-rates', 'admin-accounts', 'roles', 'reply-templates', 'orders',
     ];
 
     /**

@@ -277,7 +277,7 @@ final class CustomerTimeline
                 at: $record->created_at,
                 title: '#'.$record->number,
                 detail: '共 '.(int) $record->getAttribute('quantity_total').' 件商品',
-                statusLabel: $record->status->getLabel(),
+                statusLabel: $record->statusLabel(),
                 statusColor: $record->status->getColor(),
                 assignee: null,
                 amount: Money::format($record->total),

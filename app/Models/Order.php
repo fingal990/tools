@@ -102,6 +102,35 @@ class Order extends Model
     }
 
     /**
+     * 来源：网站下单 / 后台开单（订单列表和详情页）。
+     */
+    public function sourceLabel(): string
+    {
+        return $this->source === self::SOURCE_ADMIN ? '后台开单' : '网站下单';
+    }
+
+    /**
+     * The status as shown everywhere (admin and storefront): a staff-created order waiting for its deposit reads
+     * 待付订金 / "Awaiting deposit" instead of 待付款 / "Awaiting payment".
+     */
+    public function statusLabel(): string
+    {
+        if ($this->status === OrderStatus::Pending && $this->source === self::SOURCE_ADMIN && $this->hasDeposit() && $this->deposit_paid_at === null) {
+            return app()->getLocale() === 'zh_CN' ? '待付订金' : 'Awaiting deposit';
+        }
+
+        return $this->status->getLabel();
+    }
+
+    /**
+     * Staff may still change the lines and prices (后台开单 → 编辑): created in the admin, nothing received, still pending.
+     */
+    public function isEditableByStaff(): bool
+    {
+        return $this->source === self::SOURCE_ADMIN && $this->amount_paid === 0 && $this->status === OrderStatus::Pending;
+    }
+
+    /**
      * Staff can record a payment (登记收款): the order is waiting for money and something is still due.
      */
     public function takesManualPayments(): bool

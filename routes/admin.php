@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\OrderFormController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
@@ -78,6 +79,12 @@ Route::middleware(['auth:admin', AuthenticateSession::class, EnsureAdminIsActive
         // 销售管理
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/export', [OrderController::class, 'export'])->middleware('throttle:10,1')->name('orders.export');
+        Route::get('/orders/create', [OrderFormController::class, 'create'])->name('orders.create');
+        Route::post('/orders', [OrderFormController::class, 'store'])->name('orders.store');
+        Route::get('/orders/lookup/products', [OrderFormController::class, 'products'])->name('orders.lookup.products');
+        Route::get('/orders/lookup/customers', [OrderFormController::class, 'customers'])->name('orders.lookup.customers');
+        Route::get('/orders/{order}/edit', [OrderFormController::class, 'edit'])->whereNumber('order')->name('orders.edit');
+        Route::put('/orders/{order}', [OrderFormController::class, 'update'])->whereNumber('order')->name('orders.update');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
         Route::post('/orders/{order}/ship', [OrderController::class, 'ship'])->whereNumber('order')->name('orders.ship');
         Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->whereNumber('order')->name('orders.complete');

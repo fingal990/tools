@@ -77,7 +77,7 @@
                                 @endcan
                             </td>
                             <td class="text-slate-500">{{ $order->created_at->format('Y-m-d H:i') }}</td>
-                            <td><x-admin.badge :color="$order->status->getColor()">{{ $order->status->getLabel() }}</x-admin.badge></td>
+                            <td><x-admin.badge :color="$order->status->getColor()">{{ $order->statusLabel() }}</x-admin.badge></td>
                             <td class="text-right font-mono font-bold">{{ Money::format($order->total) }}</td>
                         </tr>
                     @endforeach

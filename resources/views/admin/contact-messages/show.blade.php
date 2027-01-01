@@ -149,7 +149,7 @@
                             <dd class="mt-0.5 font-mono text-slate-700">
                                 @if ($order)
                                     <a href="{{ route('admin.orders.show', $order) }}" class="font-bold text-sky-700 hover:underline">#{{ $order->number }}</a>
-                                    <span class="ml-1 font-sans text-[11px] text-slate-400">{{ $order->status->getLabel() }}</span>
+                                    <span class="ml-1 font-sans text-[11px] text-slate-400">{{ $order->statusLabel() }}</span>
                                 @else
                                     {{ $contactMessage->order_number ?: '—' }}
                                 @endif

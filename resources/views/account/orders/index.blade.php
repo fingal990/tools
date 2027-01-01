@@ -16,7 +16,7 @@
                     <tr>
                         <td class="py-3"><a href="{{ route('orders.show', $order) }}" class="font-medium text-indigo-600 hover:underline">#{{ $order->number }}</a></td>
                         <td class="py-3">{{ $order->created_at->format('M j, Y') }}</td>
-                        <td class="py-3">{{ $order->status->getLabel() }}</td>
+                        <td class="py-3">{{ $order->statusLabel() }}</td>
                         <td class="py-3 text-right">{{ \App\Support\Money::format($order->total) }}</td>
                     </tr>
                 @endforeach

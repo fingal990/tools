@@ -6,6 +6,10 @@
     $canUpdate = auth('admin')->user()->can('update', $quote);
     // 「已生成」只由前台产生，后台不能选；还没提交询盘的报价单留空表示不改状态
     $statusOptions = collect(QuoteStatus::adminChoices())->mapWithKeys(fn (QuoteStatus $status) => [$status->value => $status->label()])->all();
+    // 后台开单：一张报价单只生成一张订单（取消了的不算），已经有订单时链接到它
+    $canViewOrders = auth('admin')->user()->can('viewAny', App\Models\Order::class);
+    $canCreateOrder = auth('admin')->user()->can('create', App\Models\Order::class);
+    $activeOrder = $quote->orders->first(fn (App\Models\Order $order) => $order->status !== App\Enums\OrderStatus::Canceled);
 @endphp
 <x-layouts.admin title="报价单">
     <div class="w-full space-y-6">
@@ -18,6 +22,11 @@
                     <x-admin.delete-button :action="route('admin.quotes.destroy', $quote)" title="删除报价单" message="删除后顾客的报价链接也会失效，跟进记录会一起删除。" label="删除" />
                 @endcan
                 <a href="{{ route('admin.quotes.pdf', $quote) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="doc" class="h-4 w-4" /> PDF</a>
+                @if ($activeOrder && $canViewOrders)
+                    <a href="{{ route('admin.orders.show', $activeOrder) }}" class="adm-btn adm-btn-secondary" title="这张报价单已经生成了订单"><x-admin.icon name="cart" class="h-4 w-4" /> 订单 #{{ $activeOrder->number }}</a>
+                @elseif (! $activeOrder && $canCreateOrder)
+                    <a href="{{ route('admin.orders.create', ['quote' => $quote->id]) }}" class="adm-btn adm-btn-secondary" title="按报价单的明细开订单，保存后报价单改为「已成交」"><x-admin.icon name="cart" class="h-4 w-4" /> 生成订单</a>
+                @endif
                 <a href="{{ route('quotes.show', $quote) }}" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary"><x-admin.icon name="external" class="h-4 w-4" /> 顾客页面</a>
                 @if ($reply)
                     <a href="#customer-reply" class="adm-btn adm-btn-primary"><x-admin.icon name="mail" class="h-4 w-4" /> 回复客户</a>
@@ -79,6 +88,32 @@
                     <x-admin.customer-records-link :link="$records" class="mt-4" />
                     <p class="mt-4 border-t border-slate-100 pt-3 text-[11px] text-slate-400">生成于 {{ $quote->created_at?->format('Y-m-d H:i') }} · IP {{ $quote->ip ?: '—' }}</p>
                 </x-admin.card>
+
+                @if (($canViewOrders && $quote->orders->isNotEmpty()) || (! $activeOrder && $canCreateOrder))
+                    <x-admin.card title="订单">
+                        @if ($canViewOrders && $quote->orders->isNotEmpty())
+                            <ul class="space-y-2 text-[13px]">
+                                @foreach ($quote->orders as $order)
+                                    <li class="flex items-center justify-between gap-2">
+                                        <a href="{{ route('admin.orders.show', $order) }}" class="font-mono font-bold text-sky-700 hover:underline">#{{ $order->number }}</a>
+                                        <span class="flex items-center gap-2">
+                                            <x-admin.badge :color="$order->status->getColor()">{{ $order->statusLabel() }}</x-admin.badge>
+                                            <span class="font-mono text-slate-700">{{ App\Support\Money::format($order->total) }}</span>
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        @if (! $activeOrder && $canCreateOrder)
+                            <p @class(['text-[12px] text-slate-500', 'mt-4 border-t border-slate-100 pt-3' => $canViewOrders && $quote->orders->isNotEmpty()])>
+                                按报价单里收费的行和已含在箱体价格里的行开一张订单，单价和数量可以改；保存后报价单改为「已成交」。
+                            </p>
+                            <a href="{{ route('admin.orders.create', ['quote' => $quote->id]) }}" class="adm-btn adm-btn-secondary mt-3 w-full"><x-admin.icon name="cart" class="h-4 w-4" /> 生成订单</a>
+                        @elseif ($activeOrder)
+                            <p class="mt-3 text-[12px] text-slate-500">一张报价单只生成一张订单。要重新开单，先取消这张订单。</p>
+                        @endif
+                    </x-admin.card>
+                @endif
 
                 <x-admin.card title="状态和负责人">
                     @if ($canUpdate)

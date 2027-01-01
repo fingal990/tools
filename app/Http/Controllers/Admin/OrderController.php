@@ -19,7 +19,7 @@ use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * 订单只由结算流程创建，后台可以查看、登记收款、变更状态（发货、完成、退款、取消）和导出。
+ * 订单由网站结算流程创建，或者在后台开单（OrderFormController）；这里查看、登记收款、变更状态（发货、完成、退款、取消）和导出。
  */
 class OrderController extends AdminController
 {
@@ -91,7 +91,7 @@ class OrderController extends AdminController
                         'number' => $order->number,
                         'created' => $order->created_at?->format('Y-m-d H:i'),
                         'paid' => $order->paid_at?->format('Y-m-d H:i'),
-                        'status' => $order->status->getLabel(),
+                        'status' => $order->statusLabel(),
                         'email' => $order->email,
                         'name' => trim(($address['first_name'] ?? '').' '.($address['last_name'] ?? '')),
                         'country' => $country ? ($countries[$country] ?? $country) : '',
@@ -123,7 +123,7 @@ class OrderController extends AdminController
     {
         $this->authorize('view', $order);
 
-        $order->load(['items', 'history.admin', 'user', 'payments.admin']);
+        $order->load(['items', 'history.admin', 'user', 'payments.admin', 'quote', 'createdByAdmin']);
 
         return view('admin.orders.show', [
             'order' => $order,

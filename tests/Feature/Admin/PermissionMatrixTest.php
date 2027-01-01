@@ -8,15 +8,19 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\MediaFile;
+use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\Quote;
 use App\Models\ReplyTemplate;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
 use App\Models\User;
 use App\Services\Media\MediaLibrary;
 use App\Services\OrderService;
+use App\Services\Quote\QuoteCalculator;
+use Database\Seeders\DemoLedSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -166,6 +170,45 @@ class PermissionMatrixTest extends TestCase
 
         $this->as(['roles.create']);
         $this->get('/admin/roles/create')->assertOk()->assertSee('登记收款（订金、尾款）');
+    }
+
+    public function test_creating_and_editing_orders_needs_its_own_permission(): void
+    {
+        Mail::fake();
+        Storage::fake('public');
+        $this->seed(DemoLedSeeder::class);
+        $cabinet = Product::query()->where('sku', 'ISR-P4.81-500x500')->sole();
+        $quote = Quote::fromScreenQuote(app(QuoteCalculator::class)->forSize($cabinet, 2, 3), null, '127.0.0.1', 'Test');
+        $order = $this->placeTestOrder(gateway: 'bank_transfer');
+        $order->update(['source' => Order::SOURCE_ADMIN, 'expires_at' => null]);
+        $createUrl = route('admin.orders.create');
+        $fromQuoteUrl = route('admin.orders.create', ['quote' => $quote->id]);
+        $editUrl = route('admin.orders.edit', $order);
+
+        $this->as(['orders.view', 'quotes.view']);
+        $this->get('/admin/orders')->assertOk()->assertDontSee($createUrl, false);
+        $this->get("/admin/quotes/{$quote->id}")->assertOk()->assertDontSee($fromQuoteUrl, false)->assertDontSee('生成订单');
+        $this->get("/admin/orders/{$order->id}")->assertOk()->assertDontSee($editUrl, false);
+        $this->get($createUrl)->assertForbidden();
+        $this->get($fromQuoteUrl)->assertForbidden();
+        $this->post('/admin/orders', [])->assertForbidden();
+        $this->get($editUrl)->assertForbidden();
+        $this->put("/admin/orders/{$order->id}", [])->assertForbidden();
+        $this->get(route('admin.orders.lookup.products', ['q' => 'cabinet']))->assertForbidden();
+        $this->get(route('admin.orders.lookup.customers', ['q' => 'jane']))->assertForbidden();
+
+        $this->as(['orders.create', 'quotes.view']);
+        $this->get('/admin/orders')->assertOk()->assertSee($createUrl, false)->assertSee('新建订单');
+        $this->get("/admin/quotes/{$quote->id}")->assertOk()->assertSee($fromQuoteUrl, false)->assertSee('生成订单');
+        $this->get("/admin/orders/{$order->id}")->assertOk()->assertSee($editUrl, false);
+        $this->get($fromQuoteUrl)->assertOk();
+        $this->get($editUrl)->assertOk();
+
+        // 从报价单生成订单还要能查看报价单
+        $this->as(['orders.create']);
+        $this->get($createUrl)->assertOk();
+        $this->get($fromQuoteUrl)->assertForbidden();
+        $this->post('/admin/orders', ['quote_id' => $quote->id])->assertForbidden();
     }
 
     public function test_customer_password_reset_needs_its_own_permission(): void
