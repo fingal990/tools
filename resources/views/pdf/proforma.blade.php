@@ -165,7 +165,7 @@
                 @foreach ($bank as $row)
                     <tr><td style="width: 130px">{{ $row['label'] }}</td><td>{{ $row['value'] }}</td></tr>
                 @endforeach
-                <tr><td colspan="2">Please quote {{ $number }} as the payment reference.</td></tr>
+                <tr><td colspan="2">Please write order #{{ $order->number }} in the transfer reference.</td></tr>
             @endif
         </table>
     @endif

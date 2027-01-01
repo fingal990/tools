@@ -112,6 +112,8 @@ class ProformaInvoiceTest extends TestCase
             'Warranty: 2 years',
             'SWIFT/BIC Code',
             'HSBCHKHH',
+            // 和订单邮件一样，转账附言写订单号
+            "Please write order #{$order->number} in the transfer reference.",
         ] as $text) {
             $this->assertStringContainsString($text, $html, "PI is missing: {$text}");
         }
@@ -164,6 +166,7 @@ class ProformaInvoiceTest extends TestCase
             ->assertSee("Proforma invoice PI-{$order->number} from Bright LED")
             ->assertSee('Dear Jane Doe,')
             ->assertSee('deposit of $13.50', false)
+            ->assertSee("Please write order #{$order->number} in the transfer reference.")
             ->assertDontSee('发信服务器还没配好');
 
         $this->post("{$page}/proforma/send", [

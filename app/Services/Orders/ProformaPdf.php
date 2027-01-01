@@ -95,7 +95,7 @@ class ProformaPdf
             $order->balanceDue() > 0 => "The amount due is {$money($order->balanceDue())}.",
             default => 'This order is fully paid; the invoice is for your records.',
         };
-        $bank = $order->balanceDue() > 0 ? "\nOur bank details are on the invoice. Please quote {$number} as the payment reference." : '';
+        $bank = $order->balanceDue() > 0 ? "\nOur bank details are on the invoice. Please write order #{$order->number} in the transfer reference." : '';
 
         return [
             'subject' => "Proforma invoice {$number} from ".($this->store->get('store_name') ?: config('app.name')),
