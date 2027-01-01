@@ -104,6 +104,8 @@ class SpecTemplateRequest extends FormRequest
             'fields.*.unit' => '单位',
             'fields.*.options' => '下拉选项',
             'fields.*.placeholder' => '填写提示',
+            'uses_led_specs' => 'LED 核心参数',
+            'uses_quote_components' => '报价配套',
         ];
     }
 

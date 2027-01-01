@@ -372,6 +372,17 @@ class ProductRequest extends FormRequest
             'spec.extra.*.label' => '附加参数名称',
             'spec.extra.*.value' => '附加参数值',
             'spec.note' => '参数备注',
+            'short_description' => '简短描述（英文）',
+            'short_description_zh' => '简短描述（中文）',
+            'description' => '详细描述（英文）',
+            'description_zh' => '详细描述（中文）',
+            'image_alts' => '图片说明（Alt 文字）',
+            'stock_status' => '库存状态',
+            'lead_time' => '交期说明',
+            'categories' => '所属分类',
+            'spec_template_id' => '参数模板',
+            'is_active' => '在店铺前台显示',
+            'is_featured' => '首页精选推荐',
         ];
     }
 

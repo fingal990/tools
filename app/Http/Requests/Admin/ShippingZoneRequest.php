@@ -69,6 +69,7 @@ class ShippingZoneRequest extends FormRequest
             'methods.*.base_price' => '基础运费',
             'methods.*.price_per_kg' => '每公斤加收',
             'methods.*.free_over' => '满额免邮门槛',
+            'is_rest_of_world' => '覆盖其他所有国家/地区',
         ];
     }
 

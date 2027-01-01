@@ -89,13 +89,12 @@ class BlogPostRequest extends FormRequest
             'excerpt_zh' => '中文摘要',
             'content' => '英文正文',
             'content_zh' => '中文正文',
-            'meta_description' => 'SEO 描述（英文）',
-            'meta_description_zh' => 'SEO 描述（中文）',
             'slug' => '网址名称',
             'blog_category_id' => '分类',
             'cover_image' => '封面图',
             'product_ids' => '关联商品',
             'published_at' => '发布时间',
+            'is_published' => '发布',
         ];
     }
 

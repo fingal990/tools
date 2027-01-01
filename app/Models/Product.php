@@ -90,6 +90,14 @@ class Product extends Model
     }
 
     /**
+     * 前台显示的品牌：品牌在后台关掉「在前台显示」时不显示（商品页的品牌名和结构化数据）。
+     */
+    public function shownBrand(): ?Brand
+    {
+        return $this->brand?->is_active ? $this->brand : null;
+    }
+
+    /**
      * @return BelongsToMany<Category, $this>
      */
     public function categories(): BelongsToMany

@@ -61,7 +61,11 @@ class CategoryRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['name' => '英文名称', 'name_zh' => '中文名称', 'slug' => '网址名称', 'parent_id' => '上级分类', 'spec_template_id' => '参数模板', 'sort_order' => '排序', 'image' => '分类配图'];
+        return ['name' => '英文名称', 'name_zh' => '中文名称', 'slug' => '网址名称', 'parent_id' => '上级分类', 'spec_template_id' => '参数模板', 'sort_order' => '排序', 'image' => '分类配图',
+            'description' => '英文描述',
+            'description_zh' => '中文描述',
+            'is_active' => '在前台显示',
+        ];
     }
 
     /**

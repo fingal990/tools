@@ -6,16 +6,8 @@
     $type = old('type', $coupon->type?->value ?? CouponType::Percent->value);
     $automatic = (bool) old('is_automatic', $coupon->is_automatic);
     $datetime = fn ($value) => $value?->format('Y-m-d\TH:i');
-    $usedUp = $coupon->usage_limit !== null && $coupon->times_used >= $coupon->usage_limit;
-    // 和优惠活动列表的状态列一致；另外标出次数已用完的（结算时 Coupon::rejectionReason 不让再用）
-    [$statusLabel, $statusColor] = match (true) {
-        ! $editing => [null, null],
-        $coupon->isRunning() && $usedUp => ['已用完', 'rose'],
-        $coupon->isRunning() => ['进行中', 'emerald'],
-        ! $coupon->is_active => ['已停用', 'slate'],
-        (bool) $coupon->starts_at?->isFuture() => ['未开始', 'amber'],
-        default => ['已结束', 'slate'],
-    };
+    // 和优惠活动列表的状态列一致（Coupon::adminStatus）
+    [$statusLabel, $statusColor] = $editing ? $coupon->adminStatus() : [null, null];
 @endphp
 <x-layouts.admin :title="$editing ? '编辑优惠活动' : '新建优惠活动'">
     <x-admin.edit-page :title="$editing ? '编辑优惠活动：'.$coupon->name : '新建优惠活动'"

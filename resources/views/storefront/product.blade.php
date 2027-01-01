@@ -38,8 +38,8 @@
             </div>
 
             <div>
-                @if ($product->brand)
-                    <p class="text-xs font-bold uppercase tracking-wider text-sky-600">{{ $product->brand->localized('name') }}</p>
+                @if ($brand = $product->shownBrand())
+                    <p class="text-xs font-bold uppercase tracking-wider text-sky-600">{{ $brand->localized('name') }}</p>
                 @endif
 
                 <h1 class="mt-1.5 text-3xl font-extrabold tracking-tight text-slate-900">{{ $product->localized('name') }}</h1>

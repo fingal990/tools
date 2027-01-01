@@ -51,15 +51,8 @@
                     <td class="text-right font-mono">{{ $coupon->times_used }}{{ $coupon->usage_limit ? ' / '.$coupon->usage_limit : '' }}</td>
                     <td class="text-slate-500">{{ $coupon->ends_at?->format('Y-m-d H:i') ?? '永久有效' }}</td>
                     <td>
-                        @if ($coupon->isRunning())
-                            <x-admin.badge color="success">进行中</x-admin.badge>
-                        @elseif (! $coupon->is_active)
-                            <x-admin.badge>已停用</x-admin.badge>
-                        @elseif ($coupon->starts_at?->isFuture())
-                            <x-admin.badge color="warning">未开始</x-admin.badge>
-                        @else
-                            <x-admin.badge>已结束</x-admin.badge>
-                        @endif
+                        @php([$statusLabel, $statusColor] = $coupon->adminStatus())
+                        <x-admin.badge :color="$statusColor">{{ $statusLabel }}</x-admin.badge>
                     </td>
                     <td>
                         <div class="flex items-center justify-end gap-1">

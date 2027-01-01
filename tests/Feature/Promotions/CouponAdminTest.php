@@ -58,6 +58,26 @@ class CouponAdminTest extends TestCase
         $this->assertSame('新建', $this->publishStatus($this->get('/admin/coupons/create')->assertOk()->getContent()));
     }
 
+    public function test_the_list_and_the_edit_page_show_the_same_status(): void
+    {
+        $this->actingAs(Admin::factory()->create(), 'admin');
+        $coupons = [
+            '进行中' => Coupon::factory()->create(['name' => 'Running', 'usage_limit' => 5, 'times_used' => 4]),
+            '已用完' => Coupon::factory()->create(['name' => 'Used up', 'usage_limit' => 5, 'times_used' => 5]),
+            '未开始' => Coupon::factory()->create(['name' => 'Later', 'starts_at' => now()->addDay()]),
+            '已结束' => Coupon::factory()->create(['name' => 'Over', 'ends_at' => now()->subMinute()]),
+            '已停用' => Coupon::factory()->create(['name' => 'Off', 'is_active' => false]),
+        ];
+        $list = $this->get('/admin/coupons')->assertOk()->getContent();
+
+        foreach ($coupons as $label => $coupon) {
+            // 列表里这一行的状态
+            $row = substr($list, strpos($list, '>'.$coupon->name.'<'), 1500);
+            $this->assertMatchesRegularExpression('/<span[^>]*>\s*'.$label.'\s*<\/span>/u', $row, "{$coupon->name} should be {$label} in the list");
+            $this->assertSame($label, $this->publishStatus($this->get("/admin/coupons/{$coupon->id}/edit")->getContent()));
+        }
+    }
+
     public function test_the_edit_page_shows_how_often_the_coupon_was_used(): void
     {
         $this->actingAs(Admin::factory()->create(), 'admin');

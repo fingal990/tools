@@ -58,6 +58,10 @@ class PageRequest extends FormRequest
             'slug' => '网址名称',
             'footer_group' => '页脚分栏',
             'template' => '页面模板',
+            'is_published' => '发布',
+            'show_in_header' => '在顶部导航显示',
+            'show_in_footer' => '在页脚显示链接',
+            'sort_order' => '排序',
         ];
     }
 

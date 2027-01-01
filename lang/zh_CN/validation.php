@@ -167,6 +167,14 @@ return [
 
     'custom' => [],
 
-    'attributes' => [],
+    // 多个后台表单共用、意思相同的字段名；各个表单 Request 的 attributes() 优先
+    'attributes' => [
+        'meta_title' => 'SEO 标题（英文）',
+        'meta_title_zh' => 'SEO 标题（中文）',
+        'meta_keywords' => 'SEO 关键词（英文）',
+        'meta_keywords_zh' => 'SEO 关键词（中文）',
+        'meta_description' => 'SEO 描述（英文）',
+        'meta_description_zh' => 'SEO 描述（中文）',
+    ],
 
 ];

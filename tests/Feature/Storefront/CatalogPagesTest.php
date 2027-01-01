@@ -111,6 +111,21 @@ class CatalogPagesTest extends TestCase
             ->assertSee('In stock');
     }
 
+    public function test_brands_switched_off_in_the_admin_are_not_shown_on_the_product_page(): void
+    {
+        $brand = Brand::factory()->create(['name' => 'Northwind']);
+        $product = Product::factory()->for($brand)->create(['name' => 'Rain Jacket']);
+
+        $this->get(route('products.show', $product))->assertOk()->assertSee('Northwind')->assertSee('"@type":"Brand"', false);
+
+        $brand->update(['is_active' => false]);
+
+        $this->get(route('products.show', $product))->assertOk()
+            ->assertSee('Rain Jacket')
+            ->assertDontSee('Northwind')
+            ->assertDontSee('"@type":"Brand"', false);
+    }
+
     public function test_product_description_html_is_sanitized(): void
     {
         $product = Product::factory()->create([

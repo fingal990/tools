@@ -88,6 +88,8 @@ class CustomerRequest extends FormRequest
             'admin_note' => '内部备注',
             'password_mode' => '密码方式',
             'password' => '初始密码',
+            'password_confirmation' => '再次输入密码',
+            'send_welcome' => '开户通知邮件',
         ];
     }
 

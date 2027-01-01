@@ -27,7 +27,7 @@
       deleteForm      删除表单（x-admin.delete-form）的 id；传了才在页头和侧栏显示删除按钮（只读时不显示），确认框由删除表单弹出
       deleteLabel     删除按钮的文字，默认「删除」
       status          「发布与排序」标题右边的状态标签，默认编辑时「已保存」、新建时「新建」
-      statusColor     状态标签颜色：emerald、sky、amber、rose、slate；默认编辑时 emerald、新建时 sky
+      statusColor     状态标签颜色：emerald、sky、amber、rose、slate，也接受 x-admin.badge 的 success、info、warning、danger、gray；默认编辑时 emerald、新建时 sky
       publishTitle    侧栏第一张卡片的标题，默认「发布与排序」
       wide            左边内容需要更宽时（角色的权限表）：1280 宽以上左右改成 9 : 3，默认 8 : 4
     插槽：
@@ -44,6 +44,8 @@
 ])
 @php
     $method = strtoupper($method);
+    // 也接受 x-admin.badge 的颜色名（模型的状态方法返回这种写法，例如 Banner::scheduleStatus、Coupon::adminStatus）
+    $statusColor = ['success' => 'emerald', 'info' => 'sky', 'primary' => 'sky', 'warning' => 'amber', 'danger' => 'rose', 'gray' => 'slate'][$statusColor] ?? $statusColor;
     $statusClass = [
         'emerald' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
         'sky' => 'border-sky-200 bg-sky-50 text-sky-700',

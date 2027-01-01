@@ -25,7 +25,7 @@
         </x-admin.form-section>
 
         <x-slot:publish>
-            <x-admin.switch name="is_active" label="在前台显示" en="Visible" :checked="(bool) $brand->is_active" />
+            <x-admin.switch name="is_active" label="在前台显示" en="Visible" :checked="(bool) $brand->is_active" hint="关闭后，前台商品页不再显示这个品牌的名称；商品照常显示和销售。" />
         </x-slot:publish>
 
         @if ($editing)

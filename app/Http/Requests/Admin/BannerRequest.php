@@ -55,9 +55,13 @@ class BannerRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'title' => '标题（英文）', 'subtitle' => '副标题', 'button_text' => '按钮文字', 'link' => '链接',
+            'title' => '标题（英文）', 'subtitle' => '副标题（英文）', 'button_text' => '按钮文字（英文）', 'link' => '链接',
             'image' => '电脑端图片', 'mobile_image' => '手机端图片', 'image_alt' => '图片说明（Alt）', 'sort_order' => '排序',
             'starts_at' => '开始时间', 'ends_at' => '结束时间',
+            'title_zh' => '标题（中文）',
+            'subtitle_zh' => '副标题（中文）',
+            'button_text_zh' => '按钮文字（中文）',
+            'is_active' => '启用',
         ];
     }
 
