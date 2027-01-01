@@ -7,7 +7,7 @@ use App\Http\Requests\ContactRequest;
 use App\Mail\ContactMessageReceived;
 use App\Mail\InquiryConfirmation;
 use App\Models\ContactMessage;
-use App\Support\StoreSettings;
+use App\Support\Notifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ class ContactController extends Controller
      */
     public const CONFIRMATIONS_PER_DAY = 3;
 
-    public function store(ContactRequest $request, StoreSettings $store): RedirectResponse
+    public function store(ContactRequest $request): RedirectResponse
     {
         $source = $request->source();
         $back = redirect()->to(url()->previous().$request->anchor())
@@ -72,10 +72,7 @@ class ContactController extends Controller
             return $message;
         });
 
-        // 默认发到店铺设置的「联系邮箱」，没填时用「新订单通知邮箱」
-        $to = $store->get('contact_email') ?: config('shop.order_notification_email');
-
-        if (filled($to)) {
+        foreach (Notifications::leadRecipients() as $to) {
             Mail::to($to)->queue(new ContactMessageReceived($message));
         }
 

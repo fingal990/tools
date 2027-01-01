@@ -56,7 +56,8 @@
     $deleteClass = 'adm-btn border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100';
     $hasPublish = isset($publish) && $publish->hasActualContent();
 @endphp
-<form method="POST" action="{{ $action }}" {{ $attributes->class(['w-full space-y-6']) }}>
+{{-- 离开页面提醒（unsaved-guard.js）：只读时不加；保存失败回来时表单里是没保存的内容，一打开就算改过 --}}
+<form method="POST" action="{{ $action }}" @unless ($readonly) x-unsaved-guard="{{ $errors->any() ? 'true' : 'false' }}" @endunless {{ $attributes->class(['w-full space-y-6']) }}>
     @csrf
     @if ($method !== 'POST')
         @method($method)

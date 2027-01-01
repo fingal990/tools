@@ -1,6 +1,6 @@
 <x-layouts.admin title="订单管理">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="订单管理" description="顾客在网站结账后生成订单，先是「待付款」。点订单号打开订单，确认收款、发货、取消或记录退款。">
+        <x-admin.page-header title="订单管理" description="顾客在网站结账后生成订单，先是「待付款」，过了付款截止还没付款会自动取消。点订单号打开订单，确认收款、发货、取消或记录退款。">
             <x-slot:actions>
                 @can('export', App\Models\Order::class)
                     <a href="{{ route('admin.orders.export', request()->except('page')) }}" class="adm-btn adm-btn-secondary" title="按当前筛选导出">
@@ -23,12 +23,25 @@
                 <th>收货国家</th>
                 <th>状态</th>
                 <th>支付方式</th>
+                @if ($showDeadline)
+                    <th>付款截止</th>
+                @endif
                 <th class="text-right"><x-admin.sort-link column="total" label="金额" :current="$sort" /></th>
                 <th class="w-16"></th>
             </x-slot:head>
 
             @foreach ($orders as $order)
-                @php($country = $order->shipping_address['country_code'] ?? null)
+                @php
+                    $country = $order->shipping_address['country_code'] ?? null;
+                    // 待付款订单的付款截止：24 小时内到期标黄，已过期标红（等定时任务自动取消）
+                    $deadline = $order->status === App\Enums\OrderStatus::Pending ? $order->expires_at : null;
+                    $deadlineState = match (true) {
+                        $deadline === null => 'none',
+                        $deadline->isPast() => 'overdue',
+                        $deadline->lte(now()->addDay()) => 'soon',
+                        default => 'later',
+                    };
+                @endphp
                 <tr>
                     <td>
                         <a href="{{ route('admin.orders.show', $order) }}" class="font-mono font-bold text-sky-700 hover:underline">#{{ $order->number }}</a>
@@ -38,6 +51,27 @@
                     <td>{{ $country ? ($countries[$country] ?? $country) : '—' }}</td>
                     <td><x-admin.badge :color="$order->status->getColor()">{{ $order->status->getLabel() }}</x-admin.badge></td>
                     <td class="text-slate-500">{{ $order->payment_method ? App\Services\OrderService::gatewayName($order->payment_method) : '—' }}</td>
+                    @if ($showDeadline)
+                        <td data-deadline="{{ $deadlineState }}" data-order="{{ $order->id }}" @if ($deadline) title="{{ $deadline->diffForHumans() }}" @endif
+                            @class([
+                                'whitespace-nowrap',
+                                'text-slate-300' => $deadlineState === 'none',
+                                'text-slate-500' => $deadlineState === 'later',
+                                'text-amber-700' => $deadlineState === 'soon',
+                                'text-rose-600' => $deadlineState === 'overdue',
+                            ])>
+                            @if ($deadline)
+                                <span class="font-mono text-[12px]">{{ $deadline->format('Y-m-d H:i') }}</span>
+                                @if ($deadlineState === 'soon')
+                                    <div class="text-[11px] font-bold">{{ $deadline->diffForHumans() }}到期</div>
+                                @elseif ($deadlineState === 'overdue')
+                                    <div class="text-[11px] font-bold">已过期</div>
+                                @endif
+                            @else
+                                —
+                            @endif
+                        </td>
+                    @endif
                     <td class="text-right font-mono font-bold text-slate-900">{{ App\Support\Money::format($order->total) }}</td>
                     <td class="text-right">
                         <a href="{{ route('admin.orders.show', $order) }}" class="adm-icon-btn" title="查看订单" aria-label="查看订单"><x-admin.icon name="eye" class="h-4 w-4" /></a>

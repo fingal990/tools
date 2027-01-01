@@ -17,6 +17,8 @@
         ['label' => '个人资料与安全', 'group' => '账号', 'url' => route('admin.profile.edit')],
         ['label' => '访问店铺前台', 'group' => '快捷操作', 'url' => route('home')],
     ];
+    // 定时任务停了、邮件积压或发送失败时，能看店铺设置的管理员在每页顶部看到黄色提示
+    $queueHealth = $currentAdmin->hasPermission(\App\Enums\AdminPermission::SettingsView) ? app(\App\Support\Admin\MailDiagnostics::class)->queueHealth() : null;
     $flash = collect(['success', 'error', 'warning', 'info'])
         ->filter(fn ($type) => session()->has($type))
         ->map(fn ($type) => [$type, (string) session($type)])
@@ -203,6 +205,17 @@
             </header>
 
             <main class="adm-main flex flex-1 flex-col overflow-y-auto p-4 sm:p-8">
+                @if ($queueHealth && ! $queueHealth['ok'])
+                    <div role="alert" data-queue-health class="mb-4 flex w-full shrink-0 flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900 sm:mb-6">
+                        <x-admin.icon name="warn" class="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                        <div class="min-w-0 flex-1 space-y-0.5 font-semibold">
+                            @foreach ($queueHealth['problems'] as $problem)
+                                <p>{{ $problem }}</p>
+                            @endforeach
+                        </div>
+                        <a href="{{ route('admin.settings.edit', ['tab' => 'mail']) }}#queue-health" class="shrink-0 font-bold text-amber-800 underline-offset-2 hover:underline">查看详情 →</a>
+                    </div>
+                @endif
                 {{ $slot }}
             </main>
         </div>

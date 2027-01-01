@@ -15,6 +15,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class ProductDuplicator
 {
+    /**
+     * 复制按钮确认框里的说明：名称和 SKU 会变成什么。
+     */
+    public static function summary(Product $source): string
+    {
+        return '名称加 (Copy)，'.($source->missingSku() ? 'SKU 留空' : 'SKU 设为『原 SKU-COPY』').'，规格 SKU 清空';
+    }
+
     public function duplicate(Product $source): Product
     {
         $source->load(['categories', 'spec', 'specValues', 'priceTiers', 'variants', 'quoteComponents']);

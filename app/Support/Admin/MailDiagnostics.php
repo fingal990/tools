@@ -3,14 +3,34 @@
 namespace App\Support\Admin;
 
 use App\Models\Admin;
+use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * 店铺设置「邮件与安全」标签的只读信息：当前邮件配置（不含密码）和安全检查清单。
+ * 店铺设置「邮件与安全」标签的只读信息：当前邮件配置（不含密码）、定时任务和邮件队列的状态、安全检查清单。
  * 这些值来自 .env，后台只显示、不修改。文字给店主看：说清楚要找技术人员改什么，变量名只放在括号里。
  */
 class MailDiagnostics
 {
+    /**
+     * Cache key of the scheduler heartbeat (ISO 8601), written every minute by routes/console.php.
+     */
+    public const HEARTBEAT_KEY = 'cron:last-run';
+
+    /**
+     * The scheduler runs every minute; this long without a heartbeat means it stopped.
+     */
+    public const HEARTBEAT_STALE_MINUTES = 5;
+
+    /**
+     * A queued mail waiting this long is stuck.
+     */
+    public const STUCK_MINUTES = 10;
+
     /**
      * @return array{mailer: string, transport: string, host: string|null, port: string|null, scheme: string|null, username: string|null, password_set: bool, from_address: string|null, from_name: string|null, queued: bool, delivers: bool}
      */
@@ -36,6 +56,161 @@ class MailDiagnostics
             // log / array 只写日志或留在内存里，不会真正发到邮箱
             'delivers' => ! in_array($transport, ['log', 'array'], true),
         ];
+    }
+
+    /**
+     * Whether the server's scheduler and the mail queue work: heartbeat age (written by routes/console.php
+     * every minute; null = never ran), jobs waiting longer than STUCK_MINUTES, jobs failed in the last
+     * 24 hours (null = not stored in the database). Without a queue (sync) mails go out right away, so
+     * the heartbeat does not decide `ok`. `problems` are the plain Chinese lines for the admin banner.
+     *
+     * @return array{queued: bool, heartbeat_at: CarbonInterface|null, heartbeat_minutes: int|null, stuck_jobs: int|null, failed_jobs: int|null, ok: bool, problems: list<string>}
+     */
+    public function queueHealth(): array
+    {
+        $queued = $this->mailer()['queued'];
+        $heartbeatAt = $this->heartbeatAt();
+        $minutes = $heartbeatAt === null ? null : (int) max(0, floor($heartbeatAt->diffInMinutes(now())));
+        $stuck = $this->stuckJobs();
+        $failed = $this->failedJobs();
+
+        $problems = [];
+        if ($queued) {
+            if ($minutes === null) {
+                $problems[] = '服务器定时任务还没有运行过，排队的邮件发不出去，请联系技术人员检查服务器定时任务';
+            } elseif ($minutes >= self::HEARTBEAT_STALE_MINUTES) {
+                $problems[] = '邮件已经 '.self::duration($minutes).'没有发出，请联系技术人员检查服务器定时任务';
+            } elseif ($stuck > 0) {
+                $problems[] = "有 {$stuck} 封邮件排队超过 ".self::STUCK_MINUTES.' 分钟还没有发出，请联系技术人员检查服务器定时任务';
+            }
+        }
+        if ($failed > 0) {
+            $problems[] = "最近 24 小时有 {$failed} 封邮件发送失败，请联系技术人员检查发信设置";
+        }
+
+        return [
+            'queued' => $queued,
+            'heartbeat_at' => $heartbeatAt,
+            'heartbeat_minutes' => $minutes,
+            'stuck_jobs' => $stuck,
+            'failed_jobs' => $failed,
+            'ok' => $problems === [],
+            'problems' => $problems,
+        ];
+    }
+
+    /**
+     * The three queueHealth() numbers as rows for the 「邮件与安全」 tab, in plain words.
+     *
+     * @param  array{queued: bool, heartbeat_at: CarbonInterface|null, heartbeat_minutes: int|null, stuck_jobs: int|null, failed_jobs: int|null, ok: bool, problems: list<string>}  $health
+     * @return list<array{label: string, ok: bool, value: string, detail: string}>
+     */
+    public function queueChecks(array $health): array
+    {
+        $at = $health['heartbeat_at']?->timezone(config('app.timezone'))->format('Y-m-d H:i');
+        $heartbeatOk = $health['heartbeat_minutes'] !== null && $health['heartbeat_minutes'] < self::HEARTBEAT_STALE_MINUTES;
+
+        return [
+            [
+                'label' => '定时任务上次运行',
+                'ok' => $heartbeatOk,
+                'value' => match (true) {
+                    $health['heartbeat_minutes'] === null => '还没有运行过',
+                    $health['heartbeat_minutes'] < 1 => "不到 1 分钟前（{$at}）",
+                    default => self::duration($health['heartbeat_minutes'])."前（{$at}）",
+                },
+                'detail' => match (true) {
+                    $heartbeatOk => '正常。',
+                    $health['queued'] => '定时任务没有在运行：排队的邮件发不出去，超时订单不会自动取消。请联系技术人员检查。',
+                    default => '邮件不受影响，但超时订单不会自动取消，也不会发付款提醒。请联系技术人员检查。',
+                },
+            ],
+            [
+                'label' => '排队超过 '.self::STUCK_MINUTES.' 分钟的邮件',
+                'ok' => ! $health['stuck_jobs'],
+                'value' => match (true) {
+                    ! $health['queued'] => '邮件不排队，直接发出',
+                    $health['stuck_jobs'] === null => '无法查看',
+                    default => $health['stuck_jobs'].' 封',
+                },
+                'detail' => match (true) {
+                    ! $health['queued'] => '订单、询盘等通知邮件在操作时马上发出。',
+                    (bool) $health['stuck_jobs'] => '这些邮件还没有发给收件人。请联系技术人员检查服务器定时任务。',
+                    default => '正常情况下，排队的邮件一两分钟内就会发出。',
+                },
+            ],
+            [
+                'label' => '最近 24 小时发送失败的邮件',
+                'ok' => ! $health['failed_jobs'],
+                'value' => $health['failed_jobs'] === null ? '无法查看' : $health['failed_jobs'].' 封',
+                'detail' => $health['failed_jobs']
+                    ? '每封邮件最多尝试发送 3 次，仍然失败就不再发送。失败原因记录在服务器上，请联系技术人员检查发信设置。'
+                    : '没有发送失败的邮件。',
+            ],
+        ];
+    }
+
+    /**
+     * "20 分钟", "3 小时", "2 天".
+     */
+    public static function duration(int $minutes): string
+    {
+        return match (true) {
+            $minutes < 60 => "{$minutes} 分钟",
+            $minutes < 48 * 60 => intdiv($minutes, 60).' 小时',
+            default => intdiv($minutes, 24 * 60).' 天',
+        };
+    }
+
+    private function heartbeatAt(): ?CarbonInterface
+    {
+        try {
+            $value = Cache::get(self::HEARTBEAT_KEY);
+
+            return filled($value) ? Carbon::parse((string) $value) : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Jobs ready for longer than STUCK_MINUTES; null when the queue is not the database queue.
+     */
+    private function stuckJobs(): ?int
+    {
+        $config = (array) config('queue.connections.'.config('queue.default'), []);
+
+        if (($config['driver'] ?? null) !== 'database') {
+            return null;
+        }
+
+        try {
+            return DB::connection($config['connection'] ?? null)
+                ->table($config['table'] ?? 'jobs')
+                ->where('available_at', '<=', now()->subMinutes(self::STUCK_MINUTES)->getTimestamp())
+                ->count();
+        } catch (QueryException) {
+            return null;
+        }
+    }
+
+    /**
+     * Jobs that failed in the last 24 hours (older failures stay on the server for the technician).
+     */
+    private function failedJobs(): ?int
+    {
+        if (! in_array(config('queue.failed.driver'), ['database', 'database-uuids'], true)) {
+            return null;
+        }
+
+        try {
+            return DB::connection(config('queue.failed.database'))
+                ->table((string) config('queue.failed.table', 'failed_jobs'))
+                ->where('failed_at', '>=', now()->subDay())
+                ->count();
+        } catch (QueryException) {
+            return null;
+        }
     }
 
     /**

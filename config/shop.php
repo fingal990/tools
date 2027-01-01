@@ -91,8 +91,9 @@ return [
     | New Order Notifications
     |--------------------------------------------------------------------------
     |
-    | Address that receives an email for every paid order. Leave empty to
-    | turn the notification off.
+    | Staff addresses for order e-mails (new bank transfer orders, paid orders,
+    | payment reminders, auto-canceled orders), separated by commas or new
+    | lines. 店铺设置 → 订单通知邮箱 replaces this when filled. Empty = none.
     |
     */
 

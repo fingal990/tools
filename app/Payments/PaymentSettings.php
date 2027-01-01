@@ -53,6 +53,11 @@ class PaymentSettings
     public const BANK_TRANSFER_MAX_DAYS = 60;
 
     /**
+     * Bank transfer: hours before the deadline when the customer gets a payment reminder.
+     */
+    public const BANK_TRANSFER_REMIND_HOURS = 24;
+
+    /**
      * @var array<string, array<string, mixed>>|null raw rows by code (credentials still encrypted)
      */
     private ?array $rows = null;
@@ -197,13 +202,18 @@ class PaymentSettings
     {
         $saved = (array) ($this->model($code)?->options ?? []);
 
-        return match ($code) {
-            'bank_transfer' => [
-                'days' => max(1, min(self::BANK_TRANSFER_MAX_DAYS, (int) ($saved['days'] ?? self::BANK_TRANSFER_DAYS))),
+        if ($code === 'bank_transfer') {
+            $days = max(1, min(self::BANK_TRANSFER_MAX_DAYS, (int) ($saved['days'] ?? self::BANK_TRANSFER_DAYS)));
+
+            return [
+                'days' => $days,
                 'instructions' => filled($saved['instructions'] ?? null) ? (string) $saved['instructions'] : null,
-            ],
-            default => $saved,
-        };
+                // The reminder always comes before the deadline (also for rows saved before it existed).
+                'remind_hours' => max(1, min($days * 24 - 1, (int) ($saved['remind_hours'] ?? self::BANK_TRANSFER_REMIND_HOURS))),
+            ];
+        }
+
+        return $saved;
     }
 
     /**

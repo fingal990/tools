@@ -154,8 +154,12 @@
                             @endif
                         </div>
                         <div class="space-y-5">
-                            <x-admin.input :name="$f('days')" label="付款期限" type="number" min="1" :max="\App\Payments\PaymentSettings::BANK_TRANSFER_MAX_DAYS" :value="$method['options']['days']" suffix="天" required
-                                           hint="期限内为顾客保留库存，过期没收到款自动取消订单并释放库存。" />
+                            <div class="grid gap-5 sm:grid-cols-2">
+                                <x-admin.input :name="$f('days')" label="付款期限" type="number" min="1" :max="\App\Payments\PaymentSettings::BANK_TRANSFER_MAX_DAYS" :value="$method['options']['days']" suffix="天" required
+                                               hint="期限内为顾客保留库存，过期没收到款自动取消订单、释放库存，并邮件通知顾客。" />
+                                <x-admin.input :name="$f('remind_hours')" label="到期前多少小时提醒" type="number" min="1" :max="\App\Payments\PaymentSettings::BANK_TRANSFER_MAX_DAYS * 24 - 1" :value="$method['options']['remind_hours']" suffix="小时" required
+                                               hint="离付款截止还剩这么多小时、还没收到款时，给顾客发一封付款提醒邮件，同时发到订单通知邮箱。只发一次，顾客重新选择付款方式、截止时间重新计算后才会再发。" />
+                            </div>
                             <x-admin.textarea :name="$f('instructions')" label="付款说明（英文，可选）" :value="$method['options']['instructions']" rows="3" maxlength="1000"
                                               placeholder="Please include the order number in the transfer reference. Bank charges are paid by the buyer." />
                         </div>

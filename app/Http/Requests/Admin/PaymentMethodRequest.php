@@ -66,6 +66,7 @@ class PaymentMethodRequest extends FormRequest
             ],
             'bank_transfer' => [
                 $p('days') => ['required', 'integer', 'min:1', 'max:'.PaymentSettings::BANK_TRANSFER_MAX_DAYS],
+                $p('remind_hours') => ['nullable', 'integer', 'min:1', 'max:'.(PaymentSettings::BANK_TRANSFER_MAX_DAYS * 24 - 1)],
                 $p('instructions') => ['nullable', 'string', 'max:1000'],
             ],
             default => [],
@@ -80,6 +81,14 @@ class PaymentMethodRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
+            if ($validator->errors()->isEmpty() && $this->code() === 'bank_transfer' && filled($this->input('bank_transfer.remind_hours'))) {
+                $hours = (int) $this->input('bank_transfer.days') * 24;
+
+                if ((int) $this->input('bank_transfer.remind_hours') >= $hours) {
+                    $validator->errors()->add('bank_transfer.remind_hours', '到期提醒要早于付款期限：付款期限是 '.$this->input('bank_transfer.days')." 天（{$hours} 小时），请填 1 到 ".($hours - 1).' 之间的小时数。');
+                }
+            }
+
             if ($validator->errors()->isNotEmpty() || ! $this->boolean($this->code().'.is_enabled')) {
                 return;
             }
@@ -138,6 +147,7 @@ class PaymentMethodRequest extends FormRequest
             'paypal.client_secret' => '密钥（Secret）',
             'paypal.mode' => '模式',
             'bank_transfer.days' => '付款期限',
+            'bank_transfer.remind_hours' => '到期提醒',
             'bank_transfer.instructions' => '付款说明',
             '*.current_password' => '后台密码',
         ];
@@ -168,6 +178,7 @@ class PaymentMethodRequest extends FormRequest
         if ($code === 'bank_transfer') {
             $data['options'] = [
                 'days' => (int) $this->input('bank_transfer.days'),
+                'remind_hours' => filled($this->input('bank_transfer.remind_hours')) ? (int) $this->input('bank_transfer.remind_hours') : PaymentSettings::BANK_TRANSFER_REMIND_HOURS,
                 'instructions' => filled($this->input('bank_transfer.instructions')) ? trim((string) $this->input('bank_transfer.instructions')) : null,
             ];
         }

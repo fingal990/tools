@@ -109,10 +109,34 @@ class PaymentMethodAdminTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('live', config('payments.paypal.mode'));
-        $this->assertSame(['days' => 10, 'instructions' => 'Include the order number.'], app(PaymentSettings::class)->options('bank_transfer'));
+        $this->assertSame(['days' => 10, 'instructions' => 'Include the order number.', 'remind_hours' => 24], app(PaymentSettings::class)->options('bank_transfer'));
         $this->assertSame(['paypal', 'bank_transfer'], array_keys(app(PaymentGatewayManager::class)->available()));
 
         $this->get('/admin/payments')->assertOk()->assertSee('HSBCHKHH')->assertSee('正式收款')->assertDontSee('SeCrEt_1234567890');
+    }
+
+    public function test_bank_transfer_reminder_hours_default_to_24_and_can_be_changed(): void
+    {
+        $this->get('/admin/payments')
+            ->assertOk()
+            ->assertSee('到期前多少小时提醒')
+            ->assertSee('name="bank_transfer[remind_hours]"', false)
+            ->assertSee('value="24"', false);
+
+        $this->put('/admin/payments/bank_transfer', ['bank_transfer' => ['days' => 7, 'remind_hours' => 12]])->assertSessionHasNoErrors();
+
+        $this->assertSame(12, app(PaymentSettings::class)->options('bank_transfer')['remind_hours']);
+        $this->get('/admin/payments')->assertSee('value="12"', false);
+    }
+
+    public function test_the_reminder_must_come_before_the_deadline(): void
+    {
+        $this->put('/admin/payments/bank_transfer', ['bank_transfer' => ['days' => 7, 'remind_hours' => 0]])->assertSessionHasErrors('bank_transfer.remind_hours');
+        $this->put('/admin/payments/bank_transfer', ['bank_transfer' => ['days' => 2, 'remind_hours' => 48]])
+            ->assertSessionHasErrors(['bank_transfer.remind_hours' => '到期提醒要早于付款期限：付款期限是 2 天（48 小时），请填 1 到 47 之间的小时数。']);
+        $this->put('/admin/payments/bank_transfer', ['bank_transfer' => ['days' => 2, 'remind_hours' => 47]])->assertSessionHasNoErrors();
+
+        $this->assertSame(47, app(PaymentSettings::class)->options('bank_transfer')['remind_hours']);
     }
 
     public function test_connection_test_for_stripe(): void

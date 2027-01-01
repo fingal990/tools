@@ -8,7 +8,7 @@
 @endphp
 <x-layouts.admin title="报价单">
     <div class="w-full space-y-6">
-        <x-admin.page-header title="报价单" description="顾客用前台「在线报价」生成的报价单。提交询盘后状态变成「新询盘」，同时发邮件到店铺联系邮箱；跟进后改成已联系、已成交或已关闭。">
+        <x-admin.page-header title="报价单" description="顾客用前台「在线报价」生成的报价单。提交询盘后状态变成「新询盘」，同时发邮件到线索通知邮箱；跟进后改成已联系、已成交或已关闭。">
             <x-slot:actions>
                 @can('export', App\Models\Quote::class)
                     <a href="{{ route('admin.quotes.export', request()->only(['status', 'q', 'sort', 'dir'])) }}" class="adm-btn adm-btn-secondary"><x-admin.icon name="download" class="h-4 w-4" /> 导出 CSV</a>

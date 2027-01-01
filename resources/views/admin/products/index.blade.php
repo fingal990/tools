@@ -1,4 +1,5 @@
 @use('App\Support\Money')
+@use('App\Services\Catalog\ProductDuplicator')
 @php
     $listAdmin = auth('admin')->user();
     $canUpdate = $listAdmin->can('update', App\Models\Product::class);
@@ -197,7 +198,8 @@
                                 @endif
                                 <x-admin.edit-link :href="route('admin.products.edit', $product)" :editable="$canUpdate" />
                                 @if ($canCreate)
-                                    <form method="POST" action="{{ route('admin.products.duplicate', $product) }}" class="inline">
+                                    <form method="POST" action="{{ route('admin.products.duplicate', $product) }}" class="inline" x-data
+                                          x-confirm="{ title: '复制商品', message: @js('把「'.$product->name.'」复制成一个未上架的新商品（'.ProductDuplicator::summary($product).'）。'), confirmText: '复制' }">
                                         @csrf
                                         <button type="submit" class="adm-icon-btn" title="复制商品" aria-label="复制 {{ $product->name }}"><x-admin.icon name="copy" class="h-4 w-4" /></button>
                                     </form>

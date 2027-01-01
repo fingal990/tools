@@ -12,8 +12,8 @@ use App\Models\Quote;
 use App\Services\CartService;
 use App\Services\Quote\QuoteCalculator;
 use App\Services\Quote\QuotePdf;
+use App\Support\Notifications;
 use App\Support\Stats\StatsRecorder;
-use App\Support\StoreSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -128,7 +128,7 @@ class QuoteController extends Controller
     /**
      * The customer sends the quotation with their contact details to the sales team.
      */
-    public function inquiry(QuoteInquiryRequest $request, Quote $quote, StoreSettings $store, StatsRecorder $stats): RedirectResponse
+    public function inquiry(QuoteInquiryRequest $request, Quote $quote, StatsRecorder $stats): RedirectResponse
     {
         $back = redirect()->to(route('quotes.show', $quote).'#quote-inquiry')
             ->with('inquiry_sent', __('Thank you! Our sales team has received your quotation and will contact you soon.'));
@@ -153,9 +153,7 @@ class QuoteController extends Controller
             'status' => in_array($quote->status, [QuoteStatus::Generated, QuoteStatus::Closed], true) ? QuoteStatus::Submitted : $quote->status,
         ]);
 
-        $to = $store->get('contact_email') ?: config('shop.order_notification_email');
-
-        if (filled($to)) {
+        foreach (Notifications::leadRecipients() as $to) {
             Mail::to($to)->queue(new QuoteInquiryReceived($quote));
         }
 

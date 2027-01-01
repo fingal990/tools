@@ -201,7 +201,7 @@ class MediaController extends AdminController
     }
 
     /**
-     * 删除文件；仍被商品、分类、品牌或页面引用的文件会保留，并列出引用位置。
+     * 删除文件；仍在使用的文件会保留，并列出用在哪里（MediaLibrary::usages()）。
      */
     public function destroy(Request $request, MediaLibrary $library): JsonResponse
     {

@@ -4,6 +4,7 @@ namespace Tests\Feature\Media;
 
 use App\Enums\RolePreset;
 use App\Models\Admin;
+use App\Models\Banner;
 use App\Models\MediaFile;
 use App\Models\MediaFolder;
 use App\Models\Product;
@@ -133,6 +134,21 @@ class FileManagerTest extends TestCase
         $this->assertModelExists($used);
         $this->assertModelMissing($unused);
         Storage::disk('public')->assertMissing($unused->path);
+    }
+
+    public function test_deleting_a_banner_image_keeps_it_and_says_where_it_is_used(): void
+    {
+        $file = $this->upload('hero.jpg');
+        Banner::factory()->create(['title' => 'Summer Sale', 'image' => $file->path]);
+
+        $this->getJson("/admin/media/files/{$file->id}")->assertOk()->assertJsonPath('usages', ['首页轮播图：Summer Sale']);
+        $this->postJson('/admin/media/files/delete', ['ids' => [$file->id]])
+            ->assertOk()
+            ->assertJsonPath('deleted', 0)
+            ->assertJsonPath('kept.0.usages', ['首页轮播图：Summer Sale'])
+            ->assertJsonPath('message', '已删除 0 个文件；1 个文件正在被使用，已保留。');
+        $this->assertModelExists($file);
+        Storage::disk('public')->assertExists($file->path);
     }
 
     public function test_images_in_chinese_descriptions_count_as_used(): void

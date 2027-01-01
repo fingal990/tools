@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * To the shop (新订单通知邮箱): a bank transfer order is waiting for the money.
+ * To the shop (订单通知邮箱): a bank transfer order is waiting for the money.
  */
 class BankTransferOrderAlert extends Mailable implements ShouldQueue
 {
