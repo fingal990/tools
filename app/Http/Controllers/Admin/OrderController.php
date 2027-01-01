@@ -140,7 +140,7 @@ class OrderController extends AdminController
         ]);
     }
 
-    public function ship(Request $request, Order $order, OrderService $orders): RedirectResponse
+    public function ship(Request $request, Order $order, OrderService $orders, MailDiagnostics $diagnostics): RedirectResponse
     {
         $this->authorize('ship', $order);
 
@@ -154,7 +154,7 @@ class OrderController extends AdminController
             $data['tracking_number'] ?? null,
             $data['tracking_url'] ?? null,
             $this->admin(),
-        ), '订单已标记为已发货，已给顾客发送发货邮件。');
+        ), '订单已标记为已发货。'.$diagnostics->customerMailNote('发货邮件'));
     }
 
     public function complete(Order $order, OrderService $orders): RedirectResponse
@@ -176,7 +176,7 @@ class OrderController extends AdminController
     /**
      * 银行转账到账：把订单改成已付款，顾客收到订单确认邮件。
      */
-    public function confirmPayment(Request $request, Order $order, OrderService $orders): RedirectResponse
+    public function confirmPayment(Request $request, Order $order, OrderService $orders, MailDiagnostics $diagnostics): RedirectResponse
     {
         $this->authorize('confirmPayment', $order);
 
@@ -193,13 +193,13 @@ class OrderController extends AdminController
             return $back->with('error', '只能确认还在待付款的银行转账订单。订单可能已经付款、过期取消，或者顾客改用了其他支付方式，请刷新页面查看。');
         }
 
-        return $back->with('success', '已确认收款，订单已变为已付款，顾客会收到付款确认邮件。');
+        return $back->with('success', '已确认收款，订单已变为已付款。'.$diagnostics->customerMailNote('付款确认邮件'));
     }
 
     /**
      * 登记一笔到账的银行转账（订金、尾款或其中一部分）。订金到账变「生产中」，全部付清变「已付款」。
      */
-    public function recordPayment(Request $request, Order $order, OrderService $orders): RedirectResponse
+    public function recordPayment(Request $request, Order $order, OrderService $orders, MailDiagnostics $diagnostics): RedirectResponse
     {
         $this->authorize('recordPayment', $order);
 
@@ -235,8 +235,8 @@ class OrderController extends AdminController
         $received = '已登记收款 '.Money::format($amount).'。';
 
         return $back->with('success', $received.match (true) {
-            $order->status === OrderStatus::Paid => '订单已全部付清，变为「已付款」，可以发货了；顾客会收到付款确认邮件。',
-            $was === OrderStatus::Pending && $order->status === OrderStatus::InProduction => '订金已付清，订单变为「生产中」，顾客会收到订金到账邮件。',
+            $order->status === OrderStatus::Paid => '订单已全部付清，变为「已付款」，可以发货了；'.$diagnostics->customerMailNote('付款确认邮件'),
+            $was === OrderStatus::Pending && $order->status === OrderStatus::InProduction => '订金已付清，订单变为「生产中」，'.$diagnostics->customerMailNote('订金到账邮件'),
             $order->depositDue() > 0 => '订金还差 '.Money::format($order->depositDue()).'，订单仍是「待付款」。',
             $order->status === OrderStatus::InProduction => '尾款还差 '.Money::format($order->balanceDue()).'，付清后才能发货。',
             default => '还差 '.Money::format($order->balanceDue()).'，订单仍是「待付款」；收到过钱的订单不会自动取消。',

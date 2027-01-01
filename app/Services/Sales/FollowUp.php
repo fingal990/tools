@@ -145,7 +145,7 @@ final class FollowUp
             FollowUpNote::TYPE_ASSIGN => filled($meta['to'] ?? null) ? '指派给 '.$assigneeName : '取消了负责人',
             FollowUpNote::TYPE_AUTO_ASSIGN => '系统自动分配给 '.$assigneeName,
             FollowUpNote::TYPE_REPLY => self::actor($note)
-                .(($meta['channel'] ?? null) === FollowUpNote::CHANNEL_EXTERNAL ? ' 用其他邮箱回复了客户：' : ' 回复了客户：')
+                .(($meta['channel'] ?? null) === FollowUpNote::CHANNEL_EXTERNAL ? ' 用其他方式回复了客户：' : ' 回复了客户：')
                 .($meta['subject'] ?? ''),
             default => (string) $note->body,
         };

@@ -50,8 +50,23 @@ class RecordPaymentTest extends TestCase
         app(OrderService::class)->recordManualPayment($order, 1350, now(), 'HSBC-1', null, $this->admin);
     }
 
+    public function test_without_a_mail_server_the_messages_say_the_customer_mail_was_not_sent(): void
+    {
+        $order = $this->depositOrder();
+        $page = "/admin/orders/{$order->id}";
+
+        $this->post("{$page}/payments", ['amount' => '13.50', 'received_at' => now()->toDateString()])
+            ->assertSessionHas('success', '已登记收款 US$13.50。订金已付清，订单变为「生产中」，发信服务器还没配好，订金到账邮件没有发出。');
+        $this->post("{$page}/payments", ['amount' => '31.50', 'received_at' => now()->toDateString()])
+            ->assertSessionHas('success', '已登记收款 US$31.50。订单已全部付清，变为「已付款」，可以发货了；发信服务器还没配好，付款确认邮件没有发出。');
+        $this->post("{$page}/ship", ['tracking_number' => 'TRK-1'])
+            ->assertSessionHas('success', '订单已标记为已发货。发信服务器还没配好，发货邮件没有发出。');
+    }
+
     public function test_staff_record_the_deposit_and_then_the_balance(): void
     {
+        // 发信服务器配好了：提示说顾客会收到邮件
+        config(['mail.default' => 'smtp']);
         $order = $this->depositOrder();
         $page = "/admin/orders/{$order->id}";
 

@@ -120,7 +120,7 @@ export default function (Alpine) {
             }
             const ok = await this.$store.confirm.ask({
                 title: '我已回复',
-                message: `确定已经用自己的邮箱把这封回复发给 ${this.email} 了吗？会记在跟进记录里，不能撤销。`,
+                message: `确定已经在系统外（自己的邮箱、电话或 WhatsApp）回复 ${this.email} 了吗？上面的主题和正文会作为回复内容记在跟进记录里，不能撤销。`,
                 confirmText: '我已回复',
             });
             if (!ok) {

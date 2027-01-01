@@ -450,7 +450,8 @@
                     <div class="grid gap-5 sm:grid-cols-2">
                         <x-admin.input name="quote_price_term" label="价格条款（Price term）" :value="$settings['quote_price_term']" maxlength="255" placeholder="FOB Shenzhen" />
                         <x-admin.input name="quote_warranty" label="质保（Warranty）" :value="$settings['quote_warranty']" maxlength="255" placeholder="2 years" />
-                        <x-admin.textarea name="quote_payment_term" label="付款条款（Payment term）" :value="$settings['quote_payment_term']" rows="2" maxlength="500" placeholder="50% T/T for deposit, full payment before shipment." />
+                        <x-admin.textarea name="quote_payment_term" label="付款条款（Payment term）" :value="$settings['quote_payment_term']" rows="2" maxlength="500" placeholder="30% T/T for deposit, full payment before shipment."
+                                          hint="后台开单的订金比例默认 30%，这里写的比例请和它一致；比例不同的订单，在开单页的「付款条款」里单独改。" />
                         <x-admin.textarea name="quote_lead_time" label="交期（Lead time）" :value="$settings['quote_lead_time']" rows="2" maxlength="500" placeholder="Small orders within 15 days after the deposit." />
                         <x-admin.textarea name="quote_bank_info" label="银行信息（Bank information）" :value="$settings['quote_bank_info']" rows="6" maxlength="2000" class="font-mono" wrapper-class="sm:col-span-2"
                                           :placeholder="implode(PHP_EOL, ['Account Number: 63007963759', 'Account Name: ...', 'SWIFT/BIC Code: CHASHKHH', 'Bank Name: ...'])" hint="每行一项，格式「名称: 内容」，按原样印在 PDF 里。" />

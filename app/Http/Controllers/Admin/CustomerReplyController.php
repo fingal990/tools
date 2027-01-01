@@ -69,6 +69,6 @@ class CustomerReplyController extends AdminController
 
         return $back->with('success', $data['channel'] === FollowUpNote::CHANNEL_EMAIL
             ? "邮件已发给 {$lead->email}。"
-            : "已记下：你用自己的邮箱回复了 {$lead->email}。");
+            : "已记下：你在系统外回复了 {$lead->email}。");
     }
 }

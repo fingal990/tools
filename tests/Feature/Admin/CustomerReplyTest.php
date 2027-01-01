@@ -80,6 +80,9 @@ class CustomerReplyTest extends TestCase
             ->assertSee('My name is Ada')
             ->assertDontSee('{customer_name}')
             ->assertSee('data-reply-send', false)
+            // 发送失败、或者打电话 / WhatsApp 回复了，也能记下来
+            ->assertSee('data-reply-external', false)
+            ->assertSee('我已用其他方式回复（电话、WhatsApp 或其他邮箱）')
             ->assertDontSee('发信服务器还没配好');
 
         $this->post("/admin/contact-messages/{$inquiry->id}/reply", [
@@ -232,7 +235,7 @@ class CustomerReplyTest extends TestCase
 
         $this->post("/admin/contact-messages/{$inquiry->id}/reply", ['channel' => 'external', 'subject' => 'Hello from my mailbox', 'body' => 'Hi Jane'])
             ->assertRedirect(route('admin.contact-messages.show', $inquiry).'#customer-reply')
-            ->assertSessionHas('success', '已记下：你用自己的邮箱回复了 jane@example.com。');
+            ->assertSessionHas('success', '已记下：你在系统外回复了 jane@example.com。');
         Mail::assertNothingSent();
 
         $inquiry->refresh();
@@ -241,7 +244,7 @@ class CustomerReplyTest extends TestCase
         $reply = $inquiry->notes()->where('type', FollowUpNote::TYPE_REPLY)->sole();
         $this->assertSame('external', $reply->meta['channel']);
         $this->assertSame('Hi Jane', $reply->body);
-        $this->get("/admin/contact-messages/{$inquiry->id}")->assertSee('Ada 用其他邮箱回复了客户：Hello from my mailbox');
+        $this->get("/admin/contact-messages/{$inquiry->id}")->assertSee('Ada 用其他方式回复了客户：Hello from my mailbox');
     }
 
     public function test_the_reply_needs_a_subject_and_a_body(): void

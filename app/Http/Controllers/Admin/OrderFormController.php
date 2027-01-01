@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Orders\OrderDraft;
 use App\Services\Orders\OrderFactory;
+use App\Support\Admin\MailDiagnostics;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -223,6 +224,8 @@ class OrderFormController extends AdminController
 
         Mail::to($order->email)->queue(new AdminOrderCreated($order->fresh(['items'])));
 
-        return "订单邮件会发到 {$order->email}。";
+        return app(MailDiagnostics::class)->mailer()['delivers']
+            ? "订单邮件会发到 {$order->email}。"
+            : '发信服务器还没配好，订单邮件没有发出。';
     }
 }

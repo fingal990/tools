@@ -199,7 +199,7 @@ class DemoLedSeeder extends Seeder
         $store = app(StoreSettings::class);
         $defaults = [
             'quote_price_term' => 'FOB Shenzhen',
-            'quote_payment_term' => '50% T/T for deposit, full payment before shipment. All bank transfer fees are borne by the client.',
+            'quote_payment_term' => '30% T/T for deposit, full payment before shipment. All bank transfer fees are borne by the client.',
             'quote_lead_time' => 'Small orders within 15 days after the deposit; orders over 1000 cabinets within 30 days.',
             'quote_warranty' => '2 years',
             'quote_slogan' => 'Mature product design, friendly price, professional service.',
