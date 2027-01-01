@@ -101,7 +101,12 @@ class OrderAdminTest extends TestCase
         $this->assertSame(OrderStatus::Shipped, $order->status);
         $this->assertSame('1Z999', $order->tracking_number);
         $this->assertSame($this->admin->id, $order->history->last()->admin_id);
-        Mail::assertQueued(OrderShipped::class);
+        // Shipped from the Chinese admin, the customer's mail stays English
+        Mail::assertQueued(OrderShipped::class, function (OrderShipped $mail): bool {
+            $html = $mail->render();
+
+            return str_contains($html, 'All rights reserved.') && ! str_contains($html, '保留所有权利');
+        });
 
         $this->get("/admin/orders/{$order->id}")
             ->assertSee('1Z999')
