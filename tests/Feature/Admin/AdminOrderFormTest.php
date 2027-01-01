@@ -222,7 +222,13 @@ class AdminOrderFormTest extends TestCase
             ->assertOk()
             ->assertSee(route('admin.orders.show', $order), false)
             ->assertSee('#'.$order->number)
+            ->assertSee('要重新开单，先取消这张订单。')
             ->assertDontSee(route('admin.orders.create', ['quote' => $quote->id]), false);
+
+        // 发货以后订单不能取消，就不提「先取消」
+        $order->update(['status' => OrderStatus::Shipped]);
+        $this->get(route('admin.quotes.show', $quote))->assertOk()->assertSee('一张报价单只生成一张订单。')->assertDontSee('先取消这张订单');
+        $order->update(['status' => OrderStatus::Pending]);
 
         $this->get(route('admin.orders.index'))->assertOk()->assertSee('后台开单')->assertSee('待付订金');
 

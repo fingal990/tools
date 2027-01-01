@@ -110,7 +110,8 @@
                             </p>
                             <a href="{{ route('admin.orders.create', ['quote' => $quote->id]) }}" class="adm-btn adm-btn-secondary mt-3 w-full"><x-admin.icon name="cart" class="h-4 w-4" /> 生成订单</a>
                         @elseif ($activeOrder)
-                            <p class="mt-3 text-[12px] text-slate-500">一张报价单只生成一张订单。要重新开单，先取消这张订单。</p>
+                            {{-- 发货、完成、退款后订单不能再取消 --}}
+                            <p class="mt-3 text-[12px] text-slate-500">一张报价单只生成一张订单。{{ $activeOrder->status->canChangeTo(App\Enums\OrderStatus::Canceled) ? '要重新开单，先取消这张订单。' : '' }}</p>
                         @endif
                     </x-admin.card>
                 @endif
